@@ -1,20 +1,157 @@
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
 
-# FinHub white-label customer template
+# FinHub
 
-## What is FinHub
+### One hub governing many agent harnesses. Ground AI in your business with Super Agents on your own servers.
 
-**The control center for your company's AI agents.** FinHub lets your IT team control who can use which AI agents and tools, and keeps an uneditable record of every conversation. It runs on your own servers, with our agent engine (FinClaw) or your own.
+<p align="center">
+  <img src="./docs/assets/superagent-hero-en.gif" alt="FinHub Super Agent workflow: a request becomes a mandate, ticket, and assignment, passes approval with evidence, is dispatched to FinClaw with Codex, Hermes, DSH, and pi-agent ready, and returns the result" width="100%">
+</p>
 
-Learn more on the [FinHub product page at finaios.ai](https://finaios.ai/en/products/finhub/). For a customer-facing tour of chat, admin, skills, FinClaw, FinSafe, the harness adapters, and Docker or Kubernetes deploy, read [`docs/platform.md`](./docs/platform.md) ([简体中文](./docs/platform.zh-CN.md), [繁體中文](./docs/platform.zh-TW.md)). The check-off list for a white-label deploy is [`docs/acceptance.md`](./docs/acceptance.md) ([简体中文](./docs/acceptance.zh-CN.md), [繁體中文](./docs/acceptance.zh-TW.md)).
+<p align="center">
+  <a href="./docs/assets/superagent-hero-v0.1.mp4"><b>Watch the 1080p Super Agent walkthrough (MP4)</b></a>
+</p>
 
-Public template for forking or cloning when you deploy your own **FinHub** instance. Customize branding and persona packs in this repo, then point a deploy agent at your offline release tarball and this tree.
+**FinHub is the control plane for your company's AI agents.** Identity, policy, approvals, skills, and audit live in FinHub. The agent runtime plugs in behind one adapter contract, so you run FinClaw today and add Hermes, Codex, DSH, OpenClaw, or pi-agent without rewriting governance. Everything runs on your own servers, with Docker Compose or Kubernetes, under your brand.
+
+This repository is the **public white-label template**: fork it, put your name, logo, and persona pack on it, and point a deploy (or a coding agent) at your vendor offline release.
+
+[Why FinHub](#why-finhub) · [Runtime neutral](#agent-runtime-neutral) · [Super Agent](#super-agent-work-layer) · [Architecture](#architecture) · [White-label](#white-label-and-branding) · [Quick start](#quick-start) · [Product page](https://finaios.ai/en/products/finhub/)
+
+---
+
+## Why FinHub
+
+| | Capability | What you get | Read more |
+|---|---|---|---|
+| 1 | **Agent runtime neutral** | One control plane, any agent harness. FinClaw ships as the runtime; Hermes, Codex, DSH, OpenClaw, and pi-agent attach on the same claw API. | [Runtimes](./docs/capabilities.md#runtimes) |
+| 2 | **Super Agent work layer** | Requests become mandates, tickets, and assignments with approvals and an evidence trail, dispatched to your tenant's runtime. | [Super Agent](./docs/capabilities.md#super-agent-work-layer) |
+| 3 | **OpenLoop commitments** | One-time follow-ups up to 30 days out that wake the same conversation and write back in-thread. | [Open loop](./docs/acceptance.md#open-loop) |
+| 4 | **Async actor pattern** | One worker per session, streamed replies, checkpoints, out-of-band approvals, signed agent-to-agent delegation. | [Async actor](./docs/capabilities.md#async-actor-pattern) |
+| 5 | **E-mail Reloop** | A mailbox per `(tenant, user, agent)` on your own self-hosted Reloop and verified domain. | [Email channel](./docs/operations/email-channel.md) |
+| 6 | **Self-monitoring and supervised self-heal** | Prometheus, Alertmanager, Grafana, `doctor.sh`, incident routing, and `finops-staff` human-approved repairs. | [Monitoring](./docs/operations/monitoring.md) |
+| 7 | **Governance and security by default** | Tenant-aware roles, write-once audit, separate-channel approvals, caps, kill switch, FinSafe confinement, honeytokens. | [Governance](./docs/capabilities.md#governance-identity-and-audit) |
+| 8 | **Reviewed skills** | Pre-install scanning grouped with the OWASP Agentic Skills Top 10, human review, FinSkills Hub. | [Skills](./docs/capabilities.md#skills-templates-and-tools) |
+| 9 | **White-label and sovereign deploy** | Your brand and persona pack, Docker Compose or Helm, offline installs, coding-agent deploy skills. | [Platform tour](./docs/platform.md#deploy-it-your-way) |
+
+---
+
+## Agent runtime neutral
+
+<p align="center">
+  <img src="./docs/assets/finhub-callout-hub.webp" alt="Super Agent at the center, connected to FinClaw, Codex, Hermes, DSH, and pi-agent" width="88%">
+</p>
+
+**One control plane, any agent harness.** FinHub keeps identity, policy, approvals, skills, and audit on its side and hands work to a runtime through one claw API contract. The admin console, the write-once record, and the skill rules do not move when you change harness. A fleet manager starts, routes, and restarts runtime instances, with placement shared, per tenant, or mixed.
+
+| Runtime | On FinHub |
+|---------|-----------|
+| **FinClaw** | Ships as the runtime FinHub runs: multi-user from the first request, with tools, memory, skills, cron, MCP, sub-agents, and a CLI for a staff computer. |
+| **Hermes** | Same claw API with Hermes as the loop; each broker confined by FinSafe. |
+| **Codex** | Same claw API in front of the Codex app server; FinSafe around the child process. |
+| **DSH** | Same claw API in front of DeepSeek Harness (dsh); one harness process per session. |
+| **OpenClaw** | Adapter slot for teams that already run that harness. |
+| **pi-agent and others** | Open adapter slots on the same contract. |
+
+Switch or mix runtimes per tenant without rewriting governance. Details: [`docs/capabilities.md#runtimes`](./docs/capabilities.md#runtimes) and [`docs/platform.md#the-runtimes`](./docs/platform.md#the-runtimes).
+
+## Super Agent work layer
+
+The Super Agent work layer turns a request that is bigger than one reply into structured, auditable work:
+
+```
+Request ─▶ Mandate ─▶ Ticket ─▶ Assignment ─▶ Approval inbox + evidence ─▶ /ai/wake ─▶ Runtime (FinClaw · Hermes · Codex · DSH · pi-agent) ─▶ Result + Eval
+```
+
+| Object | Role |
+|--------|------|
+| **Mandate** | The authority and bounds for a piece of work: what agents may do and must not do. |
+| **Ticket** | One unit of that work. |
+| **Assignment** | Which agent or runtime takes the ticket. |
+| **Eval** | How the result is judged. |
+| **Approval inbox** | Where a person accepts or refuses a step that policy holds. |
+
+The mandate authorizes dispatch to your tenant's runtime behind the adapter. Approvals, audit, caps, and the kill switch stay on FinHub whichever runtime runs the ticket. The work layer is Finogeeks' own implementation. Score the screens your release ships with rows SA-01 to SA-06 in [`docs/acceptance.md`](./docs/acceptance.md#super-agent). Details: [`docs/capabilities.md#super-agent-work-layer`](./docs/capabilities.md#super-agent-work-layer).
+
+## OpenLoop: proactive commitments
+
+A user, or the agent on that chat, leaves a **one-time follow-up** with an instruction and a due time **within 30 days**. At that time FinHub wakes **the same conversation**, runs the instruction with tools, and writes the result back in that thread.
+
+- **Signed wake.** The wake is authenticated with `OPEN_LOOP_WAKE_JWT_SECRET`, which `gen-secrets.sh` mints.
+- **No silent fallback.** A runtime that does not advertise open-loop wake returns a clear unsupported error instead of quietly running elsewhere.
+- **Consent first.** Nothing goes out on a channel until that channel has consent.
+- **Quiet hours.** A wake inside the window waits until the window ends.
+- **Renew, list, and cancel.** Follow-ups are listed per tenant; the one waking right now cannot be cancelled.
+- **Not cron.** Repeating work belongs on the durable schedule.
+
+Details: [`docs/acceptance.md#open-loop`](./docs/acceptance.md#open-loop) (rows OL-01 to OL-07) and [`docs/capabilities.md#open-loop`](./docs/capabilities.md#open-loop).
+
+## Async actor pattern
+
+Each agent run is an actor that takes work asynchronously for one session.
+
+- **One worker per session.** A second message waits, or sits in the session mailbox, instead of starting a competing worker.
+- **Streaming and checkpoints.** Replies stream as chunks; long and scheduled runs resume from a durable checkpoint when enabled.
+- **Out-of-band approvals.** Supervised tool calls wait for a person on a separate channel with its own token (`INTERNAL_APPROVAL_RESOLVE_TOKEN`). The acting agent cannot approve itself.
+- **Signed agent-to-agent delegation.** `A2A_DELEGATION_SIGNING_KEY` signs hand-offs, so no user credential is copied into the callee.
+- **Sub-agents, schedules, and budgets.** A parent hands a slice to a child with its own workspace; cron jobs run on Restate and survive restarts; every run stops at an iteration, token, or cost cap.
+
+Details: [`docs/capabilities.md#async-actor-pattern`](./docs/capabilities.md#async-actor-pattern) and [`docs/acceptance.md#async-actor`](./docs/acceptance.md#async-actor).
+
+## E-mail Reloop: the agent mailbox channel
+
+The optional `email-connector`, backed by **self-hosted Reloop**, gives each `(tenant, user, agent)` its own mailbox on one verified sending domain (**bind model A**: at most one sender address bound per tenant at a time).
+
+- Inbound mail arrives on **HMAC-signed Reloop webhooks** and reaches the agent on that email thread.
+- Outbound replies leave through FinHub delivery from your verified domain.
+- Everything runs on your infrastructure. The connector is off by default, and stopping it never stops web chat.
+
+Setup, DNS, and verification: [`docs/operations/email-channel.md`](./docs/operations/email-channel.md).
+
+## Self-monitoring and supervised self-heal
+
+- **Metrics and alerts.** Reuse your Prometheus (path A) or deploy Prometheus, Alertmanager, and Grafana (path B). Alerts include `FinHubFinOpsAdapterProbeFailed` and `FinHubFinOpsCapabilityRegression`. See [`docs/operations/monitoring.md`](./docs/operations/monitoring.md).
+- **Diagnostics.** `doctor.sh` in the release checks the stack after every bring-up and upgrade.
+- **Incident routing.** Slack, Feishu, SMTP email, DingTalk, WeCom, or a generic JSON webhook. See [`docs/operations/finops-notifications.md`](./docs/operations/finops-notifications.md).
+- **`finops-staff`.** Receives Alertmanager webhooks, diagnoses them, and runs **human-approved, allowlisted** repairs such as `log_rotate`, `fleet_restart`, and `fleet_set_desired_replicas`. Policy defaults to `readonly`; auto-act and closed-loop stay off (`FINOPS_STAFF_AUTO_ACT_DISABLED=true`, `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`). Stopping it never stops chat. See [`docs/operations/finops-staff.md`](./docs/operations/finops-staff.md).
+
+## More enterprise capabilities
+
+- **Governance and security by default.** Tenant-aware identity with platform, tenant, and reviewer roles; mandates and separate-channel approvals; concurrency, rate, token, and cost caps; a kill switch; a write-once conversation record the database will not edit or delete; FinSafe confinement for server runtimes by default; and opt-in [honeytokens](./docs/operations/honeytokens.md) with `shadow`, `alert`, and `deny` modes.
+- **OWASP-scanned skills and FinSkills Hub.** Every skill is scanned before install, with findings grouped by the OWASP Agentic Skills Top 10, then a human review gate, quarantine, version diffs, and rollback. See [`docs/capabilities.md#skills-templates-and-tools`](./docs/capabilities.md#skills-templates-and-tools).
+- **Multi-channel reach.** Web and AG-UI, mobile web at `/mobile/`, inbox and push, Feishu/Lark, DingTalk, WeCom, Reloop email, and signed A2A. See [`docs/platform.md#channels`](./docs/platform.md#channels).
+- **White-label and sovereign deploy.** Your brand and persona pack, Docker Compose and Helm, offline and air-gapped installs, and coding-agent deploy skills in [`skills/`](./skills/). See [`docs/platform.md#deploy-it-your-way`](./docs/platform.md#deploy-it-your-way).
+
+## Architecture
+
+<p align="center">
+  <img src="./docs/assets/finhub-architecture.svg" alt="FinHub architecture: teams use FinHub chat; governance and the Super Agent work layer sit above a runtime adapter with FinClaw and Hermes, Codex, DSH, and pi-agent slots; FinSafe and FinGuard guard execution and enterprise actions" width="100%">
+</p>
+
+Teams reach FinHub chat on the web, mobile, email, and IM. FinHub governance decides who may run what; the Super Agent work layer organizes the work; the runtime adapter hands it to FinClaw or another harness. Server runtimes run inside **FinSafe** cells, and **FinGuard**, when you wire it, decides each enterprise write. Operator view: [`docs/capabilities.md#where-the-pieces-sit`](./docs/capabilities.md#where-the-pieces-sit).
+
+## White-label and branding
+
+<p align="center">
+  <img src="./docs/assets/live-finhub-login.webp" alt="FinHub white-label login screen with persona cards" width="88%">
+</p>
+
+Product name, login hero, logo, and persona pack are yours on Docker or Kubernetes. Seeds live in this repo ([`branding/`](./branding/), [`persona-templates.json`](./persona-templates.json)); day-2 edits stay in the admin console. Validate and render a static login preview with [`skills/finhub-brand/SKILL.md`](./skills/finhub-brand/SKILL.md); generated previews live in [`artifacts/brand-preview/`](./artifacts/brand-preview/). Guides: [`docs/customize.md`](./docs/customize.md) and [`docs/admin-and-whitelabel.md`](./docs/admin-and-whitelabel.md).
+
+---
+
+## Learn more
+
+- Product tour for users and administrators: [`docs/platform.md`](./docs/platform.md) ([简体中文](./docs/platform.zh-CN.md), [繁體中文](./docs/platform.zh-TW.md))
+- Operator inventory and defaults: [`docs/capabilities.md`](./docs/capabilities.md) ([简体中文](./docs/capabilities.zh-CN.md), [繁體中文](./docs/capabilities.zh-TW.md))
+- White-label acceptance check-off: [`docs/acceptance.md`](./docs/acceptance.md) ([简体中文](./docs/acceptance.zh-CN.md), [繁體中文](./docs/acceptance.zh-TW.md))
+- Product page: [FinHub on finaios.ai](https://finaios.ai/en/products/finhub/)
 
 **FinHub** is the customer-facing product name. Upstream offline releases may still use `chatkit` in image or compose names — that is expected.
 
-**Coding agents** — start at [`AGENTS.md`](./AGENTS.md) (skill order, tarball dependency, secret rules). Human-readable deploy flow: [`docs/agent-deploy-runbook.md`](./docs/agent-deploy-runbook.md).
-
 ## Quick start
+
+**Coding agents** — start at [`AGENTS.md`](./AGENTS.md) (skill order, tarball dependency, secret rules), then load [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md). Human-readable deploy flow: [`docs/agent-deploy-runbook.md`](./docs/agent-deploy-runbook.md).
 
 1. **Prereqs** — Docker Engine + Compose v2; the vendor manifest, bundle, architecture, and trusted keys for `./scripts/release/finhub-install-bundle.sh`; supplier `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, and `LLM_API_KEY`. This repo does not mint those.
 2. **Clone** — `git clone https://github.com/finogeeks/finhub-whitelabel` (or use this repo as a GitHub template).
@@ -39,6 +176,8 @@ Public template for forking or cloning when you deploy your own **FinHub** insta
 7. **Brand** — after `./scripts/doctor.sh` is clean: `./scripts/apply-whitelabel.sh "$WL_REPO"` (branding mount, persona sync, admin bootstrap, platform-settings PUT, logo upload).
 8. **Accept** — [`skills/finhub-verify/SKILL.md`](./skills/finhub-verify/SKILL.md) scores every Core row in [`docs/acceptance.md`](./docs/acceptance.md) as Pass, Fail, or N/A.
 
+First-time install detail: [`docs/operations/install.md`](./docs/operations/install.md). Environment keys: [`docs/operations/env-reference.md`](./docs/operations/env-reference.md). Upgrade, backup, and teardown: [`docs/operations/day-2-ops.md`](./docs/operations/day-2-ops.md). Post-deploy checks: [`docs/smoke-checklist.md`](./docs/smoke-checklist.md).
+
 ## Repository layout
 
 ```
@@ -53,8 +192,10 @@ persona-templates.json         # starter pack (pin + one-shot replace)
 deploy/
   compose/                     # mounts, PERSONA_TEMPLATE_CONFIG_PATH, sync profile
   helm/                        # values + ConfigMap stubs
+  monitoring/                  # Prometheus / Alertmanager / Grafana snippets
   oauth-provider.env.example   # opt-in OAuth only
 docs/
+  assets/                      # README hero GIFs, MP4s, architecture and product visuals
   platform.md                  # customer tour of the platform (en / zh-CN / zh-TW)
   acceptance.md                # deploy check-off table (en / zh-CN / zh-TW)
   capabilities.md              # operator inventory (en / zh-CN / zh-TW)
@@ -62,6 +203,7 @@ docs/
   operations/
     install.md                 # bundle → license stop → fleet.sh up -d → apply-whitelabel
     env-reference.md           # auto-generated vs human-supplied secrets
+    email-channel.md           # optional Reloop email channel (off by default)
     monitoring.md              # optional Prometheus / Alertmanager / Grafana
     finops-staff.md            # optional supervised self-heal
     finops-notifications.md    # alert channels
@@ -84,6 +226,7 @@ scripts/
   validate-branding.py
   preview-login.py
   capture-preview-screenshots.py
+tests/                         # pytest for the branding validator
 artifacts/
   brand-preview/               # generated preview HTML + PNGs (committed after generation)
 ```
@@ -102,7 +245,7 @@ Persona **replace** uses `/app/bin/sync-platform-persona-templates` inside the *
 
 ## What this repo does not contain
 
-- No FinHub-named patches inside chatkit-web or chatkit-middleware
+- No FinHub-named patches inside the upstream `chatkit-web` or `chatkit-middleware` images
 - No required `finhub.finaios.ai` host defaults in deploy config
 - No application source — seeds, mounts, and deploy overlays only
 - No offline release images or bundle scripts (`finhub-install-bundle.sh`, `init-env.sh`, `gen-secrets.sh`, `preflight-env.sh`, `load-images.sh`, `fleet.sh`, `doctor.sh`, `apply-whitelabel.sh`) — those ship in the vendor release (see [`AGENTS.md`](./AGENTS.md))
