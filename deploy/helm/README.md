@@ -2,7 +2,9 @@
 
 # Helm overlays
 
-Values and ConfigMap notes for a white-label FinHub deploy. Chart path comes from your **offline release** (e.g. `deploy/k8s/helm/chatkit` in the tarball).
+Not the customer install. On-prem start is `./scripts/fleet.sh up -d` from the unpacked release, then `./scripts/apply-whitelabel.sh "$WL_REPO"`. Acceptance DP-02 (Kubernetes) is N/A on that path. The notes below are for a later Kubernetes install. Do not use them to start Compose.
+
+Values and ConfigMap notes. Chart path comes from your **offline release** (e.g. `deploy/k8s/helm/chatkit` in the tarball). The compose file name, when you are on Compose, comes from the unpacked release README.
 
 Example host: **`hub.example.com`** (ingress convenience only — branding is `platform_settings` + mounts, not hostname logic).
 

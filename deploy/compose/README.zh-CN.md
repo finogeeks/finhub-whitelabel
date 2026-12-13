@@ -2,9 +2,17 @@
 
 # Docker Compose 覆盖层
 
-白标覆盖：人设固定、platform settings 文件挂载、品牌资源挂载至 `/static/branding`。需要来自**离线 chatkit / FinHub 发布包**的生产 compose 文件（本仓库不附带）。
+白标覆盖文件：人设固定、platform settings 文件挂载、品牌资源挂载至 `/static/branding`。它们是发布命令的输入，不是第二次启动。
 
-文档默认示例主机：**`hub.example.com`** — 请为环境配置 ingress / `ADMIN_BASE`。
+`./scripts/doctor.sh` 干净之后，在已解压的发布目录：
+
+```bash
+./scripts/apply-whitelabel.sh "$WL_REPO"
+```
+
+该命令挂载此覆盖层、同步人设包、引导管理员、PUT 平台设置，并上传 Logo。唯一启动命令是 `./scripts/fleet.sh up -d`。compose 文件名以已解压发布包的 README 为准。
+
+文档默认示例主机：**`hub.example.com`**。
 
 ## 文件
 
@@ -22,51 +30,17 @@ export WL_BRANDING_ASSETS_HOST_PATH=/path/to/finhub-whitelabel/branding/assets
 export WL_SERVICES_YAML_HOST_PATH=/path/to/your-release/config/services.yaml   # 仅在使用 services-config 可选覆盖层时设置
 ```
 
-人设同步时，上游可能使用 `PERSONA_TEMPLATE_PACK_HOST_PATH` — 请设为同一 pack 文件。
+`apply-whitelabel.sh` 会为挂载设置这些路径。人设同步时，发布包也可能读取 `PERSONA_TEMPLATE_PACK_HOST_PATH` — 同一 pack 文件。
 
-## 人设一次性同步（先 dry-run）
-
-```bash
-export PERSONA_TEMPLATE_PACK_HOST_PATH="$WL_PERSONA_PACK_HOST_PATH"
-
-docker compose -f docker-compose.prod.yml \
-  -f /path/to/finhub-whitelabel/deploy/compose/docker-compose.whitelabel.override.yml \
-  --profile persona-skill --profile persona-templates-sync \
-  run --rm persona-templates-sync -- --dry-run
-```
-
-移除 `--dry-run` 以通过发布镜像内的 `/app/bin/sync-platform-persona-templates` 应用 `replace_platform`。
-
-## Platform settings 种子
-
-堆栈就绪后：
-
-```bash
-export ADMIN_BASE="${ADMIN_BASE:-https://hub.example.com}"
-
-curl -sS -X PUT "$ADMIN_BASE/admin/config/platform-settings" \
-  -H "Content-Type: application/json" \
-  -d @"$WL_PLATFORM_SETTINGS_HOST_PATH"
-```
-
-这次只保存 `product_name` 和 `login_hero`。不会设置 Logo，也不会同步预置技能。见 [`docs/admin-and-whitelabel.zh-CN.md`](../../docs/admin-and-whitelabel.zh-CN.md)。
-
-## 稳态运行
-
-```bash
-docker compose -f docker-compose.prod.yml \
-  -f deploy/compose/docker-compose.whitelabel.override.yml \
-  up -d
-```
-
-除非您打算固定 pack 与品牌文件，否则不要在默认（非白标）compose 上添加此覆盖层。
+不要用 `docker compose up` 做白标步骤，也不要用它启动。PUT 只保存 `product_name` 和 `login_hero`，Logo 由脚本另行上传：[`docs/admin-and-whitelabel.zh-CN.md`](../../docs/admin-and-whitelabel.zh-CN.md)。人设固定的含义：[`docs/persona-pack-pin.zh-CN.md`](../../docs/persona-pack-pin.zh-CN.md)。
 
 ## 可选 `services.yaml`（identity-service 与 orchestrator）
 
 当 **identity-service** 与 **orchestrator** 必须读取同一份已编辑的 `config/services.yaml`（例如部署级功能开关）时，合并可选覆盖层并重启这两个服务：
 
 ```bash
-docker compose -f docker-compose.prod.yml \
+# compose 文件名：已解压发布包 README。不能代替 ./scripts/fleet.sh up -d。
+docker compose -f <compose-file-from-release-readme> \
   -f deploy/compose/docker-compose.whitelabel.override.yml \
   -f deploy/compose/docker-compose.services-config.override.yml \
   up -d identity-service orchestrator

@@ -16,7 +16,7 @@ Public template for forking or cloning when you deploy your own **FinHub** insta
 
 ## Quick start
 
-1. **Prereqs** — Docker Engine + Compose v2 (or Kubernetes + Helm); an offline FinHub/chatkit release tarball URL from your vendor; deployment license + LLM keys per release `.env.example`; admin credentials for platform-settings seeding when the stack is up.
+1. **Prereqs** — Docker Engine + Compose v2; the vendor manifest, bundle, architecture, and trusted keys for `./scripts/release/finhub-install-bundle.sh`; supplier `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, and `LLM_API_KEY`. This repo does not mint those.
 2. **Clone** — `git clone https://github.com/finogeeks/finhub-whitelabel` (or use this repo as a GitHub template).
 3. **Customize** — see [`docs/customize.md`](./docs/customize.md).
    - Product copy + auth chrome → [`branding/platform-settings.json`](./branding/platform-settings.json)
@@ -24,8 +24,20 @@ Public template for forking or cloning when you deploy your own **FinHub** insta
    - Persona starter pack → [`persona-templates.json`](./persona-templates.json)
    - Host / TLS → [`deploy/compose/`](./deploy/compose/) or [`deploy/helm/`](./deploy/helm/)
 4. **Validate & preview** — `./scripts/validate-artifacts.sh` (no network); optional brand preview via [`skills/finhub-brand/SKILL.md`](./skills/finhub-brand/SKILL.md).
-5. **Deploy** — give an agent the release URL, path to this fork, and credentials. Load [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md): tarball verify → `init-env.sh` → `gen-secrets.sh` → license + `LLM_API_KEY` → `preflight-env.sh` → `fleet.sh up -d` → `doctor.sh` (from the **release bundle** when present) → Phase 2 overlays (Phase 1.5 OAuth or finops-staff only if you need them).
-6. **Smoke** — [`docs/smoke-checklist.md`](./docs/smoke-checklist.md) (include login, chat, streamed reply).
+5. **Public entry** — from the unpacked release (manifest, bundle, arch, trusted keys):
+
+   ```bash
+   ./scripts/release/finhub-install-bundle.sh \
+     --manifest <manifest> \
+     --bundle <bundle> \
+     --arch amd64 \
+     --trusted-keys <trusted-keys>
+   ```
+
+   `--arch` is `amd64` or `arm64`. Trusted keys come from the vendor, not from inside the bundle.
+6. **Start** — the only start command is `./scripts/fleet.sh up -d`, after `init-env.sh`, `gen-secrets.sh`, the supplier license and `LLM_API_KEY`, `preflight-env.sh`, and `load-images.sh`. An agent stops until `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, and `LLM_API_KEY` are present, then resumes at `preflight-env.sh`. Load [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md).
+7. **Brand** — after `./scripts/doctor.sh` is clean: `./scripts/apply-whitelabel.sh "$WL_REPO"` (branding mount, persona sync, admin bootstrap, platform-settings PUT, logo upload).
+8. **Accept** — [`skills/finhub-verify/SKILL.md`](./skills/finhub-verify/SKILL.md) scores every Core row in [`docs/acceptance.md`](./docs/acceptance.md) as Pass, Fail, or N/A.
 
 ## Repository layout
 
@@ -48,7 +60,7 @@ docs/
   capabilities.md              # operator inventory (en / zh-CN / zh-TW)
   agent-deploy-runbook.md      # zero-to-running (en / zh-CN / zh-TW)
   operations/
-    install.md                 # init-env → fleet → doctor
+    install.md                 # bundle → license stop → fleet.sh up -d → apply-whitelabel
     env-reference.md           # auto-generated vs human-supplied secrets
     monitoring.md              # optional Prometheus / Alertmanager / Grafana
     finops-staff.md            # optional supervised self-heal
@@ -61,7 +73,8 @@ docs/
   smoke-checklist.md
   brand-preview.md             # post-deploy screenshot comparison
 skills/
-  finhub-deploy/SKILL.md       # primary agent entrypoint
+  finhub-deploy/SKILL.md       # primary agent entrypoint (this repo)
+  finhub-verify/SKILL.md       # Core rows in docs/acceptance.md
   finhub-monitoring/SKILL.md   # optional metrics + finops-staff wiring
   finhub-honeytokens-setup/SKILL.md
   finhub-honeytokens-verify/SKILL.md
@@ -85,15 +98,19 @@ Logo, product copy, and **Sync preset skills** stay available in the FinHub admi
 
 ## Pack sync (summary)
 
-Persona **replace** uses `/app/bin/sync-platform-persona-templates` inside the **offline release** image — not reimplemented in this repo. Pin `PERSONA_TEMPLATE_CONFIG_PATH` to your mounted `persona-templates.json`, then run the compose profile or Helm Job documented in [`docs/persona-pack-pin.md`](./docs/persona-pack-pin.md).
+Persona **replace** uses `/app/bin/sync-platform-persona-templates` inside the **offline release** image — not reimplemented in this repo. After `doctor.sh` is clean, `./scripts/apply-whitelabel.sh "$WL_REPO"` pins the pack and runs that sync. What the pin means: [`docs/persona-pack-pin.md`](./docs/persona-pack-pin.md).
 
 ## What this repo does not contain
 
 - No FinHub-named patches inside chatkit-web or chatkit-middleware
 - No required `finhub.finaios.ai` host defaults in deploy config
 - No application source — seeds, mounts, and deploy overlays only
-- No offline release images or bundle scripts (`init-env.sh`, `gen-secrets.sh`, `preflight-env.sh`, `fleet.sh`, `doctor.sh`) — those ship in the vendor tarball (see [`AGENTS.md`](./AGENTS.md))
+- No offline release images or bundle scripts (`finhub-install-bundle.sh`, `init-env.sh`, `gen-secrets.sh`, `preflight-env.sh`, `load-images.sh`, `fleet.sh`, `doctor.sh`, `apply-whitelabel.sh`) — those ship in the vendor release (see [`AGENTS.md`](./AGENTS.md))
+
+## Hosted edge
+
+finai-os-site (the marketing site at [finaios.ai](https://finaios.ai/en/products/finhub/)) and finaios-embed ([embed.finaios.ai](https://embed.finaios.ai/)) are Finogeeks' hosted edge. They are not part of this on-prem download. Cloning this template and running the release does not deploy that site or that embed worker.
 
 ## Support path
 
-Customize artifacts here → bootstrap env in the release tree ([`docs/operations/install.md`](./docs/operations/install.md)) → agent runs `skills/finhub-deploy` with your release URL → smoke checklist. Optional finops-staff alerting is off by default ([`docs/operations/finops-staff.md`](./docs/operations/finops-staff.md)). OAuth and advanced embed RP wiring are opt-in ([`deploy/oauth-provider.env.example`](./deploy/oauth-provider.env.example)).
+Customize artifacts here → `./scripts/release/finhub-install-bundle.sh` in the unpacked release → the start sequence in [`docs/operations/install.md`](./docs/operations/install.md) → `./scripts/apply-whitelabel.sh` → [`skills/finhub-verify`](./skills/finhub-verify/SKILL.md). Optional finops-staff alerting is off by default ([`docs/operations/finops-staff.md`](./docs/operations/finops-staff.md)). OAuth stays off unless you ask for it ([`deploy/oauth-provider.env.example`](./deploy/oauth-provider.env.example)).

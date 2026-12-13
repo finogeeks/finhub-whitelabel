@@ -21,7 +21,7 @@ Every preview shows: **Approximate brand preview — compare with deployed login
 
 ## Post-deploy screenshot comparison
 
-1. Deploy with Phase 2 overlays ([`skills/finhub-deploy/SKILL.md`](../skills/finhub-deploy/SKILL.md)).
+1. Finish [`skills/finhub-deploy/SKILL.md`](../skills/finhub-deploy/SKILL.md) through `./scripts/apply-whitelabel.sh`.
 2. Open your public login URL in a browser (desktop width ~1280px, mobile ~390px).
 3. Capture screenshots (browser devtools device mode is fine).
 4. Compare with the local PNGs:

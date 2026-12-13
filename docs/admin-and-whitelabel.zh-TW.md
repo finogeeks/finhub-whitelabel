@@ -41,13 +41,13 @@ Compose profile 名 `persona-skill` 是發佈套件裡的**人設**堆疊，不�
 | `document_titles` | 忽略。標題跟著中文產品名走。 |
 | `auth_login`、`auth_register`、`family_line`、`auth_show_marquee` | 忽略。登入頁用的是 `login_hero`，不用這些表單標題和頁尾。 |
 
-把 [`branding/assets/`](../branding/assets/) 掛到 `/static/branding` 不會因此改登入 Logo。Phase 2 之後，若啟動頁要顯示你們的圖，到管理端上傳。再次執行種子 PUT 不會清掉已上傳的 Logo。
+把 [`branding/assets/`](../branding/assets/) 掛到 `/static/branding` 本身不會改登入 Logo。首次安裝在 `doctor.sh` 乾淨之後，由 `./scripts/apply-whitelabel.sh "$WL_REPO"` 透過管理端 Logo API 上傳。之後的改動用**管理端 → 平台設定**。再次執行設定 PUT 不會清掉已上傳的 Logo。
 
 [`branding/theme-tokens.json`](../branding/theme-tokens.json) 仍只是設計參照（`_consumed_by_chatkit: false`）。
 
 ## 建議怎麼用
 
-1. **首次安裝** — Phase 2 可以 PUT 種子，讓產品名和登入主文案與 fork 一致。然後在管理端上傳 Logo。
+1. **首次安裝** — `doctor.sh` 乾淨之後，`./scripts/apply-whitelabel.sh "$WL_REPO"` 掛載品牌、同步人設、引導管理員、PUT 產品名和登入主文案，並上傳 Logo。不要拆成單獨步驟。
 2. **上線後改文案或 Logo** — 用**平台設定**。除非就是要把介面文案換回 Git 檔案，否則不要再跑種子 PUT。
 3. **以 Git 為文案來源** — 改 `product_name` 和 `login_hero` 後再 PUT，並接受管理端文案被替換。只有在介面裡移除過 Logo 時才需要重傳。
 4. **預置技能** — 目錄 pin 要重新整理時，用**同步預置技能**。不要指望 `persona-templates.json` 改變技能市場。

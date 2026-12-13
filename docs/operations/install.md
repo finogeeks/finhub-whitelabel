@@ -2,7 +2,7 @@
 
 # Install and first start
 
-This describes the **default on-prem path** using scripts shipped in your FinHub offline release. Script names and order are fixed; compose file names may differ slightly — follow the release README if it names another compose file.
+Scripts below ship in the FinHub offline release. This repo does not implement them. The only start command is `./scripts/fleet.sh up -d`. Compose file names may differ: the unpacked release README wins **only** on those names.
 
 ## Prerequisites
 
@@ -10,11 +10,25 @@ This describes the **default on-prem path** using scripts shipped in your FinHub
 - Supplier-issued deployment license (`DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`)
 - LLM endpoint and `LLM_API_KEY` for production (dev mock LLM is not sufficient for real users)
 
-## Bootstrap sequence
+## Public entry
+
+From the unpacked release root, with the vendor manifest, bundle, architecture, and trusted keys:
 
 ```bash
-cd <release-root>   # directory containing .env.example and scripts/
+./scripts/release/finhub-install-bundle.sh \
+  --manifest <manifest> \
+  --bundle <bundle> \
+  --arch amd64 \
+  --trusted-keys <trusted-keys>
+```
 
+`--arch` is `amd64` or `arm64`. The trusted keys file is vendor-supplied. Do not take it from the bundle you are installing.
+
+## Bootstrap sequence
+
+There is one sequence. Run it from the unpacked release root.
+
+```bash
 ./scripts/init-env.sh
 ./scripts/gen-secrets.sh
 ```
@@ -23,37 +37,35 @@ cd <release-root>   # directory containing .env.example and scripts/
 
 2. **`gen-secrets.sh`** — Idempotent machine secrets via `env-secrets-cli.ts`; **never prints values**; sets `.env` mode `600`. Requires `bun`.
 
-**Operator edits `.env`** (human-supplied):
+**Stop until these are present in `.env`.** Do not invent them. Do not continue while any line is empty.
 
-- `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`
-- `LLM_API_KEY` (and model/provider if not defaults)
-- `CHATKIT_REGISTRY` / `CHATKIT_VERSION` when not using local images
-- `APP_URL` and related URLs for your public hostname
+- `DEPLOYMENT_LICENSE_KEY`
+- `DEPLOYMENT_LICENSE_CIPHER`
+- `LLM_API_KEY`
+
+If `.env.example` marks `LLM_BASE_URL` required, it is on the same list. Set `APP_URL` for your hostname when the release example still has a placeholder.
+
+Resume only here:
 
 ```bash
 ./scripts/preflight-env.sh
 ```
 
-Lists **variable names only** if placeholders remain or license is missing.
-
-Offline bundles:
+Preflight lists **variable names only** when a placeholder or the license is still missing. If it fails, stop.
 
 ```bash
 ./scripts/load-images.sh
-```
-
-Start the fleet:
-
-```bash
 ./scripts/fleet.sh up -d
 ```
 
-`fleet.sh` runs the same preflight unless bypassed (see below), starts compose, waits for identity/fleet-manager, reconciles tenant claws per release behavior.
+`./scripts/fleet.sh up -d` is the only start command. It runs preflight again, starts compose, waits for identity and fleet-manager, and reconciles tenant claws as the release describes. Preflight must pass.
 
 ```bash
 ./scripts/doctor.sh
 ./scripts/doctor.sh --logs    # optional recent logs
 ```
+
+Do not skip preflight. A failed preflight means the human checklist is still open. Resume at `./scripts/preflight-env.sh` after those values are present.
 
 ## On-prem: no external dependencies by default
 
@@ -61,28 +73,17 @@ Start the fleet:
 - **finops-staff notifications** — Off until you configure webhooks/SMTP ([finops-notifications](./finops-notifications.md)).
 - **Slack / Feishu / etc.** — Never required for core chat.
 
-## `FLEET_SKIP_PREFLIGHT` (non-production only)
+## After `doctor.sh` is clean
 
 ```bash
-FLEET_SKIP_PREFLIGHT=1 ./scripts/fleet.sh up -d
+./scripts/apply-whitelabel.sh "$WL_REPO"
 ```
 
-Prints:
+`$WL_REPO` is the absolute path of this template. The script mounts branding, syncs the persona pack, bootstraps the admin, PUTs platform settings, and uploads the logo. Then score Core rows with [`skills/finhub-verify/SKILL.md`](../../skills/finhub-verify/SKILL.md).
 
-```text
-⚠️  FLEET_SKIP_PREFLIGHT=... — skipping scripts/preflight-env.sh
-    (dev/drill/dogfood only; production must run preflight + real license)
-```
-
-Use only for engineering checkouts, drill bundles, or dogfood when the operator accepts placeholder/license risk. **Do not use for customer production.**
-
-## After the stack is up
-
-- White-label overlays: [`skills/finhub-deploy/SKILL.md`](../../skills/finhub-deploy/SKILL.md)
-- Smoke: [`docs/smoke-checklist.md`](../smoke-checklist.md)
+- Install contract for agents: [`skills/finhub-deploy/SKILL.md`](../../skills/finhub-deploy/SKILL.md)
+- Short login/chat companion (does not replace verify): [`docs/smoke-checklist.md`](../smoke-checklist.md)
 - Optional FinOps: [finops-staff](./finops-staff.md)
 - Optional email (Reloop): [email channel](./email-channel.md)
 
-## Smoke (API)
-
-When `scripts/test-e2e-api.sh` exists in the release tree, run it; otherwise exercise login and chat via your gateway URL (commonly port `26100` in compose docs).
+`scripts/test-e2e-api.sh`, when the release includes it, is the streamed-reply check `finhub-verify` uses. It is not a second start sequence.

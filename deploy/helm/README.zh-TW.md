@@ -2,7 +2,9 @@
 
 # Helm 覆寫層
 
-白標 FinHub 部署的 values 與 ConfigMap 說明。Chart 路徑來自您的**離線發佈套件**（例如 tarball 中的 `deploy/k8s/helm/chatkit`）。
+這不是客戶安裝路徑。地端啟動是已解壓發佈目錄中的 `./scripts/fleet.sh up -d`，然後 `./scripts/apply-whitelabel.sh "$WL_REPO"`。驗收 DP-02（Kubernetes）在該路徑上為 N/A。下面的說明留給以後的 Kubernetes 安裝。不要用它們啟動 Compose。
+
+values 與 ConfigMap 說明。Chart 路徑來自您的**離線發佈套件**（例如 tarball 中的 `deploy/k8s/helm/chatkit`）。走 Compose 時，compose 檔名以已解壓發佈套件的 README 為準。
 
 範例主機：**`hub.example.com`**（僅為 ingress 便利 — 品牌由 `platform_settings` + 掛載決定，而非主機名稱邏輯）。
 

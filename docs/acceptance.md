@@ -206,4 +206,4 @@ Check SA-01 to SA-06 against the screens your release actually ships. If the rel
 - **N/A** — the row is Opt-in or This release, and you did not enable it, or the release notes say it is not in this build.
 - **Fail** — the row is Core, or you enabled it, and the "Pass when" cell did not happen.
 
-A white-label acceptance is complete when every Core row is Pass and every other row is Pass or N/A.
+A white-label acceptance is complete when every Core row is Pass and every other row is Pass or N/A. The agent skill that records these scores is [`skills/finhub-verify/SKILL.md`](../skills/finhub-verify/SKILL.md). It runs after `doctor.sh` is clean and `./scripts/apply-whitelabel.sh` has finished.

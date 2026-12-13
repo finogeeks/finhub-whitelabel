@@ -2,7 +2,9 @@
 
 # Helm 覆盖层
 
-白标 FinHub 部署的 values 与 ConfigMap 说明。Chart 路径来自您的**离线发布包**（例如 tarball 中的 `deploy/k8s/helm/chatkit`）。
+这不是客户安装路径。私有化启动是已解压发布目录中的 `./scripts/fleet.sh up -d`，然后 `./scripts/apply-whitelabel.sh "$WL_REPO"`。验收 DP-02（Kubernetes）在该路径上为 N/A。下面的说明留给以后的 Kubernetes 安装。不要用它们启动 Compose。
+
+values 与 ConfigMap 说明。Chart 路径来自您的**离线发布包**（例如 tarball 中的 `deploy/k8s/helm/chatkit`）。走 Compose 时，compose 文件名以已解压发布包的 README 为准。
 
 示例主机：**`hub.example.com`**（仅为 ingress 便利 — 品牌由 `platform_settings` + 挂载决定，而非主机名逻辑）。
 

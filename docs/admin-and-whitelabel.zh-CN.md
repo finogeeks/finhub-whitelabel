@@ -41,13 +41,13 @@ Compose profile 名 `persona-skill` 是发布包里的**人设**栈，不是 `PO
 | `document_titles` | 忽略。标题跟着中文产品名走。 |
 | `auth_login`、`auth_register`、`family_line`、`auth_show_marquee` | 忽略。登录页用的是 `login_hero`，不用这些表单标题和页脚。 |
 
-把 [`branding/assets/`](../branding/assets/) 挂到 `/static/branding` 不会因此改登录 Logo。Phase 2 之后，若启动页要显示你们的图，到管理端上传。再次执行种子 PUT 不会清掉已上传的 Logo。
+把 [`branding/assets/`](../branding/assets/) 挂到 `/static/branding` 本身不会改登录 Logo。首次安装在 `doctor.sh` 干净之后，由 `./scripts/apply-whitelabel.sh "$WL_REPO"` 通过管理端 Logo API 上传。之后的改动用**管理端 → 平台设置**。再次执行设置 PUT 不会清掉已上传的 Logo。
 
 [`branding/theme-tokens.json`](../branding/theme-tokens.json) 仍只是设计参照（`_consumed_by_chatkit: false`）。
 
 ## 建议怎么用
 
-1. **首次安装** — Phase 2 可以 PUT 种子，让产品名和登录主文案与 fork 一致。然后在管理端上传 Logo。
+1. **首次安装** — `doctor.sh` 干净之后，`./scripts/apply-whitelabel.sh "$WL_REPO"` 挂载品牌、同步人设、引导管理员、PUT 产品名和登录主文案，并上传 Logo。不要拆成单独步骤。
 2. **上线后改文案或 Logo** — 用**平台设置**。除非就是要把界面文案换回 Git 文件，否则不要再跑种子 PUT。
 3. **以 Git 为文案来源** — 改 `product_name` 和 `login_hero` 后再 PUT，并接受管理端文案被替换。只有在界面里移除过 Logo 时才需要重传。
 4. **预置技能** — 目录 pin 要刷新时，用**同步预置技能**。不要指望 `persona-templates.json` 改变技能市场。

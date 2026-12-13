@@ -18,60 +18,63 @@
 
 可选：Identity OAuth、finops-staff、**Reloop 邮件渠道**、**蜜标（honeytokens）**、监控（自建或复用 Prometheus 栈）、Turnstile、Slack — 均为 **opt-in**。监控接线见 [`docs/operations/monitoring.zh-CN.md`](./operations/monitoring.zh-CN.md)、[`skills/finhub-monitoring/SKILL.md`](../skills/finhub-monitoring/SKILL.md)。邮件见 [`docs/operations/email-channel.zh-CN.md`](./operations/email-channel.zh-CN.md)。堆栈支持什么（含 honeytoken 与适配器后的运行时）：[`docs/capabilities.zh-CN.md`](./capabilities.zh-CN.md)。蜜标运维步骤：[`docs/operations/honeytokens.zh-CN.md`](./operations/honeytokens.zh-CN.md)、[`skills/finhub-honeytokens-setup/SKILL.md`](../skills/finhub-honeytokens-setup/SKILL.md)、[`skills/finhub-honeytokens-verify/SKILL.md`](../skills/finhub-honeytokens-verify/SKILL.md)。
 
-## 阶段 A — 发布包运行时（在 tarball 目录内）
+## 阶段 A — 发布包运行时（已解压的发布根目录）
 
-在发布根目录执行（通常含 `docker-compose.prod.yml` 与 `scripts/`）。
+公开入口（manifest、bundle、arch、trusted keys）：
+
+```bash
+./scripts/release/finhub-install-bundle.sh \
+  --manifest <manifest> \
+  --bundle <bundle> \
+  --arch amd64 \
+  --trusted-keys <trusted-keys>
+```
+
+然后是唯一启动顺序。`gen-secrets.sh` 之后停下，直到 `.env` 中有 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER` 和 `LLM_API_KEY`。从 `preflight-env.sh` 继续。不要跳过预检。
 
 ```bash
 ./scripts/init-env.sh
 ./scripts/gen-secrets.sh
-# 编辑 .env：DEPLOYMENT_LICENSE_KEY、DEPLOYMENT_LICENSE_CIPHER、LLM_API_KEY、镜像 registry/版本等
+# 停下：DEPLOYMENT_LICENSE_KEY、DEPLOYMENT_LICENSE_CIPHER、LLM_API_KEY
 ./scripts/preflight-env.sh
-# 仅离线包：
 ./scripts/load-images.sh
 ./scripts/fleet.sh up -d
 ./scripts/doctor.sh
 ```
 
-细节见[安装与首次启动](./operations/install.zh-CN.md)。
+`./scripts/fleet.sh up -d` 是唯一启动命令。已解压发布包的 README 只在 compose 文件名上优先。细节见[安装与首次启动](./operations/install.zh-CN.md)。
 
-**仅开发/演练**（非生产）：`FLEET_SKIP_PREFLIGHT=1 ./scripts/fleet.sh up -d` 会打印警告并跳过 `preflight-env.sh`。
+## 阶段 B — 白标（一条发布命令）
 
-## 阶段 B — 白标（本仓库）
+`doctor.sh` 干净之后：
 
-按 [`skills/finhub-deploy/SKILL.md`](../skills/finhub-deploy/SKILL.md) Phase 2：
+```bash
+./scripts/apply-whitelabel.sh "$WL_REPO"
+```
 
-- 合并 `deploy/compose/docker-compose.whitelabel.override.yml`
-- 固定人设包；可选 platform-settings PUT
-- Kubernetes：`deploy/helm/values-whitelabel.yaml`
+该命令挂载品牌、同步人设包、引导管理员、PUT 平台设置，并上传 Logo。不要手工合并 compose 覆盖层，也不要手工 PUT。Kubernetes 不是这条路径。
 
 ## 阶段 C — 可选 finops-staff
 
-受监督的诊断与**人工审批**修复，默认关闭。
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.finops-staff.yml --profile finops-staff up -d
-```
-
-Helm：`finopsStaff.enabled=true`，在 SecAI 批准前保持 `finopsStaff.policyMode=readonly`。见 [finops-staff](./operations/finops-staff.zh-CN.md)。
+受监督的诊断与**人工审批**修复，默认关闭。这不是启动命令。`./scripts/fleet.sh up -d` 之后，仅在运维要求时、按已解压发布包 README 中的 compose 文件名启用。未经安全确认前保持 `readonly`。见 [finops-staff](./operations/finops-staff.zh-CN.md)。
 
 ## 阶段 C.5 — 邮件渠道（可选）
 
 可选 Reloop 智能体邮件；**默认关闭**。自建 Reloop；在 Reloop 控制台手动注册 Webhook。**Compose：** `email` profile + `.env` 对端 URL，重启 identity-service 与 delivery（connector 未运行前邮件路径 502）。**Helm：** 仅 `--set services.email-connector.enabled=true`（chart 接线对端与 nginx；关闭时不渲染路由）。见 [邮件渠道](./operations/email-channel.zh-CN.md)。
 
-## 阶段 D — 冒烟
+## 阶段 D — 验收
 
-阶段 A、B 完成后执行 [`docs/smoke-checklist.md`](./smoke-checklist.zh-CN.md)。
+[`skills/finhub-verify/SKILL.md`](../skills/finhub-verify/SKILL.md) 给 [`docs/acceptance.zh-CN.md`](./acceptance.zh-CN.md) 的每一行打分。每一行核心都是 Pass，其余每一行是 Pass 或 N/A，部署才算完成。[`docs/smoke-checklist.zh-CN.md`](./smoke-checklist.zh-CN.md) 是登录与流式对话的短清单，不代替这些分数。
 
 ## 代理核对清单
 
-- [ ] 发布 tarball 校验通过（HTTP 200，文件名含预期 sha）
+- [ ] `./scripts/release/finhub-install-bundle.sh`（manifest、bundle、arch、trusted keys）
 - [ ] `init-env.sh` → `gen-secrets.sh`（幂等；`.env` 权限 600）
-- [ ] 许可证与 LLM 由运维填写（非脚本生成）
-- [ ] `preflight-env.sh` 通过（非生产才允许记录 `FLEET_SKIP_PREFLIGHT`）
-- [ ] `fleet.sh up -d` 健康；`doctor.sh` 无关键异常
-- [ ] 白标覆盖已应用；人设同步先 dry-run 再执行
-- [ ] 冒烟清单完成
+- [ ] 运维填写 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`、`LLM_API_KEY`（非脚本生成）
+- [ ] 这三项齐备前停下，然后从 `preflight-env.sh` 继续
+- [ ] `load-images.sh`，然后 `./scripts/fleet.sh up -d`；`doctor.sh` 干净
+- [ ] `./scripts/apply-whitelabel.sh "$WL_REPO"`
+- [ ] `finhub-verify`：每一行核心为 Pass
 - [ ] 密钥未进入 git、聊天记录或日志
 
 ## 相关文档
