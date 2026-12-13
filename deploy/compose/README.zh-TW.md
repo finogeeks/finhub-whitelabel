@@ -10,7 +10,7 @@
 
 | File | Role |
 |------|------|
-| `docker-compose.whitelabel.override.yml` | Persona pin, platform settings mount, `/static/branding` assets |
+| `docker-compose.whitelabel.override.yml` | Persona pin、platform settings 掛載、**`api-gateway`** 上 `/static/branding` 品牌資源 |
 | `docker-compose.services-config.override.yml` | 可選：將 `config/services.yaml` 掛到 **identity-service** 與 **orchestrator** 的 `/app/config/services.yaml`（僅在您編輯該檔案時合併） |
 
 ## 環境路徑

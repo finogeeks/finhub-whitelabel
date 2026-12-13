@@ -10,7 +10,7 @@ Default example host for docs: **`hub.example.com`** — set ingress / `ADMIN_BA
 
 | File | Role |
 |------|------|
-| `docker-compose.whitelabel.override.yml` | Persona pin, platform settings mount, `/static/branding` assets |
+| `docker-compose.whitelabel.override.yml` | Persona pin, platform settings mount, **`api-gateway`** branding assets at `/static/branding` |
 | `docker-compose.services-config.override.yml` | Optional `config/services.yaml` at `/app/config/services.yaml` on **identity-service** and **orchestrator** (merge only when you edit that file) |
 
 ## Environment paths
