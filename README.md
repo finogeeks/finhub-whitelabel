@@ -52,6 +52,7 @@ docs/
     finops-staff.md            # optional supervised self-heal
     finops-notifications.md    # alert channels
     day-2-ops.md               # upgrade, backup, teardown
+    honeytokens.md             # optional bait + scanners (off by default)
   persona-pack-pin.md
   admin-and-whitelabel.md      # admin logo/copy + preset skills vs seeds
   customize.md
@@ -60,6 +61,8 @@ docs/
 skills/
   finhub-deploy/SKILL.md       # primary agent entrypoint
   finhub-monitoring/SKILL.md   # optional metrics + finops-staff wiring
+  finhub-honeytokens-setup/SKILL.md
+  finhub-honeytokens-verify/SKILL.md
   finhub-brand/SKILL.md        # brand validate + static login preview
 scripts/
   validate-artifacts.sh        # presence + JSON + branding validator

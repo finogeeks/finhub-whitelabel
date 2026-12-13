@@ -16,7 +16,7 @@
 
 本地部署：除非公网注册需要 Cloudflare Turnstile，否则**不要**设置 `TURNSTILE_*`。见[环境变量参考](./operations/env-reference.zh-CN.md)。
 
-可选：Identity OAuth、finops-staff、**Reloop 邮件渠道**、监控（自建或复用 Prometheus 栈）、Turnstile、Slack — 均为 **opt-in**。监控接线见 [`docs/operations/monitoring.zh-CN.md`](./operations/monitoring.zh-CN.md)、[`skills/finhub-monitoring/SKILL.md`](../skills/finhub-monitoring/SKILL.md)。邮件见 [`docs/operations/email-channel.zh-CN.md`](./operations/email-channel.zh-CN.md)。堆栈支持什么（含 honeytoken 与适配器后的运行时）：[`docs/capabilities.zh-CN.md`](./capabilities.zh-CN.md)。
+可选：Identity OAuth、finops-staff、**Reloop 邮件渠道**、**蜜标（honeytokens）**、监控（自建或复用 Prometheus 栈）、Turnstile、Slack — 均为 **opt-in**。监控接线见 [`docs/operations/monitoring.zh-CN.md`](./operations/monitoring.zh-CN.md)、[`skills/finhub-monitoring/SKILL.md`](../skills/finhub-monitoring/SKILL.md)。邮件见 [`docs/operations/email-channel.zh-CN.md`](./operations/email-channel.zh-CN.md)。堆栈支持什么（含 honeytoken 与适配器后的运行时）：[`docs/capabilities.zh-CN.md`](./capabilities.zh-CN.md)。蜜标运维步骤：[`docs/operations/honeytokens.zh-CN.md`](./operations/honeytokens.zh-CN.md)、[`skills/finhub-honeytokens-setup/SKILL.md`](../skills/finhub-honeytokens-setup/SKILL.md)、[`skills/finhub-honeytokens-verify/SKILL.md`](../skills/finhub-honeytokens-verify/SKILL.md)。
 
 ## 阶段 A — 发布包运行时（在 tarball 目录内）
 

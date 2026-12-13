@@ -46,13 +46,15 @@ AGENTS.md
 docs/
   capabilities.zh-TW.md        # FinHub 功能目錄（en / zh-CN / zh-TW）
   agent-deploy-runbook.zh-TW.md
-  operations/                  # 安裝、環境變數、finops、通知、日常維運
+  operations/                  # 安裝、環境變數、finops、通知、日常維運、蜜標
   persona-pack-pin.md
   admin-and-whitelabel.md      # 管理端 Logo/文案、預置技能與種子的邊界
   customize.md
   smoke-checklist.md
 skills/
   finhub-deploy/SKILL.md       # primary agent entrypoint
+  finhub-honeytokens-setup/SKILL.md
+  finhub-honeytokens-verify/SKILL.md
 scripts/
   validate-artifacts.sh        # Soft P0: presence + JSON parse
 ```

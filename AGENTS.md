@@ -18,12 +18,15 @@ This repository is the **customer-facing** documentation and artifact template f
 | 3 | [`docs/operations/install.md`](./docs/operations/install.md) | First-time install and first `fleet.sh up` |
 | 4 | [`docs/operations/env-reference.md`](./docs/operations/env-reference.md) | Auto-generated vs human-supplied `.env` keys |
 | 4b | [`docs/operations/email-channel.md`](./docs/operations/email-channel.md) | Optional Reloop email channel (off by default) |
+| 4c | [`docs/operations/honeytokens.md`](./docs/operations/honeytokens.md) | Optional honeytokens (deployment opt-in; verify after setup) |
 | 5 | [`docs/operations/monitoring.md`](./docs/operations/monitoring.md) | Optional Prometheus / Alertmanager / Grafana (reuse or deploy) |
 | 6 | [`skills/finhub-monitoring/SKILL.md`](./skills/finhub-monitoring/SKILL.md) | Agent workflow: scrape, rules, Alertmanager → finops-staff |
 | 7 | [`docs/operations/finops-staff.md`](./docs/operations/finops-staff.md) | Optional supervised self-heal (off by default) |
 | 8 | [`docs/operations/finops-notifications.md`](./docs/operations/finops-notifications.md) | Alert notification channels |
 | 9 | [`docs/operations/day-2-ops.md`](./docs/operations/day-2-ops.md) | Upgrade, backup, logs, rotation, teardown |
 | 10 | [`docs/smoke-checklist.md`](./docs/smoke-checklist.md) | Post-deploy verification |
+
+Optional honeytokens: [`skills/finhub-honeytokens-setup/SKILL.md`](./skills/finhub-honeytokens-setup/SKILL.md) → [`skills/finhub-honeytokens-verify/SKILL.md`](./skills/finhub-honeytokens-verify/SKILL.md).
 
 Optional branding validation: [`skills/finhub-brand/SKILL.md`](./skills/finhub-brand/SKILL.md).
 
