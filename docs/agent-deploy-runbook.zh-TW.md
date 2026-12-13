@@ -16,7 +16,7 @@
 
 地端部署：除非公開註冊需要 Cloudflare Turnstile，否則**不要**設定 `TURNSTILE_*`。見[環境變數參考](./operations/env-reference.zh-TW.md)。
 
-選用：Identity OAuth、finops-staff、**Reloop 郵件渠道**、監控（自建或重用 Prometheus 堆疊）、Turnstile、Slack — 均為 **opt-in**。監控接線見 [`docs/operations/monitoring.zh-TW.md`](./operations/monitoring.zh-TW.md)、[`skills/finhub-monitoring/SKILL.md`](../skills/finhub-monitoring/SKILL.md)。郵件見 [`docs/operations/email-channel.zh-TW.md`](./operations/email-channel.zh-TW.md)。
+選用：Identity OAuth、finops-staff、**Reloop 郵件渠道**、**蜜標（honeytokens）**、監控（自建或重用 Prometheus 堆疊）、Turnstile、Slack — 均為 **opt-in**。監控接線見 [`docs/operations/monitoring.zh-TW.md`](./operations/monitoring.zh-TW.md)、[`skills/finhub-monitoring/SKILL.md`](../skills/finhub-monitoring/SKILL.md)。郵件見 [`docs/operations/email-channel.zh-TW.md`](./operations/email-channel.zh-TW.md)。蜜標見 [`docs/operations/honeytokens.zh-TW.md`](./operations/honeytokens.zh-TW.md)、[`skills/finhub-honeytokens-setup/SKILL.md`](../skills/finhub-honeytokens-setup/SKILL.md)、[`skills/finhub-honeytokens-verify/SKILL.md`](../skills/finhub-honeytokens-verify/SKILL.md)。
 
 ## 階段 A — 發佈套件執行環境（在 tarball 目錄內）
 

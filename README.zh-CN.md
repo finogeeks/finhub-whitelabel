@@ -45,13 +45,15 @@ deploy/
 AGENTS.md
 docs/
   agent-deploy-runbook.zh-CN.md
-  operations/                  # 安装、环境变量、finops、通知、日常运维
+  operations/                  # 安装、环境变量、finops、通知、日常运维、蜜标
   persona-pack-pin.md
   admin-and-whitelabel.md      # 管理端 Logo/文案、预置技能与种子的边界
   customize.md
   smoke-checklist.md
 skills/
   finhub-deploy/SKILL.md       # primary agent entrypoint
+  finhub-honeytokens-setup/SKILL.md
+  finhub-honeytokens-verify/SKILL.md
 scripts/
   validate-artifacts.sh        # Soft P0: presence + JSON parse
 ```
