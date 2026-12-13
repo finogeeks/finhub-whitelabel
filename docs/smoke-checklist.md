@@ -58,7 +58,7 @@ The shipped setting is `enabled: false` with `tenants: {}`. An empty tenant list
 - [ ] Mode is `shadow` or `alert`, unless false-positive review has already accepted `deny`.
 - [ ] Setup placed the bundle where each scanner reads it, and a scanner has loaded that bundle.
 - [ ] A controlled trip shows up in that scanner's record. A console `enabled` flag does not pass this item.
-- [ ] New tenants are included without pasting each tenant id into config.
+- [ ] **[GAP / future bar]** New tenants are included without pasting each tenant id into config — requires wildcard `all_tenants` (design only; not shipped). Until then, list each tenant UUID in `config/services.yaml`.
 
 ## Cold-path bar (product)
 
