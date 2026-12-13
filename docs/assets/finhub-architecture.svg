@@ -1,0 +1,346 @@
+<svg viewBox="0 0 1080 888" role="img" lang="en" data-theme="light" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" data-reader-primary-text="14">
+        <title id="archify-diagram-title">FinHub architecture</title>
+        <desc id="archify-diagram-description">Three layers: FinHub chat as a surface, the FinHub governance and Super Agent work layer, and a runtime adapter with FinClaw solid and other harnesses as open slots.</desc>
+        <!-- Definitions -->
+        <defs>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-default" />
+          </marker>
+          <marker id="arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-emphasis" />
+          </marker>
+          <marker id="arrowhead-security" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-security" />
+          </marker>
+          <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-dashed" />
+          </marker>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" class="c-grid" stroke-width="0.5"/>
+          </pattern>
+        </defs>
+        <style>
+
+          :root, svg {
+            --bg: #fff8f3;
+            --grid: #eadfd6;
+            --canvas-dot: #e4d4c8;
+            --text: #0a0a0a;
+            --text-muted: #5a5a5a;
+            --text-dim: #7a6b61;
+            --text-faint: #8a7b70;
+            --panel: #ffffff;
+            --panel-border: #d6c4b8;
+            --lane-fill: rgba(255, 241, 229, 0.65);
+            --lane-stroke: #d6c4b8;
+            --arrow: #5a5a5a;
+            --arrow-emphasis: #0d6b4c;
+            --mask: #fff8f3;
+            --frontend-fill: rgba(8, 145, 178, 0.10);
+            --frontend-stroke: #0e7490;
+            --backend-fill: rgba(5, 150, 105, 0.12);
+            --backend-stroke: #047857;
+            --database-fill: rgba(124, 58, 237, 0.10);
+            --database-stroke: #6d28d9;
+            --cloud-fill: rgba(217, 119, 6, 0.10);
+            --cloud-stroke: #c05621;
+            --security-fill: rgba(225, 29, 72, 0.10);
+            --security-stroke: #be123c;
+            --messagebus-fill: rgba(234, 88, 12, 0.10);
+            --messagebus-stroke: #c2410c;
+            --external-fill: rgba(90, 90, 90, 0.08);
+            --external-stroke: #5a5a5a;
+          }
+          svg { background: var(--bg); font-family: "Newsreader Variable", "Newsreader", "Noto Serif SC", "Noto Serif TC", Georgia, serif; }
+          .t-primary, .t-muted, .t-cloud, .t-edge-dashed, .t-edge-emphasis, .t-edge-security {
+            font-family: "Newsreader Variable", "Newsreader", "Noto Serif SC", "Noto Serif TC", Georgia, serif;
+            fill: var(--text);
+          }
+          .t-muted, .t-cloud { fill: var(--text-muted); }
+          .c-frontend { fill: var(--frontend-fill); stroke: var(--frontend-stroke); }
+          .c-backend { fill: var(--backend-fill); stroke: var(--backend-stroke); }
+          .c-security { fill: var(--security-fill); stroke: var(--security-stroke); }
+          .c-external { fill: var(--external-fill); stroke: var(--external-stroke); }
+          .c-region { fill: color-mix(in srgb, var(--cloud-stroke) 6%, transparent); stroke: var(--lane-stroke); }
+          .c-grid { stroke: var(--grid); fill: none; }
+          .c-mask { fill: var(--mask); }
+          .a-default, .a-emphasis, .a-security, .a-dashed { fill: none; stroke: var(--arrow); }
+          .a-emphasis { stroke: var(--arrow-emphasis); }
+          .a-security { stroke: var(--security-stroke); }
+          .a-dashed { stroke-dasharray: 5 4; }
+          .m-default, .m-emphasis, .m-security, .m-dashed { fill: var(--arrow); }
+          .m-emphasis { fill: var(--arrow-emphasis); }
+          .m-security { fill: var(--security-stroke); }
+          .m-dashed { fill: var(--arrow); }
+
+          svg[data-node-ui] [data-node-id] > rect:not(.c-mask) { stroke-width: 1.25px; }
+          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-frontend { fill: color-mix(in srgb, var(--frontend-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--frontend-stroke) 72%, var(--mask)); }
+          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-backend { fill: color-mix(in srgb, var(--backend-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--backend-stroke) 72%, var(--mask)); }
+          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-database { fill: color-mix(in srgb, var(--database-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--database-stroke) 72%, var(--mask)); }
+          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-cloud { fill: color-mix(in srgb, var(--cloud-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--cloud-stroke) 72%, var(--mask)); }
+          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-security { fill: color-mix(in srgb, var(--security-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--security-stroke) 72%, var(--mask)); }
+          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-messagebus { fill: color-mix(in srgb, var(--messagebus-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--messagebus-stroke) 72%, var(--mask)); }
+          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-external { fill: color-mix(in srgb, var(--external-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--external-stroke) 72%, var(--mask)); }
+          svg[data-node-ui]:is([data-preset="classic"], [data-preset="signal-flow"], [data-preset="editorial"]) .c-region { fill: color-mix(in srgb, var(--cloud-stroke) 3%, transparent); stroke: color-mix(in srgb, var(--cloud-stroke) 42%, var(--lane-stroke)); stroke-dasharray: none; }
+          svg[data-node-ui] .c-security-group { stroke: color-mix(in srgb, var(--security-stroke) 58%, var(--lane-stroke)); }
+          svg[data-node-ui]:is([data-preset="classic"], [data-preset="signal-flow"], [data-preset="editorial"]) .c-security-group { stroke-dasharray: 4 3; }
+          svg[data-node-ui]:is([data-preset="classic"], [data-preset="signal-flow"], [data-preset="editorial"]) .c-lane { stroke: var(--lane-stroke); stroke-dasharray: none; }
+          svg[data-node-ui] [data-graph-role="structural-frame-label-mask"] { rx: 5px; fill: color-mix(in srgb, var(--cloud-stroke) 10%, var(--mask)); stroke: color-mix(in srgb, var(--cloud-stroke) 38%, var(--mask)); stroke-width: .8px; }
+          svg[data-node-ui] [data-composition-frame-kind="security-group"] > [data-graph-role="structural-frame-label-mask"] { fill: color-mix(in srgb, var(--security-stroke) 9%, var(--mask)); stroke: color-mix(in srgb, var(--security-stroke) 36%, var(--mask)); }
+          svg[data-node-ui] .phase-rule { opacity: .5; stroke-dasharray: none; }
+          svg[data-node-ui] .phase-chip { stroke: var(--lane-stroke); stroke-width: .75px; }
+          svg[data-node-ui] g[data-edge-from] > rect.c-mask { rx: 7px; stroke: var(--lane-stroke); stroke-width: .75px; }
+          svg[data-node-ui][data-preset="blueprint"] :is([data-graph-role="structural-frame-label-mask"], g[data-edge-from] > rect.c-mask, .phase-chip) { rx: 2px; }
+          svg[data-node-ui][data-preset="editorial"] :is([data-graph-role="structural-frame-label-mask"], g[data-edge-from] > rect.c-mask, .phase-chip) { rx: 3px; }
+        </style>
+
+        <!-- Background Grid -->
+        <rect width="100%" height="100%" fill="url(#grid)" />
+
+        <!-- Boundaries (behind everything) -->
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="FinHub" x="50" y="180" width="680" height="310" rx="12" class="c-region" stroke-width="1"/>
+
+        <!-- Connection paths (before components for correct z-order) -->
+        <g data-graph-role="automatic-crossover" style="--step:0">
+          <path data-graph-role="automatic-crossover-underlay" d="M 160 61.95 L 280 61.95" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="users" data-edge-to="chat" data-edge-key="0" data-edge-id="users-chat" data-composition-points="160,61.95;280,61.95" data-composition-crossover="halo" data-composition-independent="true" d="M 160 61.95 L 280 61.95" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:1">
+          <path data-graph-role="automatic-crossover-underlay" d="M 440 70 L 562 70 Q 570 70 570 78 L 570 210" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="chat" data-edge-to="work" data-edge-label="turns" data-edge-key="1" data-edge-id="chat-work" data-composition-points="440,70;570,70;570,210" data-composition-crossover="halo" data-composition-independent="true" d="M 440 70 L 562 70 Q 570 70 570 78 L 570 210" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:2">
+          <path data-graph-role="automatic-crossover-underlay" d="M 280 77 L 188 77 Q 180 77 180 85 L 180 210" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="chat" data-edge-to="governance" data-edge-label="identity and policy" data-edge-key="2" data-edge-id="chat-gov" data-composition-points="280,77;180,77;180,210" data-composition-crossover="halo" data-composition-independent="true" d="M 280 77 L 188 77 Q 180 77 180 85 L 180 210" class="a-security" data-animate="edge" style="--step:2" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:3">
+          <path data-graph-role="automatic-crossover-underlay" d="M 800 245 L 700 245" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="email_im" data-edge-to="work" data-edge-label="intake slots" data-edge-key="3" data-edge-id="email-work" data-composition-points="800,245;700,245" data-composition-crossover="halo" data-composition-independent="true" d="M 800 245 L 700 245" class="a-dashed" data-animate="edge" style="--step:3" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:4">
+          <path data-graph-role="automatic-crossover-underlay" d="M 280 252 L 440 252" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="governance" data-edge-to="work" data-edge-label="Mandate authorizes" data-edge-key="4" data-edge-id="gov-work" data-composition-points="280,252;440,252" data-composition-crossover="halo" data-composition-independent="true" d="M 280 252 L 440 252" class="a-security" data-animate="edge" style="--step:4" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:5">
+          <path data-graph-role="automatic-crossover-underlay" d="M 570 280 L 570 400" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="work" data-edge-to="adapter" data-edge-label="/ai/wake" data-edge-key="5" data-edge-id="work-adapter" data-composition-points="570,280;570,400" data-composition-crossover="halo" data-composition-independent="true" d="M 570 280 L 570 400" class="a-emphasis" data-animate="edge" style="--step:5" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:6">
+          <path data-graph-role="automatic-crossover-underlay" d="M 570 470 L 570 580" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="adapter" data-edge-to="finclaw" data-edge-label="execute" data-edge-key="6" data-edge-id="adapter-finclaw" data-composition-points="570,470;570,580" data-composition-crossover="halo" data-composition-independent="true" d="M 570 470 L 570 580" class="a-emphasis" data-animate="edge" style="--step:6" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:7">
+          <path data-graph-role="automatic-crossover-underlay" d="M 670 435 L 780 435" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="adapter" data-edge-to="slots" data-edge-label="adapter slots" data-edge-key="7" data-edge-id="adapter-slots" data-composition-points="670,435;780,435" data-composition-crossover="halo" data-composition-independent="true" d="M 670 435 L 780 435" class="a-dashed" data-animate="edge" style="--step:7" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:8">
+          <path data-graph-role="automatic-crossover-underlay" d="M 470 634 L 428 634 Q 420 634 420 642 L 420 760" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="finclaw" data-edge-to="finsafe" data-edge-label="sandbox" data-edge-key="8" data-edge-id="finclaw-finsafe" data-composition-points="470,634;420,634;420,760" data-composition-crossover="halo" data-composition-independent="true" d="M 470 634 L 428 634 Q 420 634 420 642 L 420 760" class="a-security" data-animate="edge" style="--step:8" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:9">
+          <path data-graph-role="automatic-crossover-underlay" d="M 577 650 L 577 760" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="finclaw" data-edge-to="finguard" data-edge-label="actions" data-edge-key="9" data-edge-id="finclaw-finguard" data-composition-points="577,650;577,760" data-composition-crossover="halo" data-composition-independent="true" d="M 577 650 L 577 760" class="a-security" data-animate="edge" style="--step:9" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:10">
+          <path data-graph-role="automatic-crossover-underlay" d="M 730 790 L 800 790" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="finguard" data-edge-to="enterprise" data-edge-key="10" data-edge-id="finguard-enterprise" data-composition-points="730,790;800,790" data-composition-crossover="halo" data-composition-independent="true" d="M 730 790 L 800 790" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+
+        <!-- Components -->
+        <g id="node-users" data-node-id="users" data-node-label="Teams" aria-label="Focus Teams, operators, Architecture component" data-node-kind="external" data-node-sublabel="operators" data-node-context="Architecture component">
+          <title>Teams · operators · Architecture component</title>
+          <rect x="40" y="40" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="40" y="40" width="120" height="60" rx="8" class="c-external" data-animate="node" style="--step:0" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(46 46) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="100" y="68" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Teams</text>
+        <text data-detail="context" x="100" y="84" class="t-muted" font-size="9" text-anchor="middle">operators</text>
+        </g>
+
+        <g id="node-chat" data-node-id="chat" data-node-label="FinHub chat" aria-label="Focus FinHub chat, product surface, Architecture component" data-node-kind="frontend" data-node-sublabel="product surface" data-node-context="Architecture component">
+          <title>FinHub chat · product surface · Architecture component</title>
+          <rect x="280" y="40" width="160" height="60" rx="8" class="c-mask"/>
+          <rect x="280" y="40" width="160" height="60" rx="8" class="c-frontend" data-animate="node" style="--step:1" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(286 46) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="360" y="68" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">FinHub chat</text>
+        <text data-detail="context" x="360" y="84" class="t-muted" font-size="9" text-anchor="middle">product surface</text>
+        </g>
+
+        <g id="node-email_im" data-node-id="email_im" data-node-label="Email and IM" aria-label="Focus Email and IM, open slots, Architecture component" data-node-kind="external" data-node-sublabel="open slots" data-node-context="Architecture component">
+          <title>Email and IM · open slots · Architecture component</title>
+          <rect x="800" y="210" width="160" height="70" rx="8" class="c-mask"/>
+          <rect x="800" y="210" width="160" height="70" rx="8" class="c-external" data-animate="node" style="--step:3" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(806 216) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="880" y="243" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Email and IM</text>
+        <text data-detail="context" x="880" y="259" class="t-muted" font-size="9" text-anchor="middle">open slots</text>
+        </g>
+
+        <g id="node-governance" data-node-id="governance" data-node-label="Governance" aria-label="Focus Governance, approvals, caps, audit, FinHub" data-node-kind="security" data-node-sublabel="approvals, caps, audit" data-node-context="FinHub">
+          <title>Governance · approvals, caps, audit · FinHub</title>
+          <rect x="80" y="210" width="200" height="70" rx="8" class="c-mask"/>
+          <rect x="80" y="210" width="200" height="70" rx="8" class="c-security" data-animate="node" style="--step:3" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(86 216) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="180" y="243" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Governance</text>
+        <text data-detail="context" x="180" y="259" class="t-muted" font-size="9" text-anchor="middle">approvals, caps, audit</text>
+        </g>
+
+        <g id="node-work" data-node-id="work" data-node-label="Super Agent work layer" aria-label="Focus Super Agent work layer, DeepSeek-style, our implementation, FinHub" data-node-kind="backend" data-node-sublabel="DeepSeek-style, our implementation" data-node-context="FinHub">
+          <title>Super Agent work layer · DeepSeek-style, our implementation · FinHub</title>
+          <rect x="440" y="210" width="260" height="70" rx="8" class="c-mask"/>
+          <rect x="440" y="210" width="260" height="70" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(446 216) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="570" y="243" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Super Agent work layer</text>
+        <text data-detail="context" x="570" y="259" class="t-muted" font-size="9" text-anchor="middle">DeepSeek-style, our implementation</text>
+        </g>
+
+        <g id="node-adapter" data-node-id="adapter" data-node-label="Runtime adapter" aria-label="Runtime adapter, /ai/wake, FinHub" data-node-kind="backend" data-node-sublabel="/ai/wake" data-node-context="FinHub">
+          <title>Runtime adapter · /ai/wake · FinHub</title>
+          <rect x="470" y="400" width="200" height="70" rx="8" class="c-mask"/>
+          <rect x="470" y="400" width="200" height="70" rx="8" class="c-backend" data-animate="node" style="--step:6" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(476 406) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="570" y="433" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Runtime adapter</text>
+        <text data-detail="context" x="570" y="449" class="t-muted" font-size="9" text-anchor="middle">/ai/wake</text>
+        </g>
+
+        <g id="node-finclaw" data-node-id="finclaw" data-node-label="FinClaw" aria-label="Focus FinClaw, live FinHub runtime, Architecture component" data-node-kind="backend" data-node-sublabel="live FinHub runtime" data-node-context="Architecture component">
+          <title>FinClaw · live FinHub runtime · Architecture component</title>
+          <rect x="470" y="580" width="200" height="70" rx="8" class="c-mask"/>
+          <rect x="470" y="580" width="200" height="70" rx="8" class="c-backend" data-animate="node" style="--step:7" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(476 586) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="570" y="613" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">FinClaw</text>
+        <text data-detail="context" x="570" y="629" class="t-muted" font-size="9" text-anchor="middle">live FinHub runtime</text>
+        </g>
+
+        <g id="node-slots" data-node-id="slots" data-node-label="Hermes, Codex, DSH, pi-agent" aria-label="Focus Hermes, Codex, DSH, pi-agent, open slots, and others, Architecture component" data-node-kind="external" data-node-sublabel="open slots, and others" data-node-context="Architecture component">
+          <title>Hermes, Codex, DSH, pi-agent · open slots, and others · Architecture component</title>
+          <rect x="780" y="400" width="260" height="70" rx="8" class="c-mask"/>
+          <rect x="780" y="400" width="260" height="70" rx="8" class="c-external" data-animate="node" style="--step:8" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(786 406) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="910" y="433" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Hermes, Codex, DSH, pi-agent</text>
+        <text data-detail="context" x="910" y="449" class="t-muted" font-size="9" text-anchor="middle">open slots, and others</text>
+        </g>
+
+        <g id="node-finsafe" data-node-id="finsafe" data-node-label="FinSafe" aria-label="Focus FinSafe, sandbox, Architecture component" data-node-kind="security" data-node-sublabel="sandbox" data-node-context="Architecture component">
+          <title>FinSafe · sandbox · Architecture component</title>
+          <rect x="340" y="760" width="160" height="60" rx="8" class="c-mask"/>
+          <rect x="340" y="760" width="160" height="60" rx="8" class="c-security" data-animate="node" style="--step:9" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(346 766) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="420" y="788" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">FinSafe</text>
+        <text data-detail="context" x="420" y="804" class="t-muted" font-size="9" text-anchor="middle">sandbox</text>
+        </g>
+
+        <g id="node-finguard" data-node-id="finguard" data-node-label="FinGuard" aria-label="Focus FinGuard, action gateway, Architecture component" data-node-kind="security" data-node-sublabel="action gateway" data-node-context="Architecture component">
+          <title>FinGuard · action gateway · Architecture component</title>
+          <rect x="560" y="760" width="170" height="60" rx="8" class="c-mask"/>
+          <rect x="560" y="760" width="170" height="60" rx="8" class="c-security" data-animate="node" style="--step:10" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(566 766) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="645" y="788" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">FinGuard</text>
+        <text data-detail="context" x="645" y="804" class="t-muted" font-size="9" text-anchor="middle">action gateway</text>
+        </g>
+
+        <g id="node-enterprise" data-node-id="enterprise" data-node-label="Enterprise systems" aria-label="Focus Enterprise systems, Architecture component" data-node-kind="external" data-node-context="Architecture component">
+          <title>Enterprise systems · Architecture component</title>
+          <rect x="800" y="760" width="180" height="60" rx="8" class="c-mask"/>
+          <rect x="800" y="760" width="180" height="60" rx="8" class="c-external" data-animate="node" style="--step:11" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(806 766) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-node-label="" x="890" y="794" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Enterprise systems</text>
+        </g>
+
+        <!-- Connection labels -->
+
+        <g data-detail="context" data-edge-from="chat" data-edge-to="work" data-edge-label="turns" data-edge-key="1" data-edge-id="chat-work">
+          <rect x="553" y="120" width="34" height="14" rx="3" class="c-mask"/>
+          <text x="570" y="130" class="t-edge-emphasis" font-size="8" text-anchor="middle">turns</text>
+        </g>
+        <g data-detail="context" data-edge-from="chat" data-edge-to="governance" data-edge-label="identity and policy" data-edge-key="2" data-edge-id="chat-gov">
+          <rect x="129.4" y="123.5" width="101.2" height="14" rx="3" class="c-mask"/>
+          <text x="180" y="133.5" class="t-edge-security" font-size="8" text-anchor="middle">identity and policy</text>
+        </g>
+        <g data-detail="context" data-edge-from="email_im" data-edge-to="work" data-edge-label="intake slots" data-edge-key="3" data-edge-id="email-work">
+          <rect x="716.2" y="225" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="750" y="235" class="t-edge-dashed" font-size="8" text-anchor="middle">intake slots</text>
+        </g>
+        <g data-detail="context" data-edge-from="governance" data-edge-to="work" data-edge-label="Mandate authorizes" data-edge-key="4" data-edge-id="gov-work">
+          <rect x="311.8" y="232" width="96.39999999999999" height="14" rx="3" class="c-mask"/>
+          <text x="360" y="242" class="t-edge-security" font-size="8" text-anchor="middle">Mandate authorizes</text>
+        </g>
+        <g data-detail="context" data-edge-from="work" data-edge-to="adapter" data-edge-label="/ai/wake" data-edge-key="5" data-edge-id="work-adapter">
+          <rect x="515.5999999999999" y="333" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="539.8" y="343" class="t-edge-emphasis" font-size="8" text-anchor="middle">/ai/wake</text>
+        </g>
+        <g data-detail="context" data-edge-from="adapter" data-edge-to="finclaw" data-edge-label="execute" data-edge-key="6" data-edge-id="adapter-finclaw">
+          <rect x="520.4000000000001" y="518" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="542.2" y="528" class="t-edge-emphasis" font-size="8" text-anchor="middle">execute</text>
+        </g>
+        <g data-detail="context" data-edge-from="adapter" data-edge-to="slots" data-edge-label="adapter slots" data-edge-key="7" data-edge-id="adapter-slots">
+          <rect x="688.8" y="415" width="72.4" height="14" rx="3" class="c-mask"/>
+          <text x="725" y="425" class="t-edge-dashed" font-size="8" text-anchor="middle">adapter slots</text>
+        </g>
+        <g data-detail="context" data-edge-from="finclaw" data-edge-to="finsafe" data-edge-label="sandbox" data-edge-key="8" data-edge-id="finclaw-finsafe">
+          <rect x="398.2" y="677" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="420" y="687" class="t-edge-security" font-size="8" text-anchor="middle">sandbox</text>
+        </g>
+        <g data-detail="context" data-edge-from="finclaw" data-edge-to="finguard" data-edge-label="actions" data-edge-key="9" data-edge-id="finclaw-finguard">
+          <rect x="527.4000000000001" y="698" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="549.2" y="708" class="t-edge-security" font-size="8" text-anchor="middle">actions</text>
+        </g>
+
+
+        <!-- Boundary labels (foreground masks keep routes out of titles) -->
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="FinHub">
+          <rect data-graph-role="structural-frame-label-mask" x="54" y="190" width="42.4" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="58" y="203" class="t-cloud" font-size="9" font-weight="600">FinHub</text>
+        </g>
+
+        <!-- Legend -->
+        <g data-legend="" data-legend-bridge="">
+          <text x="40" y="852" class="t-primary" font-size="12" font-weight="650">Legend</text>
+          <g data-legend-semantic-kind="frontend" data-legend-kind="frontend" data-legend-label="Frontend" data-legend-x="40" data-legend-baseline="872" data-legend-width="93">
+            <rect x="40" y="863" width="16" height="10" rx="2.5" class="c-frontend" stroke-width="1"/>
+            <text x="62" y="872" class="t-muted" font-size="10" font-weight="500">Frontend</text>
+          </g>
+          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="Backend" data-legend-x="155" data-legend-baseline="872" data-legend-width="87">
+            <rect x="155" y="863" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
+            <text x="177" y="872" class="t-muted" font-size="10" font-weight="500">Backend</text>
+          </g>
+          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="Security" data-legend-x="264" data-legend-baseline="872" data-legend-width="93">
+            <rect x="264" y="863" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
+            <text x="286" y="872" class="t-muted" font-size="10" font-weight="500">Security</text>
+          </g>
+          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="External" data-legend-x="379" data-legend-baseline="872" data-legend-width="93">
+            <rect x="379" y="863" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
+            <text x="401" y="872" class="t-muted" font-size="10" font-weight="500">External</text>
+          </g>
+        </g>
+      </svg>
