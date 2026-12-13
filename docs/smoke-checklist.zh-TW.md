@@ -2,11 +2,11 @@
 
 # 冒煙清單
 
-在 [`skills/finhub-deploy/SKILL.md`](../skills/finhub-deploy/SKILL.md) 的 Phase 1（預設堆疊）與 Phase 2（白標覆寫層）之後執行。
+`./scripts/doctor.sh` 乾淨且 `./scripts/apply-whitelabel.sh "$WL_REPO"` 完成之後的短清單。它不代替 [`skills/finhub-verify/SKILL.md`](../skills/finhub-verify/SKILL.md)。該技能為 [`docs/acceptance.zh-TW.md`](./acceptance.zh-TW.md) 打分。
 
 ## 基礎設施
 
-- [ ] 發佈已解壓，compose 或 Helm 部署回報服務健康（`docker compose ps` 或等價指令）。
+- [ ] 正在執行的啟動指令是 `./scripts/fleet.sh up -d`，且 `./scripts/doctor.sh` 乾淨。
 - [ ] 登入 / 應用 URL 可存取（您設定的主機，例如 `https://hub.example.com`）。
 
 ## 品牌（Option B）
@@ -18,7 +18,7 @@
 ## Persona pack
 
 - [ ] `PERSONA_TEMPLATE_CONFIG_PATH` 指向您掛載的 `persona-templates.json`。
-- [ ] 使用 `replace_platform` 的一次性同步已完成（先 dry-run，再套用）。
+- [ ] `./scripts/apply-whitelabel.sh` 已完成人設同步（`replace_platform`）。不要再單獨跑一次 compose 同步。
 - [ ] 人設選擇器**僅**列出您 pack 中的範本（無完整預設目錄 clutter）。
 - [ ] 預設角色與 JSON 中 `is_default: true` 的範本一致（例如 **General**）。
 
@@ -49,4 +49,4 @@
 
 ## 冷路徑標準（產品）
 
-新客戶或 **AI 代理** 應能在**不編輯 chatkit 原始碼**的情況下，憑：發佈 URL、本儲存庫路徑及其提供的憑證，到達品牌化登入介面與修剪後的人設 pack。
+新客戶或 **AI 代理** 應能在**不編輯 chatkit 原始碼**的情況下，憑已解壓的發佈套件、本儲存庫路徑，以及他們提供的供應商授權和 `LLM_API_KEY`，到達品牌化登入介面與修剪後的人設 pack。

@@ -41,13 +41,13 @@ These keys stay in [`branding/platform-settings.json`](../branding/platform-sett
 | `document_titles` | Ignored. Titles follow the Chinese product name. |
 | `auth_login`, `auth_register`, `family_line`, `auth_show_marquee` | Ignored. Login uses `login_hero`, not these form/footer keys. |
 
-Mounting [`branding/assets/`](../branding/assets/) at `/static/branding` does not set the login logo. After Phase 2, set the mark in the admin UI if the splash must show your file. Re-running the seed PUT does not clear an uploaded logo.
+Mounting [`branding/assets/`](../branding/assets/) at `/static/branding` does not by itself set the login logo. On first install, `./scripts/apply-whitelabel.sh "$WL_REPO"` uploads the mark through the admin logo API after `doctor.sh` is clean. Later changes use **Admin → Platform settings**. Re-running the settings PUT does not clear an uploaded logo.
 
 [`branding/theme-tokens.json`](../branding/theme-tokens.json) stays a design reference (`_consumed_by_chatkit: false`).
 
 ## How to operate
 
-1. **First install** — Phase 2 may PUT the seed so product name and login hero match the fork. Then upload the logo in admin.
+1. **First install** — after `doctor.sh` is clean, `./scripts/apply-whitelabel.sh "$WL_REPO"` mounts branding, syncs personas, bootstraps the admin, PUTs product name and login hero, and uploads the logo. Do not do those as separate steps.
 2. **Day-2 copy or logo** — use **Platform settings**. Do not re-run the seed PUT unless you intend to replace the admin copy with the Git file.
 3. **Git as source of copy** — edit `product_name` and `login_hero`, PUT again, and accept that the admin text is replaced. Re-upload the logo only if you removed it in the UI.
 4. **Preset skills** — use **Sync preset skills** whenever the catalog pin should refresh. Do not expect `persona-templates.json` to change the skill market.

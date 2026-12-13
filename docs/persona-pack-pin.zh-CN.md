@@ -4,6 +4,8 @@
 
 如何固定 `persona-templates.json` 并运行一次性 **replace**，使人设选择器仅显示您的 pack。
 
+客户安装不另做一次 compose 合并。`doctor.sh` 干净之后，在已解压的发布目录执行 `./scripts/apply-whitelabel.sh "$WL_REPO"`，由它挂载 pack 并运行同步。下面各节说明这条命令在做什么。
+
 ## Classic 与白标
 
 | | Default stack | White-label (this repo) |

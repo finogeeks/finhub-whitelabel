@@ -4,6 +4,8 @@
 
 How to pin your `persona-templates.json` and run a one-shot **replace** so the persona picker shows only your pack.
 
+On a customer install this is not a separate compose merge. After `doctor.sh` is clean, `./scripts/apply-whitelabel.sh "$WL_REPO"` (from the unpacked release) mounts the pack and runs the sync. The sections below describe what that command is doing.
+
 ## Classic vs white-label
 
 | | Default stack | White-label (this repo) |

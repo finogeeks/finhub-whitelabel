@@ -16,7 +16,7 @@
 
 ## 快速开始
 
-1. **前置条件** — Docker Engine + Compose v2（或 Kubernetes + Helm）；来自供应商的离线 FinHub/chatkit 发布 tarball URL；堆栈就绪后用于平台设置种子的管理员凭据。
+1. **前置条件** — Docker Engine + Compose v2；供应商提供的 manifest、bundle、架构与受信密钥，供 `./scripts/release/finhub-install-bundle.sh` 使用；供应商 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER` 与 `LLM_API_KEY`。本仓库不生成这些值。
 2. **克隆** — `git clone https://github.com/finogeeks/finhub-whitelabel`（或将本仓库用作 GitHub 模板）。
 3. **定制** — 参阅 [`docs/customize.md`](./docs/customize.md)。
    - 产品文案 + 认证界面 → [`branding/platform-settings.json`](./branding/platform-settings.json)
@@ -24,9 +24,20 @@
    - 人设入门包 → [`persona-templates.json`](./persona-templates.json)
    - 主机 / TLS → [`deploy/compose/`](./deploy/compose/) 或 [`deploy/helm/`](./deploy/helm/)
 4. **校验** — `./scripts/validate-artifacts.sh`（无需网络）。
-5. **运行时引导**（在发布包目录）— `init-env.sh` → `gen-secrets.sh` → 许可证与 `LLM_API_KEY` → `preflight-env.sh` → `fleet.sh up -d` → `doctor.sh`。见 [`docs/operations/install.zh-CN.md`](./docs/operations/install.zh-CN.md)。
-6. **部署** — 向 **AI 代理** 提供发布 URL、本 fork 路径及凭据。加载 [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md) 并按 Phase 1 → Phase 2 执行（仅在需要时执行 Phase 1.5 OAuth 或 finops-staff）。
-7. **冒烟** — [`docs/smoke-checklist.md`](./docs/smoke-checklist.zh-CN.md)。
+5. **公开入口** — 在已解压的发布目录中（manifest、bundle、arch、trusted keys）：
+
+   ```bash
+   ./scripts/release/finhub-install-bundle.sh \
+     --manifest <manifest> \
+     --bundle <bundle> \
+     --arch amd64 \
+     --trusted-keys <trusted-keys>
+   ```
+
+   `--arch` 为 `amd64` 或 `arm64`。受信密钥来自供应商，不从 bundle 内部取出。
+6. **启动** — 唯一启动命令是 `./scripts/fleet.sh up -d`，顺序为 `init-env.sh`、`gen-secrets.sh`、供应商许可证与 `LLM_API_KEY`、`preflight-env.sh`、`load-images.sh`。代理在 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`、`LLM_API_KEY` 齐备前停下，然后从 `preflight-env.sh` 继续。见 [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md)。
+7. **品牌** — `./scripts/doctor.sh` 干净之后：`./scripts/apply-whitelabel.sh "$WL_REPO"`（品牌挂载、人设同步、管理员引导、platform-settings PUT、Logo 上传）。
+8. **验收** — [`skills/finhub-verify/SKILL.md`](./skills/finhub-verify/SKILL.md) 按 Pass / Fail / N/A 给 [`docs/acceptance.zh-CN.md`](./docs/acceptance.zh-CN.md) 的每一行核心打分。
 
 ## 仓库结构
 
@@ -54,7 +65,8 @@ docs/
   customize.md
   smoke-checklist.md
 skills/
-  finhub-deploy/SKILL.md       # primary agent entrypoint
+  finhub-deploy/SKILL.md       # primary agent entrypoint (this repo)
+  finhub-verify/SKILL.md       # Core rows in docs/acceptance.md
   finhub-honeytokens-setup/SKILL.md
   finhub-honeytokens-verify/SKILL.md
 scripts/
@@ -71,15 +83,19 @@ scripts/
 
 ## Pack 同步（摘要）
 
-人设 **replace** 使用**离线发布**镜像内的 `/app/bin/sync-platform-persona-templates` — 本仓库不重新实现该逻辑。将 `PERSONA_TEMPLATE_CONFIG_PATH` 固定为您挂载的 `persona-templates.json`，然后运行 [`docs/persona-pack-pin.md`](./docs/persona-pack-pin.md) 中记录的 compose profile 或 Helm Job。
+人设 **replace** 使用**离线发布**镜像内的 `/app/bin/sync-platform-persona-templates` — 本仓库不重新实现该逻辑。`./scripts/doctor.sh` 干净之后，`./scripts/apply-whitelabel.sh "$WL_REPO"` 会固定 pack 并执行该同步。含义见 [`docs/persona-pack-pin.zh-CN.md`](./docs/persona-pack-pin.zh-CN.md)。
 
 ## 本仓库不包含
 
 - 不在 chatkit-web 或 chatkit-middleware 内的 FinHub 命名补丁
 - 部署配置中无必需的 `finhub.finaios.ai` 主机默认值
 - 无应用源代码 — 仅种子、挂载与部署覆盖层
-- 无离线镜像与捆绑脚本（`init-env.sh`、`gen-secrets.sh`、`preflight-env.sh`、`fleet.sh`、`doctor.sh`）— 见供应商发布包与 [`AGENTS.md`](./AGENTS.md)
+- 无离线镜像与捆绑脚本（`finhub-install-bundle.sh`、`init-env.sh`、`gen-secrets.sh`、`preflight-env.sh`、`load-images.sh`、`fleet.sh`、`doctor.sh`、`apply-whitelabel.sh`）— 见供应商发布包与 [`AGENTS.md`](./AGENTS.md)
+
+## 托管边缘
+
+finai-os-site（[finaios.ai](https://finaios.ai/zh-hans/products/finhub/) 上的产品站）和 finaios-embed（[embed.finaios.ai](https://embed.finaios.ai/)）是 Finogeeks 托管的边缘。它们不属于这份私有化下载。克隆本模板并运行离线发布包不会部署该站点或该嵌入 Worker。
 
 ## 支持路径
 
-在此定制制品 → 在发布包中完成环境引导（[`docs/operations/install.zh-CN.md`](./docs/operations/install.zh-CN.md)）→ **AI 代理** 运行 `skills/finhub-deploy` → 冒烟清单。可选 finops-staff 默认关闭（[`docs/operations/finops-staff.zh-CN.md`](./docs/operations/finops-staff.zh-CN.md)）。OAuth 与高级 embed RP 为可选（[`deploy/oauth-provider.env.example`](./deploy/oauth-provider.env.example)）。
+在此定制制品 → 在已解压的发布目录执行 `./scripts/release/finhub-install-bundle.sh` → [`docs/operations/install.zh-CN.md`](./docs/operations/install.zh-CN.md) 中的启动顺序 → `./scripts/apply-whitelabel.sh` → [`skills/finhub-verify`](./skills/finhub-verify/SKILL.md)。可选 finops-staff 默认关闭（[`docs/operations/finops-staff.zh-CN.md`](./docs/operations/finops-staff.zh-CN.md)）。除非明确要求，OAuth 保持关闭（[`deploy/oauth-provider.env.example`](./deploy/oauth-provider.env.example)）。

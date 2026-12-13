@@ -2,9 +2,17 @@
 
 # Docker Compose overlays
 
-White-label overlay: persona pin, platform settings file mount, branding assets at `/static/branding`. Requires the production compose file from your **offline chatkit / FinHub release** (not shipped in this repo).
+White-label overlay files: persona pin, platform settings file mount, branding assets at `/static/branding`. They are inputs to the release command, not a second start.
 
-Default example host for docs: **`hub.example.com`** — set ingress / `ADMIN_BASE` for your environment.
+After `./scripts/doctor.sh` is clean, from the unpacked release:
+
+```bash
+./scripts/apply-whitelabel.sh "$WL_REPO"
+```
+
+That command mounts this overlay, syncs the persona pack, bootstraps the admin, PUTs platform settings, and uploads the logo. The only start command is `./scripts/fleet.sh up -d`. The compose file name comes from the unpacked release README.
+
+Default example host for docs: **`hub.example.com`**.
 
 ## Files
 
@@ -22,51 +30,17 @@ export WL_BRANDING_ASSETS_HOST_PATH=/path/to/finhub-whitelabel/branding/assets
 export WL_SERVICES_YAML_HOST_PATH=/path/to/your-release/config/services.yaml   # optional services-config overlay only
 ```
 
-For persona sync, upstream may use `PERSONA_TEMPLATE_PACK_HOST_PATH` — set it to the same pack file.
+`apply-whitelabel.sh` sets these for the mount. For persona sync, the release may also read `PERSONA_TEMPLATE_PACK_HOST_PATH` — same pack file.
 
-## Persona one-shot sync (dry-run first)
-
-```bash
-export PERSONA_TEMPLATE_PACK_HOST_PATH="$WL_PERSONA_PACK_HOST_PATH"
-
-docker compose -f docker-compose.prod.yml \
-  -f /path/to/finhub-whitelabel/deploy/compose/docker-compose.whitelabel.override.yml \
-  --profile persona-skill --profile persona-templates-sync \
-  run --rm persona-templates-sync -- --dry-run
-```
-
-Remove `--dry-run` to apply `replace_platform` via `/app/bin/sync-platform-persona-templates` in the release image.
-
-## Platform settings seed
-
-After the stack is up:
-
-```bash
-export ADMIN_BASE="${ADMIN_BASE:-https://hub.example.com}"
-
-curl -sS -X PUT "$ADMIN_BASE/admin/config/platform-settings" \
-  -H "Content-Type: application/json" \
-  -d @"$WL_PLATFORM_SETTINGS_HOST_PATH"
-```
-
-This stores `product_name` and `login_hero` only. It does not set the logo or sync preset skills. See [`docs/admin-and-whitelabel.md`](../../docs/admin-and-whitelabel.md).
-
-## Steady-state
-
-```bash
-docker compose -f docker-compose.prod.yml \
-  -f deploy/compose/docker-compose.whitelabel.override.yml \
-  up -d
-```
-
-Do not add this override on a default (non-white-label) compose unless you intend to pin your pack and branding files.
+Do not run `docker compose up` as the white-label step or as the start command. What the PUT stores (`product_name` and `login_hero` only) and why the logo is a separate upload inside the script: [`docs/admin-and-whitelabel.md`](../../docs/admin-and-whitelabel.md). What the persona pin does: [`docs/persona-pack-pin.md`](../../docs/persona-pack-pin.md).
 
 ## Optional `services.yaml` (identity + orchestrator)
 
 When both services must read the same edited `config/services.yaml` (for example deployment feature flags), merge the optional overlay and restart **identity-service** and **orchestrator**:
 
 ```bash
-docker compose -f docker-compose.prod.yml \
+# Compose file name: unpacked release README. Not a substitute for ./scripts/fleet.sh up -d.
+docker compose -f <compose-file-from-release-readme> \
   -f deploy/compose/docker-compose.whitelabel.override.yml \
   -f deploy/compose/docker-compose.services-config.override.yml \
   up -d identity-service orchestrator
@@ -76,10 +50,6 @@ docker compose -f docker-compose.prod.yml \
 
 ## Optional finops-staff (release only)
 
-When your offline release defines a `finops-staff` compose profile, enable it **only** if the operator asked:
-
-```bash
-docker compose -f docker-compose.prod.yml --profile finops-staff up -d
-```
+This is not a start command. After `./scripts/fleet.sh up -d`, and only if the operator asked, use the compose file named in the unpacked release README with the `finops-staff` profile.
 
 Start in **readonly**; supervised repair alerts and Slack webhooks are opt-in (empty webhook = no outbound calls). See [`skills/finhub-deploy/SKILL.md`](../../skills/finhub-deploy/SKILL.md).

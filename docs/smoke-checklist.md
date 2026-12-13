@@ -2,11 +2,11 @@
 
 # Smoke checklist
 
-Run after Phase 1 (default stack) and Phase 2 (white-label overlays) from [`skills/finhub-deploy/SKILL.md`](../skills/finhub-deploy/SKILL.md).
+Short companion after `./scripts/doctor.sh` is clean and `./scripts/apply-whitelabel.sh "$WL_REPO"` has finished. It does not replace [`skills/finhub-verify/SKILL.md`](../skills/finhub-verify/SKILL.md), which scores [`docs/acceptance.md`](./acceptance.md).
 
 ## Infrastructure
 
-- [ ] Release unpacked and compose or Helm deploy reports healthy services (`docker compose ps` or equivalent).
+- [ ] `./scripts/fleet.sh up -d` is the start that is running, and `./scripts/doctor.sh` is clean.
 - [ ] Login / app URL responds (your configured host, e.g. `https://hub.example.com`).
 
 ## Core product (Phase 1)
@@ -23,7 +23,7 @@ Run after Phase 1 (default stack) and Phase 2 (white-label overlays) from [`skil
 ## Persona pack
 
 - [ ] `PERSONA_TEMPLATE_CONFIG_PATH` points at your mounted `persona-templates.json`.
-- [ ] One-shot sync with `replace_platform` completed (dry-run first, then apply).
+- [ ] `./scripts/apply-whitelabel.sh` completed the persona sync (`replace_platform`). Do not run a separate compose sync.
 - [ ] Persona picker lists **only** templates from your pack (no full default catalog clutter).
 - [ ] Default role matches the template with `is_default: true` in your JSON (e.g. **General**).
 
@@ -62,4 +62,4 @@ The shipped setting is `enabled: false` with `tenants: {}`. An empty tenant list
 
 ## Cold-path bar (product)
 
-A new customer or agent should reach branded login chrome and a pruned persona pack **without editing chatkit source**, given: release URL, this repo path, and credentials they supply.
+A new customer or agent should reach branded login chrome and a pruned persona pack **without editing chatkit source**, given: the unpacked release, this repo path, and the supplier license and `LLM_API_KEY` they supply.
