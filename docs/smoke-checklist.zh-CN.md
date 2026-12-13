@@ -38,6 +38,15 @@
 - [ ] `OAUTH_PROVIDER_ENABLED=true` 且 issuer URL 与主机一致。
 - [ ] OAuth authorize 端点不返回 “provider disabled” 404。
 
+## Honeytoken（仅当发布包配置纳入了租户）
+
+出厂设置是 `enabled: false` 且 `tenants: {}`。租户列表为空时不注册路由。此时本节约过不勾。有人打开这条路径时，只有扫描器真正加载了包才算通过。见 [功能目录](./capabilities.zh-CN.md#honeytoken)。
+
+- [ ] 模式为 `shadow` 或 `alert`，除非误报复核之后已经接受 `deny`。
+- [ ] 安装过程把包放到每个扫描器读取的位置，且已有扫描器加载该包。
+- [ ] 一次受控触发出现在该扫描器的记录里。控制台的 `enabled` 标志不能通过此项。
+- [ ] 新租户被自动纳入，而不必把每个租户 id 粘进配置。
+
 ## 冷路径标准（产品）
 
 新客户或 **AI 代理** 应能在**不编辑 chatkit 源代码**的情况下，凭：发布 URL、本仓库路径及其提供的凭据，到达品牌化登录界面与修剪后的人设 pack。

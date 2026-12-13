@@ -16,7 +16,7 @@ End-to-end path for operators and coding agents: bring up a **licensed** FinHub 
 
 On-prem: leave **Turnstile** (`TURNSTILE_*`) unset unless internet-facing signup needs Cloudflare Turnstile. See [Environment reference](./operations/env-reference.md).
 
-Optional later: Identity OAuth, finops-staff, **Reloop email channel**, monitoring (Prometheus stack or reuse), Turnstile, Slack webhooks — all **opt-in**. Monitoring wiring: [`docs/operations/monitoring.md`](./operations/monitoring.md), [`skills/finhub-monitoring/SKILL.md`](../skills/finhub-monitoring/SKILL.md). Email: [`docs/operations/email-channel.md`](./operations/email-channel.md).
+Optional later: Identity OAuth, finops-staff, **Reloop email channel**, monitoring (Prometheus stack or reuse), Turnstile, Slack webhooks — all **opt-in**. Monitoring wiring: [`docs/operations/monitoring.md`](./operations/monitoring.md), [`skills/finhub-monitoring/SKILL.md`](../skills/finhub-monitoring/SKILL.md). Email: [`docs/operations/email-channel.md`](./operations/email-channel.md). What the stack supports, including honeytokens and the runtimes behind the adapter: [`docs/capabilities.md`](./capabilities.md).
 
 ## Phase A — Release runtime (in tarball tree)
 

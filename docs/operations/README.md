@@ -4,6 +4,7 @@ English-first runbooks for install, optional monitoring, finops-staff, and day-2
 
 | Guide | Purpose |
 |-------|---------|
+| [Capability catalog](../capabilities.md) | What FinHub supports, and which controls stay off (en / zh-CN / zh-TW) |
 | [Install](./install.md) | `init-env.sh` → `gen-secrets.sh` → `fleet.sh up` → `doctor.sh` |
 | [Environment reference](./env-reference.md) | Auto-generated vs operator-supplied `.env` keys |
 | [Monitoring](./monitoring.md) | Optional Prometheus / Alertmanager / Grafana; reuse (A) or deploy (B) |
