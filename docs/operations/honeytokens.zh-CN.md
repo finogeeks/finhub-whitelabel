@@ -49,7 +49,7 @@ Enforcement 状态：`disabled`、`not_connected`、`unknown`、`stale`、`conne
 - 使用 identity-service 镜像包含迁移 `20261212000000_tenant_honeytokens` 的 FinHub 发布版。打包的 identity-service 入口在启动时运行 `prisma-migrate-deploy.sh`，文档未要求单独迁移命令；启动后确认迁移已应用（见下方[迁移检查](#migration-20261212000000_tenant_honeytokens)）。
 - identity-service 需要 `USER_SECRETS_KEK`（用于密封令牌值）。保护数据库；密钥轮换期间在全部活动集替换完成前保留旧密钥。
 - 使用非占位 `INTERNAL_SERVICE_TOKEN`。不要交给浏览器或智能体。
-- **发布检查（A6）：** Honeytokens 控制台页 `/admin/tenants/:tenantId/honeytokens` 在 `chatkit-web` main 上，但将 `tools/chatkit-web` 固定在 `099fc0f7` 或更早的发布版**不**包含该页。在 `chatkit-web` 子模块越过该固定版本后的下一次 FinHub 发布裁剪中，`api-gateway` 管理 SPA 会包含该页。**在您的发布版包含该页之前，请使用下方 [Admin API](#admin-api-console-fallback)**，并携带租户管理员的 Bearer 令牌与 `X-Tenant-ID`。
+- **发布检查（A6）：** Honeytokens 控制台页 `/admin/tenants/:tenantId/honeytokens` 在 `chatkit-web` main 上，但将 `tools/chatkit-web` 固定在 `099fc0f7` 或更早的发布版**不**包含该页。在 `chatkit-web` 子模块越过该固定版本后的下一次 FinHub 发布裁剪中，`api-gateway` 管理 SPA 会包含该页。**在您的发布版包含该页之前，请使用下方[管理 API](#admin-api-console-fallback)**，并携带租户管理员的 Bearer 令牌与 `X-Tenant-ID`。
 
 ### 步骤 2 — 部署负责人：部署准入
 
@@ -60,10 +60,10 @@ features:
   honeytokens:
     enabled: true
     tenants:
-      "<tenant UUID>": {}               # policy and external issuance only
+      "<tenant UUID>": {}               # 仅策略与外部签发
       "<another tenant UUID>":
-        standard_issuer: finhub         # optional; see issuer rule in step 4
-        consumer_id: "<scanner ID>"     # optional; enables push to this tenant's runtime
+        standard_issuer: finhub         # 可选；见步骤 4 签发方规则
+        consumer_id: "<scanner ID>"     # 可选；向该租户运行环境 push
 ```
 
 - 键必须是**已存在的小写租户 UUID**。租户创建前不存在，首次克隆模板时无法填写。**[GAP：通配 `all_tenants` 仅为设计、尚未实现；在该能力发布前，新租户不会自动纳入。]**
@@ -122,7 +122,7 @@ done
 
 运行时证明：仅当 `enabled: true` 且 `tenants` 非空时注册 `GET /admin/config/honeytokens`；未列出的租户 UUID 返回 `404` 及 `"Honeytokens unavailable"`。
 
-#### Migration `20261212000000_tenant_honeytokens`
+#### 迁移 `20261212000000_tenant_honeytokens` {#migration-20261212000000_tenant_honeytokens}
 
 - 推荐：在 identity-service 内 — Compose `docker compose exec identity-service bunx prisma migrate status`，或 Helm `kubectl -n <namespace> exec deploy/identity-service -- bunx prisma migrate status`。期望数据库模式为最新。
 - Postgres（当 `DATABASE_URL` 使用 `?schema=identity` 时为 schema `identity`）：  
@@ -133,12 +133,12 @@ done
 
 1. 以平台管理员或该租户管理员登录 `/admin/`。
 2. 打开租户。若后端提供功能，出现 **Honeytokens** 入口；否则隐藏（非错误）。
-3. 在发布版提供时打开 `/admin/tenants/:tenantId/honeytokens`，**或**使用 `PUT /admin/config/honeytokens`（见 [Admin API](#admin-api-console-fallback)）。开启租户，模式选 **shadow**，保留默认投放配置并保存。
+3. 在发布版提供时打开 `/admin/tenants/:tenantId/honeytokens`，**或**使用 `PUT /admin/config/honeytokens`（见[管理 API](#admin-api-console-fallback)）。开启租户，模式选 **shadow**，保留默认投放配置并保存。
 4. 单独查看与启用开关不同的 enforcement 状态。刚启用后期望 `unknown` 或 `not_connected`，直至扫描器连接。本地文件扫描器属预期；加载证据比 `connected` 更重要。
 
 模式：**shadow** 仅记录；**alert** 记录并显示告警；均不停止运行。**deny** 应在已连接扫描器上停止当前运行，FinHub 可能阻断该会话后续轮次。建议顺序：shadow，再 alert，经误报评审后再 deny。
 
-### Admin API (console fallback)
+### 管理 API（控制台备选） {#admin-api-console-fallback}
 
 仅当部署准入列出租户 UUID 时路由才存在。每次调用需要：
 
@@ -292,9 +292,9 @@ FinHub 签发的值仅当包含它的 bundle 写入该扫描器本地 bundle 位
 - **禁用：** 将租户设为 `enabled: false`。退役 FinHub 值并停止新投递，但无法远程卸载单独配置的扫描器；须分别处理其本地 bundle。
 - 告警列出 token id、检查点、会话与时间，从不含值。
 
-## 5. 扫描器核验证据（检查 1–6）
+## 5. 扫描器核验证据（检查 4–6）
 
-运行 verify 技能时使用下列精确位置。切勿打印 `token_value` 字段。
+检查 1–3（部署准入、租户纳入、策略模式）见上文按序步骤及 [`finhub-honeytokens-verify`](../../skills/finhub-honeytokens-verify/SKILL.md)。运行 verify 技能时，对检查 4–6 使用下列精确位置。切勿打印 `token_value` 字段。
 
 | 检查 | 扫描器 | 证据 | 命令 / 读取 |
 |---|---|---|---|
@@ -303,7 +303,7 @@ FinHub 签发的值仅当包含它的 bundle 写入该扫描器本地 bundle 位
 | 4 | DSH | INFO `event="honeytoken.loaded" consumer_id="finsafe-dsh-adapter"` | `grep 'honeytoken.loaded' <dsh-adapter-log>` |
 | 4 | Hermes | **无加载日志。** 证明：存在 `$HERMES_HOME/plugins/finsafe-honeytoken/binding.json`（`tenant_id`、`mode`、`bundle_file`）且 broker 日志无 `honeytoken stale` | 检查 `binding.json`；触发记录器单独（检查 7） |
 | 5 | FinSafe | 各类均投放时 `honeytoken_audit.skipped` 为空；先查 `matcher_unavailable` | 同一执行记录 |
-| 5 | External | `GET /admin/config/honeytokens/tokens` → 项 `confirmed:true` | Admin API |
+| 5 | 外部诱饵 | `GET /admin/config/honeytokens/tokens` → 项 `confirmed:true` | 管理 API |
 | 6 | FinHub | `GET /admin/config/honeytokens/enforcement` | 本地文件扫描器保持 `not_connected`；记录状态，检查 4 通过时不要求 `connected` |
 
 **脱敏 FinClaw 加载行样例（仅形态）：** `honeytoken bundle applied tenant_id=<uuid> epoch=1 consumer_id=finclaw stale=false`
@@ -351,7 +351,7 @@ FinClaw、Hermes 与 DSH 扫描模型/工具内容；它们不投放诱饵。
 ### 清理
 
 - **没有**删除触发行的 API。`DELETE /admin/config/honeytokens` 仅重置策略。
-- 由数据库运维按测试会话范围删除测试行，例如：  
+- 仅在获得**数据库运维人员明确书面批准**后删除测试行 — 下列 `DELETE` 属于**数据库写操作**，不是日常管理 API 步骤。须限定在测试会话范围内，例如：  
   `DELETE FROM identity.honeytoken_trips WHERE tenant_id = '<uuid>' AND session_id = '<test-session>';`
 - 经 `PUT` 恢复租户先前模式；若值已暴露则轮换（`POST /admin/config/honeytokens/rotate`，再重新复制 bundle）。
 - FinSafe 测试执行记录可能保留含令牌的 stdout — 遵循执行库保留策略。
@@ -382,7 +382,7 @@ FinClaw、Hermes 与 DSH 扫描模型/工具内容；它们不投放诱饵。
 
 | 现象 | 可能原因 |
 |---|---|
-| 租户无 Honeytokens 入口 | 未部署准入、租户 UUID 未列出、迁移缺失，或发布无控制台页（用 Admin API） |
+| 租户无 Honeytokens 入口 | 未部署准入、租户 UUID 未列出、迁移缺失，或发布无控制台页（用管理 API） |
 | 有页但 enforcement 为 `unknown` 或 `not_connected` | 本地文件扫描器属预期；确认加载证据（检查 4），不单看 enforcement |
 | 扫描器行为如前 | 扫描器未准入、bundle 文件缺失，或 bundle 内 tenant id 与会话租户不匹配 |
 | shadow 触发后告警为空 | shadow 事件不是运维告警；用扫描器本地记录 |

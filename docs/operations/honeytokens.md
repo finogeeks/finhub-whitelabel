@@ -292,9 +292,9 @@ Run [`skills/finhub-honeytokens-verify`](../../skills/finhub-honeytokens-verify/
 - **Disable:** set the tenant to `enabled: false`. This retires FinHub values and stops new delivery, but cannot remotely unload a separately configured scanner; handle its local bundle separately.
 - Alerts list token id, checkpoint, session and time, never the value.
 
-## 5. Scanner verification evidence (checks 1–6)
+## 5. Scanner verification evidence (checks 4–6)
 
-Use these exact locations when running the verify skill. Never print `token_value` fields.
+Checks 1–3 (deployment opt-in, tenant included, policy mode) are covered in the ordered steps above and in [`finhub-honeytokens-verify`](../../skills/finhub-honeytokens-verify/SKILL.md). Use these exact locations for checks 4–6. Never print `token_value` fields.
 
 | Check | Scanner | Evidence | Command / read |
 |---|---|---|---|
@@ -351,7 +351,7 @@ FinClaw, Hermes, and DSH scan model/tool content; they do not plant bait.
 ### Cleanup
 
 - There is **no API** to delete trip rows. `DELETE /admin/config/honeytokens` resets policy only.
-- Remove test rows with a database operator scoped to the test session, for example:  
+- Remove test rows only with an **explicit database-operator approval** — the `DELETE` below is a **database write**, not a routine admin API step. Scope it to the test session, for example:  
   `DELETE FROM identity.honeytoken_trips WHERE tenant_id = '<uuid>' AND session_id = '<test-session>';`
 - Restore the tenant's prior mode via `PUT`; rotate if a value was exposed (`POST /admin/config/honeytokens/rotate`, then recopy bundles).
 - FinSafe test execution records may retain stdout containing the token — follow execution DB retention policy.

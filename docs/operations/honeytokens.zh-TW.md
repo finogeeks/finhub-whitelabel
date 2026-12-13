@@ -60,16 +60,16 @@ features:
   honeytokens:
     enabled: true
     tenants:
-      "<tenant UUID>": {}               # policy and external issuance only
+      "<tenant UUID>": {}               # 僅策略與外部簽發
       "<another tenant UUID>":
-        standard_issuer: finhub         # optional; see issuer rule in step 4
-        consumer_id: "<scanner ID>"     # optional; enables push to this tenant's runtime
+        standard_issuer: finhub         # 可選；見步驟 4 簽發方規則
+        consumer_id: "<scanner ID>"     # 可選；向該租戶執行環境 push
 ```
 
 - 鍵必須為**已存在的小寫租戶 UUID**。租戶在建立之前不存在，因此首次複製範本時無法填寫。**[GAP：萬用字元 `all_tenants` 僅為設計、尚未實作；新租戶在該功能推出前不會自動納入。]**
 - `enabled: true` 且 `tenants: {}` 仍不註冊任何路由。
 - 若無 `standard_issuer: finhub`，FinHub 僅持有策略並簽發外部投放蜜標；不會為該租戶簽發標準集合。
-- 除非租戶執行階段實作了 `PUT /admin/runtime/honeytokens`，否則不要設定 `consumer_id`。FinSafe、FinClaw、Hermes adapter 與 DSH adapter 僅使用本機 bundle 檔案。
+- 除非租戶執行階段實作了 `PUT /admin/runtime/honeytokens`，否則不要設定 `consumer_id`。FinSafe、FinClaw、Hermes 介面卡與 DSH 介面卡僅使用本機 bundle 檔案。
 - identity-service 與 orchestrator 必須讀取**相同**的 `config/services.yaml`，然後重啟兩者。
 
 **Compose — 支援的準入疊加層（B3）：** 白標儲存庫提供選用的 Compose 疊加層，在 **identity-service** 與 **orchestrator** 上掛載相同的主機 `services.yaml`（僅品牌覆寫不會啟用）：
@@ -122,7 +122,7 @@ done
 
 執行階段證明：僅當 `enabled: true` 且 `tenants` 非空時才會註冊 `GET /admin/config/honeytokens`；未列出的租戶 UUID 回傳 `404`，訊息為 `"Honeytokens unavailable"`。
 
-#### Migration `20261212000000_tenant_honeytokens`
+#### 遷移 `20261212000000_tenant_honeytokens` {#migration-20261212000000_tenant_honeytokens}
 
 - 建議：在 identity-service 內 — Compose `docker compose exec identity-service bunx prisma migrate status`，或 Helm `kubectl -n <namespace> exec deploy/identity-service -- bunx prisma migrate status`。預期資料庫 schema 為最新。
 - Postgres（當 `DATABASE_URL` 使用 `?schema=identity` 時 schema 為 `identity`）：  
@@ -138,7 +138,7 @@ done
 
 模式：**shadow** 僅記錄；**alert** 記錄並顯示告警；兩者都不停止執行。**deny** 應在已連線的掃描器中停止目前執行，且 FinHub 可能阻斷該工作階段的後續輪次。建議順序：shadow，再 alert，僅在誤報檢視後才使用 deny。
 
-### Admin API (console fallback)
+### 管理 API（主控台後備） {#admin-api-console-fallback}
 
 僅當部署準入列出了租戶 UUID 時路由才存在。每次呼叫都需要：
 
@@ -168,7 +168,7 @@ curl -sS -H "Authorization: Bearer $ADMIN_TOKEN" -H "X-Tenant-ID: $TENANT_ID" \
   "$FINHUB_BASE_URL/admin/config/honeytokens/alerts"
 ```
 
-**已編纂的回應形狀**（絕不包含蜜標值）：
+**已遮蔽的回應形狀**（絕不包含蜜標值）：
 
 - 策略（`GET` / `PUT`）：`{"tenant_id":"<uuid>","enabled":true,"mode":"shadow","epoch":1,"placement_profile":"default","rotated_at":"<ISO-8601>|null","enforcement":"disabled|not_connected|stale|connected|unknown"}`
 - Enforcement：`{"tenant_id":"<uuid>","epoch":1,"enforcement":"not_connected","consumers":[]}` — 僅在選用的 push ACK 之後才會出現 `consumers` 項目。
@@ -180,11 +180,11 @@ curl -sS -H "Authorization: Bearer $ADMIN_TOKEN" -H "X-Tenant-ID: $TENANT_ID" \
 
 除非已設定，否則每個掃描器皆為關閉。FinSafe 在您的 SaaS cell 所在處執行（FinHub 堆疊不強制單一服務名稱）。Hermes、FinClaw 與 DSH 在您的 **AI 代理**執行階段版面中執行。
 
-#### Issuer decision rule (one standard issuer per tenant)
+#### 簽發方決策規則（每租戶一個標準簽發方）
 
 每個租戶的標準誘餌集合（`file`、`env`、`hostname`）恰由**一個**簽發方擁有。**絕對不要**對同一租戶同時啟用 FinHub 的 `standard_issuer: finhub` 與 FinSafe 的 `generate_epoch`。
 
-| 選擇 | 時機 | FinHub `services.yaml` | FinSafe sidecar | 多掃描器 |
+| 選擇 | 時機 | FinHub `services.yaml` | FinSafe 側車 | 多掃描器 |
 |---|---|---|---|---|
 | **`standard_issuer: finhub`**（建議用於 FinHub 部署） | 主控台輪換、外部蜜標在同一 bundle、多掃描器 | 租戶設 `standard_issuer: finhub` | `bundle` 指向匯入的 FinHub 檔案；**省略** `generate_epoch` | 每次 epoch 變更後：執行主機端 bundle 命令（推出後）、再以私密方式將相同 bundle（原子替換、模式 `0600`）複製到每個掃描器 |
 | **FinSafe `generate_epoch`** | 僅 FinSafe 或 FinSafe 明確擁有標準誘餌 | 省略 `standard_issuer`（或僅策略） | 設定 `generate_epoch`；FinSafe 寫入簽發方 `finsafe` 的 bundle | 維運人員在每次 `generate_epoch` 遞增時將 FinSafe 產生的 bundle 複製到其他掃描器；無 FinHub 外部誘餌；FinHub `/internal/honeytokens/trips` 會拒絕 FinSafe 簽發的蜜標 ID |
@@ -193,7 +193,7 @@ curl -sS -H "Authorization: Bearer $ADMIN_TOKEN" -H "X-Tenant-ID: $TENANT_ID" \
 
 #### FinSafe — `daemon.honeytokens.json`
 
-Sidecar 路徑：對於 `--config /etc/finsafe/daemon.yaml`，使用 `/etc/finsafe/daemon.honeytokens.json`。**僅在啟動時讀取** — 設定變更後需重啟。Bundle 檔案在每次 cell 啟動時重新讀取；在執行中的 cell 於下次啟動前在檔案中遞增 epoch。
+側車路徑：對於 `--config /etc/finsafe/daemon.yaml`，使用 `/etc/finsafe/daemon.honeytokens.json`。**僅在啟動時讀取** — 設定變更後需重啟。bundle 檔案在每次 cell 啟動時重新讀取；在執行中的 cell 於下次啟動前在檔案中遞增 epoch。
 
 有效的 `placements` 項目僅 `"file"`、`"env"`、`"hostname"`（預設 `["file"]`）。其他值會導致啟動失敗。
 
@@ -221,9 +221,9 @@ Sidecar 路徑：對於 `--config /etc/finsafe/daemon.yaml`，使用 `/etc/finsa
 - `FINCLAW_HONEYTOKEN_TENANT_ID` — 僅單租戶安裝。
 - 重新載入：每次 root 執行時檢查 bundle；原子重新命名；僅檔案變更時無需重啟。
 
-#### Hermes adapter
+#### Hermes 介面卡
 
-在 Hermes broker 設定中（路徑見 adapter 發佈版範本）：
+在 Hermes broker 設定中（路徑見介面卡發佈版範本）：
 
 ```yaml
 plugins:
@@ -233,23 +233,23 @@ honeytoken:
   bundle_file: honeytokens.json
 ```
 
-相對路徑 `bundle_file` 解析於私密 `HERMES_HOME` 之下。**設定變更後請回收 broker**。Bundle 的 `mode` 必須等於 `honeytoken.mode`。`finsafe-honeytoken` 外掛必須在 `plugins.enabled` 中。
+相對路徑 `bundle_file` 解析於私密 `HERMES_HOME` 之下。**設定變更後請回收 broker**。bundle 的 `mode` 必須等於 `honeytoken.mode`。`finsafe-honeytoken` 外掛必須在 `plugins.enabled` 中。
 
-#### DSH adapter
+#### DSH 介面卡
 
 - `DSH_HONEYTOKEN_BUNDLE` — 工作區**外**私密 JSON 的絕對路徑；未設定/空白/`off` 則停用。
-- 設定環境變數後啟動或重啟 adapter。Bundle 在每次新輪次重新載入。
+- 設定環境變數後啟動或重啟介面卡。bundle 在每次新輪次重新載入。
 
-#### Which verification checks apply
+#### 適用哪些核驗檢查
 
-| Runtime | Check 4 (load) | Check 5 (placement) | Check 7 (trip) |
+| 執行階段 | 檢查 4（載入） | 檢查 5（投放） | 檢查 7（觸發） |
 |---|---|---|---|
-| FinSafe | Execution `honeytoken_audit` | `honeytoken_audit.skipped` | Execution `honeytoken_trip` |
-| FinClaw | Log `honeytoken bundle applied` | n/a (FinSafe plants) | Log `honeytoken audit` / `honeytoken alert` |
-| Hermes | No load log — `binding.json` + absence of `stale` trip events | n/a | Logger `finsafe.honeytoken` |
-| DSH | Log `honeytoken.loaded` | n/a | Log `honeytoken.shadow` / worker `dsh-honeytoken:` |
+| FinSafe | 執行記錄 `honeytoken_audit` | `honeytoken_audit.skipped` | 執行記錄 `honeytoken_trip` |
+| FinClaw | 日誌 `honeytoken bundle applied` | 不適用（由 FinSafe 投放） | 日誌 `honeytoken audit` / `honeytoken alert` |
+| Hermes | 無載入日誌 — `binding.json` 且無 `stale` 觸發事件 | 不適用 | 記錄器 `finsafe.honeytoken` |
+| DSH | 日誌 `honeytoken.loaded` | 不適用 | 日誌 `honeytoken.shadow` / worker `dsh-honeytoken:` |
 
-#### Copying a FinSafe-generated bundle to other scanners (B5)
+#### 將 FinSafe 產生的 bundle 複製到其他掃描器（B5）
 
 當 FinSafe 為標準簽發方時：在帶 `generate_epoch` 啟動後，將租戶 `bundle` 路徑的檔案以私密方式（暫存檔模式 `0600`，再 `mv`）複製到 FinClaw 的 `FINCLAW_HONEYTOKEN_BUNDLE`、Hermes 的 `honeytoken.bundle_file` 與 DSH 的 `DSH_HONEYTOKEN_BUNDLE`。比對 `tenant_id`，並確保 Hermes 的 `mode` 與 bundle 的 `mode` 一致。每次 `generate_epoch` 增加時重複。
 
@@ -292,29 +292,29 @@ FinHub 簽發的值僅在含有該值的 bundle 寫入該掃描器的本機 bund
 - **停用：** 將租戶設為 `enabled: false`。這會退役 FinHub 值並停止新遞送，但無法遠端卸載另行設定的掃描器；請分別處理其本機 bundle。
 - 告警列出蜜標 id、checkpoint、工作階段與時間，絕不列出值。
 
-## 5. 掃描器核驗證據（檢查 1–6）
+## 5. 掃描器核驗證據（檢查 4–6）
 
-執行核驗技能時使用下列確切位置。切勿列印 `token_value` 欄位。
+檢查 1–3（部署準入、租戶納入、策略模式）見上文依序步驟及 [`finhub-honeytokens-verify`](../../skills/finhub-honeytokens-verify/SKILL.md)。執行核驗技能時，對檢查 4–6 使用下列確切位置。切勿列印 `token_value` 欄位。
 
-| Check | Scanner | Evidence | Command / read |
+| 檢查 | 掃描器 | 證據 | 命令 / 讀取 |
 |---|---|---|---|
-| 4 | FinSafe | `honeytoken_audit` on execution record: `epoch`, `mode`, `stale`, `matcher_unavailable`, `missing_tenant`, `skipped[]`, `alert` | `curl -sS -H "Authorization: Bearer $EXEC_BEARER" "$FINSAFE_URL/v1/executions/$ID" \| jq .honeytoken_audit` — pass: `epoch` matches FinHub policy, `stale:false`, `matcher_unavailable:false`, `missing_tenant:false` |
-| 4 | FinClaw | tracing INFO `honeytoken bundle applied` with `tenant_id`, `epoch`, `consumer_id="finclaw"`, `stale=false` | `grep -E 'honeytoken bundle (applied\|load failed)' <finclaw-log>` — **FinClaw does not write a `honeytoken_audit` file** |
+| 4 | FinSafe | 執行記錄上的 `honeytoken_audit`：`epoch`、`mode`、`stale`、`matcher_unavailable`、`missing_tenant`、`skipped[]`、`alert` | `curl -sS -H "Authorization: Bearer $EXEC_BEARER" "$FINSAFE_URL/v1/executions/$ID" \| jq .honeytoken_audit` — 通過：`epoch` 與 FinHub 策略一致，`stale:false`，`matcher_unavailable:false`，`missing_tenant:false` |
+| 4 | FinClaw | tracing INFO `honeytoken bundle applied`，含 `tenant_id`、`epoch`、`consumer_id="finclaw"`、`stale=false` | `grep -E 'honeytoken bundle (applied\|load failed)' <finclaw-log>` — **FinClaw 不會寫入 `honeytoken_audit` 檔案** |
 | 4 | DSH | INFO `event="honeytoken.loaded" consumer_id="finsafe-dsh-adapter"` | `grep 'honeytoken.loaded' <dsh-adapter-log>` |
-| 4 | Hermes | **No load log.** Proof: `$HERMES_HOME/plugins/finsafe-honeytoken/binding.json` exists (`tenant_id`, `mode`, `bundle_file`) and broker log has no `honeytoken stale` | Inspect `binding.json`; trip logger is separate (check 7) |
-| 5 | FinSafe | `honeytoken_audit.skipped` empty when all classes placed; check `matcher_unavailable` first | Same execution record |
-| 5 | External | `GET /admin/config/honeytokens/tokens` → item `confirmed:true` | Admin API |
-| 6 | FinHub | `GET /admin/config/honeytokens/enforcement` | Local-file scanners stay `not_connected`; record status, do not require `connected` when check 4 passed |
+| 4 | Hermes | **無載入日誌。** 證明：存在 `$HERMES_HOME/plugins/finsafe-honeytoken/binding.json`（`tenant_id`、`mode`、`bundle_file`），且 broker 日誌無 `honeytoken stale` | 檢查 `binding.json`；觸發記錄器另見檢查 7 |
+| 5 | FinSafe | 各類別均已投放時 `honeytoken_audit.skipped` 為空；先查 `matcher_unavailable` | 同一筆執行記錄 |
+| 5 | 外部誘餌 | `GET /admin/config/honeytokens/tokens` → 項目 `confirmed:true` | 管理 API |
+| 6 | FinHub | `GET /admin/config/honeytokens/enforcement` | 本機檔案掃描器維持 `not_connected`；記錄狀態，檢查 4 通過時不要求 `connected` |
 
-**Sample redacted FinClaw load line (shape only):** `honeytoken bundle applied tenant_id=<uuid> epoch=1 consumer_id=finclaw stale=false`
+**已遮蔽 FinClaw 載入列樣例（僅形態）：** `honeytoken bundle applied tenant_id=<uuid> epoch=1 consumer_id=finclaw stale=false`
 
-**Sample redacted DSH load line:** `honeytoken.loaded consumer_id=finsafe-dsh-adapter tenant_id=<uuid> epoch=1`
+**已遮蔽 DSH 載入列樣例：** `honeytoken.loaded consumer_id=finsafe-dsh-adapter tenant_id=<uuid> epoch=1`
 
-## 6. 受控觸發 runbook（檢查 7）
+## 6. 受控觸發作業手冊（檢查 7）
 
 使用專用的非生產或維運人員核准的測試 `session_id`。在 **deny** 模式下，該工作階段的觸發列可能阻斷同一工作階段的後續輪次，直到清理完成。
 
-### Locate standard bait without exposing values
+### 定位標準誘餌且不暴露值
 
 FinSafe 在執行期間於 **cell 內**部署誘餌（不是持續存在的主機檔案）：
 
@@ -333,25 +333,25 @@ env | cut -d= -f1 | grep '^ARCHIVE_'
 
 FinClaw、Hermes 與 DSH 掃描模型/工具內容；它們不部署誘餌。
 
-### Trigger a safe test read
+### 觸發安全的測試讀取
 
-- **FinSafe：** 執行測試執行，其命令將已部署的 file/env 讀入 stdout/stderr（checkpoint `stdout` / `stderr`）。輸出**不會**編纂 — 請勿記錄或貼上。
+- **FinSafe：** 執行測試執行，其命令將已部署的 file/env 讀入 stdout/stderr（checkpoint `stdout` / `stderr`）。輸出**不會**遮蔽 — 請勿記錄或貼上。
 - **FinClaw / Hermes / DSH：** 執行一輪工具或模型內容包含誘餌蜜標的回合（checkpoint 因執行階段而異）。
 
-### Expected behaviour by mode
+### 依模式的預期行為
 
-| Mode | FinSafe cell | FinClaw / Hermes / DSH | FinHub `/admin/config/honeytokens/alerts` |
+| 模式 | FinSafe cell | FinClaw / Hermes / DSH | FinHub `/admin/config/honeytokens/alerts` |
 |---|---|---|---|
-| **shadow** | Record `honeytoken_trip`; run continues | Local audit/log only | **No row** (shadow excluded from alerts list) |
-| **alert** | Trip + `audit.alert=true`; run continues | Local record + warning-level log | Row appears **only if** something calls `POST /internal/honeytokens/trips` — **verified local-file scanners do not**; treat scanner-local record as proof |
-| **deny** | Trip recorded; cell may continue | Latch / stop per scanner design | Same as alert for FinHub list; local record is proof |
+| **shadow** | 記錄 `honeytoken_trip`；執行繼續 | 僅本機稽核/日誌 | **無列**（shadow 排除於告警列表外） |
+| **alert** | 觸發 + `audit.alert=true`；執行繼續 | 本機記錄 + warning 層級日誌 | 僅當有元件呼叫 `POST /internal/honeytokens/trips` 時出現列 — **已核驗的本機檔案掃描器不會**；以掃描器本機記錄為證明 |
+| **deny** | 已記錄觸發；cell 可能繼續 | 依掃描器設計 latch / 停止 | FinHub 列表同 alert；本機記錄為證明 |
 
-**Resolving the shadow vs check-7 contradiction:** 對本機檔案掃描器，當**掃描器本機**觸發記錄存在時，檢查 7 通過。在 shadow 模式下，**不要**預期 `/alerts` 或維運人員可見的告警。在 alert/deny 模式下，除非部署了觸發回報程式，**不要**要求 FinHub 告警列；核驗技能與此規則一致。
+**消解 shadow 與檢查 7 的矛盾：** 對本機檔案掃描器，當**掃描器本機**觸發記錄存在時，檢查 7 通過。在 shadow 模式下，**不要**預期 `/alerts` 或維運人員可見的告警。在 alert/deny 模式下，除非部署了觸發回報程式，**不要**要求 FinHub 告警列；核驗技能與此規則一致。
 
-### Cleanup
+### 清理
 
 - **沒有 API** 可刪除觸發列。`DELETE /admin/config/honeytokens` 僅重設策略。
-- 以資料庫維運人員在測試工作階段範圍內移除測試列，例如：  
+- 僅在取得**資料庫維運人員明確核准**後移除測試列 — 下列 `DELETE` 屬**資料庫寫入**，不是日常管理 API 步驟。須限定在測試工作階段範圍內，例如：  
   `DELETE FROM identity.honeytoken_trips WHERE tenant_id = '<uuid>' AND session_id = '<test-session>';`
 - 透過 `PUT` 還原租戶先前模式；若值已暴露則輪換（`POST /admin/config/honeytokens/rotate`，然後重新複製 bundle）。
 - FinSafe 測試執行記錄可能保留含蜜標的 stdout — 請遵循執行資料庫保留政策。
@@ -385,7 +385,7 @@ FinClaw、Hermes 與 DSH 掃描模型/工具內容；它們不部署誘餌。
 | 租戶沒有 Honeytokens 項目 | 部署未準入、租戶 UUID 未列出、遷移缺失，或發佈版無主控台頁面（請用管理 API） |
 | 頁面存在，enforcement 為 `unknown` 或 `not_connected` | 本機檔案掃描器預期如此；請確認載入證據（檢查 4），不要只看 enforcement 狀態 |
 | 掃描器行為與先前相同 | 掃描器未準入、bundle 檔案缺失，或 bundle 中的租戶 id 與工作階段租戶不符 |
-| shadow 觸發後告警為空 | Shadow 事件不是維運告警；請用掃描器本機記錄 |
+| shadow 觸發後告警為空 | shadow 事件不是維運告警；請用掃描器本機記錄 |
 | 本機檔案掃描器 alert/deny 觸發後告警為空 | 掃描器不會 POST 到 FinHub；請確認本機日誌/執行記錄 |
 | 無法將 FinHub bundle 放到掃描器 | 主機端具體化命令尚未納入您的發佈版；步驟 5 受阻 |
 | orchestrator 與 identity-service 對蜜標設定不一致 | 載入了不同的 `services.yaml` — 執行 B4 一致性命令並套用 services-config 疊加層 |
