@@ -6,7 +6,7 @@
 
 **The control center for your company's AI agents.** FinHub lets your IT team control who can use which AI agents and tools, and keeps an uneditable record of every conversation. It runs on your own servers, with our agent engine (FinClaw) or your own.
 
-Learn more on the [FinHub product page at finaios.ai](https://finaios.ai/en/products/finhub/).
+Learn more on the [FinHub product page at finaios.ai](https://finaios.ai/en/products/finhub/). The operator inventory of what a deployment supports — FinClaw, Hermes, Codex, dsh, FinSafe, the Super Agent work layer, the async actor pattern, open loop, honeytokens, and the controls that stay opt-in — is [`docs/capabilities.md`](./docs/capabilities.md) (also [简体中文](./docs/capabilities.zh-CN.md) and [繁體中文](./docs/capabilities.zh-TW.md)).
 
 Public template for forking or cloning when you deploy your own **FinHub** instance. Customize branding and persona packs in this repo, then point a deploy agent at your offline release tarball and this tree.
 
@@ -43,6 +43,7 @@ deploy/
   helm/                        # values + ConfigMap stubs
   oauth-provider.env.example   # opt-in OAuth only
 docs/
+  capabilities.md              # what FinHub supports (en / zh-CN / zh-TW)
   agent-deploy-runbook.md      # zero-to-running (en / zh-CN / zh-TW)
   operations/
     install.md                 # init-env → fleet → doctor

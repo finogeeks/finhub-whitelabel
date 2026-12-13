@@ -4,6 +4,8 @@
 
 Honeytokens are short random bait values placed where an agent should not go. If bait later shows up in content the model is about to read, a scanner can record it, alert, or (in deny mode) stop the run. Honeytokens do not stop the read itself and miss an agent that never touches the bait. They are an extra layer on top of confinement, not full containment.
 
+For shipped defaults and what must be true before honeytokens count as on, see [Capability catalog — Honeytokens](../capabilities.md#honeytokens). Until release `config/services.yaml`, scanners, and verification meet that bar, treat honeytokens as **off**.
+
 Steps marked **[GAP]** are not provided by current product documentation or code; do not improvise them.
 
 ## 1. The short version

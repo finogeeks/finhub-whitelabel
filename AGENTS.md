@@ -11,6 +11,7 @@ This repository is the **customer-facing** documentation and artifact template f
 
 | Step | Skill / doc | Purpose |
 |------|-------------|---------|
+| 0 | [`docs/capabilities.md`](./docs/capabilities.md) | What FinHub supports (FinClaw, Hermes, Codex, dsh, FinSafe, Super Agent, async actors, open loop, honeytokens) and which controls stay off |
 | 1 | [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md) | White-label overlays (branding, persona pack, optional OAuth) |
 | 1b | [`docs/admin-and-whitelabel.md`](./docs/admin-and-whitelabel.md) | Admin logo/copy and preset-skill sync vs this repo's seeds |
 | 2 | [`docs/agent-deploy-runbook.md`](./docs/agent-deploy-runbook.md) | Full path: release unpack → env bootstrap → fleet → doctor → smoke |
