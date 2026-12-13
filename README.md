@@ -16,7 +16,7 @@
 
 This repository is the **public white-label template**: fork it, put your name, logo, and persona pack on it, and point a deploy (or a coding agent) at your vendor offline release.
 
-[Why FinHub](#why-finhub) · [Runtime neutral](#agent-runtime-neutral) · [Super Agent](#super-agent-work-layer) · [Architecture](#architecture) · [White-label](#white-label-and-branding) · [Quick start](#quick-start) · [Product page](https://finaios.ai/en/products/finhub/)
+[Why FinHub](#why-finhub) · [Runtime neutral](#agent-runtime-neutral) · [Agent collaboration](#same-owner-agent-collaboration) · [Super Agent](#super-agent-work-layer) · [FinSafe](#finsafe-lightweight-sandbox-as-a-service) · [Honeytokens](#honeytokens-decoy-credentials) · [Architecture](#architecture) · [White-label](#white-label-and-branding) · [Quick start](#quick-start) · [Product page](https://finaios.ai/en/products/finhub/)
 
 ---
 
@@ -25,14 +25,17 @@ This repository is the **public white-label template**: fork it, put your name, 
 | | Capability | What you get | Read more |
 |---|---|---|---|
 | 1 | **Agent runtime neutral** | One control plane, any agent harness. FinClaw ships as the runtime; Hermes, Codex, DSH, OpenClaw, and pi-agent attach on the same claw API. | [Runtimes](./docs/capabilities.md#runtimes) |
-| 2 | **Super Agent work layer** | Requests become mandates, tickets, and assignments with approvals and an evidence trail, dispatched to your tenant's runtime. | [Super Agent](./docs/capabilities.md#super-agent-work-layer) |
-| 3 | **OpenLoop commitments** | One-time follow-ups up to 30 days out that wake the same conversation and write back in-thread. | [Open loop](./docs/acceptance.md#open-loop) |
-| 4 | **Async actor pattern** | One worker per session, streamed replies, checkpoints, out-of-band approvals, signed agent-to-agent delegation. | [Async actor](./docs/capabilities.md#async-actor-pattern) |
-| 5 | **E-mail Reloop** | A mailbox per `(tenant, user, agent)` on your own self-hosted Reloop and verified domain. | [Email channel](./docs/operations/email-channel.md) |
-| 6 | **Self-monitoring and supervised self-heal** | Prometheus, Alertmanager, Grafana, `doctor.sh`, incident routing, and `finops-staff` human-approved repairs. | [Monitoring](./docs/operations/monitoring.md) |
-| 7 | **Governance and security by default** | Tenant-aware roles, write-once audit, separate-channel approvals, caps, kill switch, FinSafe confinement, honeytokens. | [Governance](./docs/capabilities.md#governance-identity-and-audit) |
-| 8 | **Reviewed skills** | Pre-install scanning grouped with the OWASP Agentic Skills Top 10, human review, FinSkills Hub. | [Skills](./docs/capabilities.md#skills-templates-and-tools) |
-| 9 | **White-label and sovereign deploy** | Your brand and persona pack, Docker Compose or Helm, offline installs, coding-agent deploy skills. | [Platform tour](./docs/platform.md#deploy-it-your-way) |
+| 2 | **Same-owner agent collaboration** | Agents you own know about each other. A FinClaw agent can delegate to your Hermes, OpenClaw, Codex, or DSH agent, or to an external A2A agent, over signed A2A. | [Collaboration](#same-owner-agent-collaboration) |
+| 3 | **Super Agent work layer** | Requests become mandates, tickets, and assignments with approvals and an evidence trail, dispatched to your tenant's runtime. | [Super Agent](./docs/capabilities.md#super-agent-work-layer) |
+| 4 | **FinSafe sandbox-as-a-service** | Every agent action runs in its own short-lived cell enforced by the operating system. There is no microVM or container per sandbox. On by default on the server. | [FinSafe](./docs/capabilities.md#finsafe) |
+| 5 | **OpenLoop commitments** | One-time follow-ups up to 30 days out that wake the same conversation and write back in-thread. | [Open loop](./docs/acceptance.md#open-loop) |
+| 6 | **Async actor pattern and A2A** | One worker per session, streamed replies, checkpoints, out-of-band approvals, and A2A delegation tokens issued per turn and bound to the user and session. | [Async actor](./docs/capabilities.md#async-actor-pattern) |
+| 7 | **E-mail Reloop** | A mailbox per `(tenant, user, agent)` on your own self-hosted Reloop and verified domain. | [Email channel](./docs/operations/email-channel.md) |
+| 8 | **Self-monitoring and supervised self-heal** | Prometheus, Alertmanager, Grafana, `doctor.sh`, incident routing, and `finops-staff` human-approved repairs. | [Monitoring](./docs/operations/monitoring.md) |
+| 9 | **Honeytokens** | Optional decoy credentials that FinSafe plants and scanners watch, with `shadow`, `alert`, and `deny` modes. | [Honeytokens](./docs/operations/honeytokens.md) |
+| 10 | **Governance and security by default** | Tenant-aware roles, write-once audit, separate-channel approvals, caps, a kill switch, prompt-injection wrapping, and redaction. | [Governance](./docs/capabilities.md#governance-identity-and-audit) |
+| 11 | **Reviewed skills** | Pre-install scanning grouped with the OWASP Agentic Skills Top 10, human review, pluggable scanners, FinSkills Hub. | [Skills](./docs/capabilities.md#skills-templates-and-tools) |
+| 12 | **White-label and sovereign deploy** | Your brand and persona pack, Docker Compose or Helm, offline installs, coding-agent deploy skills. | [Platform tour](./docs/platform.md#deploy-it-your-way) |
 
 ---
 
@@ -55,6 +58,19 @@ This repository is the **public white-label template**: fork it, put your name, 
 
 Switch or mix runtimes per tenant without rewriting governance. Details: [`docs/capabilities.md#runtimes`](./docs/capabilities.md#runtimes) and [`docs/platform.md#the-runtimes`](./docs/platform.md#the-runtimes).
 
+## Same-owner agent collaboration
+
+**Your agents can find each other and hand work across harnesses.** One user can own several agents, each on the harness that suits the job: FinClaw, Hermes, OpenClaw, Codex, DSH, or an external A2A endpoint. On every turn, FinHub gives a FinClaw agent a sibling list of the other agents that user owns, with each one's id, name, harness, and description. The agent can then delegate a task to one of them over signed A2A through FinHub's managed gateway. It does this with `a2a_send` to the self-workspace peer, carrying a delegation token issued for that turn.
+
+The gateway enforces the boundaries:
+
+- **Same owner only.** Only agents owned by the same user are admitted.
+- **No self-calls.** An agent cannot call back into itself.
+- **Bounded hops.** Delegation depth is capped; the shipped config sets 4 hops.
+- **Separate sessions.** Delegated sessions stay separate per tenant and per user.
+
+FinClaw agents start these delegations. Agents on the other harnesses, and external A2A agents, receive them. Each delegation is one turn, for one user. The shipped config turns the sibling list on. It can be disabled, and the code default is off when the setting is absent. Related docs: [async actor pattern](./docs/capabilities.md#async-actor-pattern) and acceptance rows AA-05 and CH-07 in [`docs/acceptance.md`](./docs/acceptance.md#channels).
+
 ## Super Agent work layer
 
 The Super Agent work layer turns a request that is bigger than one reply into structured, auditable work:
@@ -72,6 +88,24 @@ Request ─▶ Mandate ─▶ Ticket ─▶ Assignment ─▶ Approval inbox + e
 | **Approval inbox** | Where a person accepts or refuses a step that policy holds. |
 
 The mandate authorizes dispatch to your tenant's runtime behind the adapter. Approvals, audit, caps, and the kill switch stay on FinHub whichever runtime runs the ticket. The work layer is Finogeeks' own implementation. Score the screens your release ships with rows SA-01 to SA-06 in [`docs/acceptance.md`](./docs/acceptance.md#super-agent). Details: [`docs/capabilities.md#super-agent-work-layer`](./docs/capabilities.md#super-agent-work-layer).
+
+## FinSafe: lightweight sandbox-as-a-service
+
+Many agent platforms isolate work by giving each sandbox its own microVM or Docker container. **FinSafe takes a lighter path.** Every agent action runs in its own short-lived cell enforced by the operating system. There is one sandbox per execution, not a long-lived VM left idle between steps. On FinHub servers these cells are Sandbox-as-a-Service and **on by default**.
+
+| Platform | How the cell is enforced |
+|----------|--------------------------|
+| **Linux** | Namespaces (bubblewrap), seccomp, cgroup v2, optional Landlock |
+| **macOS** | Seatbelt |
+| **Windows** | AppContainer, or a restricted token on the desktop substrate |
+
+- **Per-policy network.** Each policy chooses deny, host, proxy, or an allowlist. On the proxy path, credentials stay outside the cell and only placeholders go in.
+- **Deterministic and attested.** Intent compiles to a deterministic plan with a policy hash, and every execution produces attestation and audit records.
+- **Learn, then enforce.** Audit (learning) mode records what would have been denied before you tighten the rules.
+- **One shape, server and desktop.** The same policy and audit shape covers server cells and the desktop substrate.
+- **Every harness confined.** FinClaw tool calls run in cells, and so do the Hermes, Codex, and DSH child processes.
+
+Cells share the host kernel; the boundary is these OS controls, not hardware isolation. FinHub itself still deploys with Docker Compose or Helm. FinSafe decides *how* a process runs. [FinGuard](./docs/capabilities.md#adjacent-products), when you wire it, decides *whether* a business write happens. Details: [`docs/capabilities.md#finsafe`](./docs/capabilities.md#finsafe) and [`docs/platform.md#finsafe`](./docs/platform.md#finsafe).
 
 ## OpenLoop: proactive commitments
 
@@ -93,7 +127,7 @@ Each agent run is an actor that takes work asynchronously for one session.
 - **One worker per session.** A second message waits, or sits in the session mailbox, instead of starting a competing worker.
 - **Streaming and checkpoints.** Replies stream as chunks; long and scheduled runs resume from a durable checkpoint when enabled.
 - **Out-of-band approvals.** Supervised tool calls wait for a person on a separate channel with its own token (`INTERNAL_APPROVAL_RESOLVE_TOKEN`). The acting agent cannot approve itself.
-- **Signed agent-to-agent delegation.** `A2A_DELEGATION_SIGNING_KEY` signs hand-offs, so no user credential is copied into the callee.
+- **Signed agent-to-agent delegation (A2A).** Each delegation token is issued for one turn and bound to the user, tenant, source agent, session, and hop depth. It is signed with the deployment's `A2A_DELEGATION_SIGNING_KEY`, an HMAC shared secret held inside your deployment. Tokens supplied by a caller are stripped, and no user credential is copied into the callee. Delegation reaches [sibling agents](#same-owner-agent-collaboration) and external A2A agents, always within the same user.
 - **Sub-agents, schedules, and budgets.** A parent hands a slice to a child with its own workspace; cron jobs run on Restate and survive restarts; every run stops at an iteration, token, or cost cap.
 
 Details: [`docs/capabilities.md#async-actor-pattern`](./docs/capabilities.md#async-actor-pattern) and [`docs/acceptance.md#async-actor`](./docs/acceptance.md#async-actor).
@@ -115,10 +149,25 @@ Setup, DNS, and verification: [`docs/operations/email-channel.md`](./docs/operat
 - **Incident routing.** Slack, Feishu, SMTP email, DingTalk, WeCom, or a generic JSON webhook. See [`docs/operations/finops-notifications.md`](./docs/operations/finops-notifications.md).
 - **`finops-staff`.** Receives Alertmanager webhooks, diagnoses them, and runs **human-approved, allowlisted** repairs such as `log_rotate`, `fleet_restart`, and `fleet_set_desired_replicas`. Policy defaults to `readonly`; auto-act and closed-loop stay off (`FINOPS_STAFF_AUTO_ACT_DISABLED=true`, `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`). Stopping it never stops chat. See [`docs/operations/finops-staff.md`](./docs/operations/finops-staff.md).
 
+## Honeytokens: decoy credentials
+
+**Bait that tells you when an agent goes where it should not.** Honeytokens are optional decoy credentials. FinSafe plants the standard bait where an agent could reach it. If bait shows up in content the model is about to read, a connected scanner reacts according to the tenant's mode:
+
+| Mode | What happens |
+|------|--------------|
+| `shadow` | The trip is recorded and the run continues. |
+| `alert` | The trip is recorded and an alert is raised. |
+| `deny` | The run stops in that scanner, and later turns of the session can be blocked. |
+
+Honeytokens ship **off** (`enabled: false`, `tenants: {}`). You enable them per deployment and per tenant. Start in `shadow` or `alert`, and move to `deny` only after reviewing false positives. They add a layer on top of FinSafe confinement. They do not block the read itself, and they miss an agent that never touches the bait. Follow [`docs/operations/honeytokens.md`](./docs/operations/honeytokens.md) with the [setup](./skills/finhub-honeytokens-setup/SKILL.md) and [verify](./skills/finhub-honeytokens-verify/SKILL.md) skills. That guide also records a release caveat: delivering FinHub-issued bundles to scanners waits on a host-side bundle command in a FinHub release.
+
 ## More enterprise capabilities
 
-- **Governance and security by default.** Tenant-aware identity with platform, tenant, and reviewer roles; mandates and separate-channel approvals; concurrency, rate, token, and cost caps; a kill switch; a write-once conversation record the database will not edit or delete; FinSafe confinement for server runtimes by default; and opt-in [honeytokens](./docs/operations/honeytokens.md) with `shadow`, `alert`, and `deny` modes.
-- **OWASP-scanned skills and FinSkills Hub.** Every skill is scanned before install, with findings grouped by the OWASP Agentic Skills Top 10, then a human review gate, quarantine, version diffs, and rollback. See [`docs/capabilities.md#skills-templates-and-tools`](./docs/capabilities.md#skills-templates-and-tools).
+- **Governance and security by default.** Tenant-aware identity with platform, tenant, and reviewer roles; mandates and separate-channel approvals; concurrency, rate, token, and cost caps; a kill switch; a write-once conversation record the database will not edit or delete; FinSafe confinement for server runtimes by default; and optional [honeytokens](#honeytokens-decoy-credentials).
+- **Safer model inputs and records.** Untrusted tool and web content is wrapped as untrusted before it reaches the model. Secrets in tool output and audit lines are redacted before storage. Semantic and episodic memory stay inside the tenant and the user, and outbound HTTP honors a domain allowlist. See [`docs/platform.md#security-you-can-explain-to-a-buyer`](./docs/platform.md#security-you-can-explain-to-a-buyer).
+- **Your models, your catalogue.** The model catalogue lives in your database. You can mix providers, including models you host, and users pick a model per conversation. See [`docs/platform.md#why-teams-pick-it`](./docs/platform.md#why-teams-pick-it).
+- **OWASP-scanned skills and FinSkills Hub.** Every skill is scanned before install, with findings grouped by the OWASP Agentic Skills Top 10. A human review gate, quarantine, version diffs, and rollback follow. You can plug in a private scanner without forking the hub, and AGPL scanners stay unloaded unless you allow them. See [`docs/capabilities.md#skills-templates-and-tools`](./docs/capabilities.md#skills-templates-and-tools).
+- **Rich, interactive turns.** MCP-UI cards render inside the thread. An ambiguous request gets a multiple-choice question with up to eight options in the same turn, and files the agent writes come back as download cards. See [`docs/platform.md#users`](./docs/platform.md#users).
 - **Multi-channel reach.** Web and AG-UI, mobile web at `/mobile/`, inbox and push, Feishu/Lark, DingTalk, WeCom, Reloop email, and signed A2A. See [`docs/platform.md#channels`](./docs/platform.md#channels).
 - **White-label and sovereign deploy.** Your brand and persona pack, Docker Compose and Helm, offline and air-gapped installs, and coding-agent deploy skills in [`skills/`](./skills/). See [`docs/platform.md#deploy-it-your-way`](./docs/platform.md#deploy-it-your-way).
 

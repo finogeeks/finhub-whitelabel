@@ -16,7 +16,7 @@
 
 本仓库是**公开白标模板**：fork 之后放上你们的名称、Logo 与人设包，再把部署流程（或编码智能体）指向供应商提供的离线发布包。
 
-[为什么选 FinHub](#为什么选-finhub) · [运行时中立](#智能体运行时中立) · [Super Agent](#super-agent-工作层) · [架构](#架构) · [白标](#白标与品牌) · [快速开始](#快速开始) · [产品页](https://finaios.ai/zh-hans/products/finhub/)
+[为什么选 FinHub](#为什么选-finhub) · [运行时中立](#智能体运行时中立) · [智能体协作](#同一用户的智能体协作) · [Super Agent](#super-agent-工作层) · [FinSafe](#finsafe轻量级沙箱即服务) · [蜜标](#蜜标诱饵凭据) · [架构](#架构) · [白标](#白标与品牌) · [快速开始](#快速开始) · [产品页](https://finaios.ai/zh-hans/products/finhub/)
 
 ---
 
@@ -25,14 +25,17 @@
 | | 能力 | 你得到什么 | 延伸阅读 |
 |---|---|---|---|
 | 1 | **智能体运行时中立** | 一个控制平面，任意智能体框架。FinClaw 随附为运行时；Hermes、Codex、DSH、OpenClaw、pi-agent 走同一套 claw API 接入。 | [运行时](./docs/capabilities.zh-CN.md#运行时) |
-| 2 | **Super Agent 工作层** | 请求被拆成任务授权、工单与指派，带审批与证据链，派发到租户的运行时。 | [Super Agent](./docs/capabilities.zh-CN.md#super-agent-工作层) |
-| 3 | **OpenLoop 主动跟进** | 30 天内的一次性跟进，到点唤醒同一会话，并在原线程写回结果。 | [开环](./docs/acceptance.zh-CN.md#开环) |
-| 4 | **异步 Actor 模式** | 每个会话一个工作者、流式回复、检查点、带外审批、签名的智能体间委派。 | [异步 Actor](./docs/capabilities.zh-CN.md#异步-actor-模式) |
-| 5 | **E-mail Reloop** | 在自建 Reloop 与已验证域名上，为每个 `(tenant, user, agent)` 提供独立邮箱。 | [邮件渠道](./docs/operations/email-channel.zh-CN.md) |
-| 6 | **自监控与受监督自愈** | Prometheus、Alertmanager、Grafana、`doctor.sh`、事件路由，以及 `finops-staff` 人工批准的修复。 | [监控](./docs/operations/monitoring.zh-CN.md) |
-| 7 | **默认即治理与安全** | 租户感知的角色、一次写入审计、独立通道审批、用量上限、急停、FinSafe 隔离、蜜标。 | [治理](./docs/capabilities.zh-CN.md#治理身份与审计) |
-| 8 | **审过再跑的技能** | 安装前扫描并按 OWASP Agentic Skills Top 10 归类，人工审核，FinSkills Hub。 | [技能](./docs/capabilities.zh-CN.md#技能模板与工具) |
-| 9 | **白标与自主部署** | 你们的品牌与人设包，Docker Compose 或 Helm，离线安装，编码智能体部署技能。 | [产品导览](./docs/platform.zh-CN.md#按你们的方式部署) |
+| 2 | **同一用户的智能体协作** | 你拥有的智能体彼此可见。FinClaw 智能体可通过签名 A2A，把工作委派给你的 Hermes、OpenClaw、Codex、DSH 智能体或外部 A2A 智能体。 | [协作](#同一用户的智能体协作) |
+| 3 | **Super Agent 工作层** | 请求被拆成任务授权、工单与指派，带审批与证据链，派发到租户的运行时。 | [Super Agent](./docs/capabilities.zh-CN.md#super-agent-工作层) |
+| 4 | **FinSafe 沙箱即服务** | 每个智能体动作都在由操作系统强制执行的独立短时单元中运行，无需为每个沙箱起 microVM 或容器；服务端默认开启。 | [FinSafe](./docs/capabilities.zh-CN.md#finsafe) |
+| 5 | **OpenLoop 主动跟进** | 30 天内的一次性跟进，到点唤醒同一会话，并在原线程写回结果。 | [开环](./docs/acceptance.zh-CN.md#开环) |
+| 6 | **异步 Actor 模式与 A2A** | 每个会话一个工作者、流式回复、检查点、带外审批，以及按轮签发、绑定用户与会话的 A2A 委派令牌。 | [异步 Actor](./docs/capabilities.zh-CN.md#异步-actor-模式) |
+| 7 | **E-mail Reloop** | 在自建 Reloop 与已验证域名上，为每个 `(tenant, user, agent)` 提供独立邮箱。 | [邮件渠道](./docs/operations/email-channel.zh-CN.md) |
+| 8 | **自监控与受监督自愈** | Prometheus、Alertmanager、Grafana、`doctor.sh`、事件路由，以及 `finops-staff` 人工批准的修复。 | [监控](./docs/operations/monitoring.zh-CN.md) |
+| 9 | **蜜标** | 可选的诱饵凭据，由 FinSafe 投放、扫描器监视，支持 `shadow`、`alert`、`deny` 模式。 | [蜜标](./docs/operations/honeytokens.zh-CN.md) |
+| 10 | **默认即治理与安全** | 租户感知的角色、一次写入审计、独立通道审批、用量上限、急停、提示注入包裹与脱敏。 | [治理](./docs/capabilities.zh-CN.md#治理身份与审计) |
+| 11 | **审过再跑的技能** | 安装前扫描并按 OWASP Agentic Skills Top 10 归类，人工审核，可插拔扫描器，FinSkills Hub。 | [技能](./docs/capabilities.zh-CN.md#技能模板与工具) |
+| 12 | **白标与自主部署** | 你们的品牌与人设包，Docker Compose 或 Helm，离线安装，编码智能体部署技能。 | [产品导览](./docs/platform.zh-CN.md#按你们的方式部署) |
 
 ---
 
@@ -55,6 +58,19 @@
 
 可以按租户切换或混用运行时，无需重写治理。详见 [`docs/capabilities.zh-CN.md#运行时`](./docs/capabilities.zh-CN.md#运行时) 与 [`docs/platform.zh-CN.md#运行时`](./docs/platform.zh-CN.md#运行时)。
 
+## 同一用户的智能体协作
+
+**你的智能体能找到彼此，并跨框架交接工作。** 一个用户可以拥有多个智能体，各自运行在最合适的框架上：FinClaw、Hermes、OpenClaw、Codex、DSH，或外部 A2A 端点。每一轮对话中，FinHub 都会给 FinClaw 智能体一份同一用户名下其他智能体的兄弟列表（id、名称、框架、描述）。该智能体可以通过 FinHub 管理的网关，用签名 A2A 把任务委派给其中一个：对自身工作区对端调用 `a2a_send`，并携带按轮签发的委派令牌。
+
+网关强制执行以下边界：
+
+- **仅限同一所有者。** 只放行同一用户拥有的智能体。
+- **禁止自调用。** 智能体不能回调自己。
+- **跳数有上限。** 委派深度受限；随附配置为 4 跳。
+- **会话相互隔离。** 被委派的会话按租户与用户分开。
+
+由 FinClaw 智能体发起这类委派；其他框架上的智能体与外部 A2A 智能体负责接收。每次委派是一轮、只在一个用户之内。随附配置开启兄弟列表；它可以关闭，未设置时代码默认关闭。相关文档：[异步 Actor 模式](./docs/capabilities.zh-CN.md#异步-actor-模式)，以及 [`docs/acceptance.zh-CN.md`](./docs/acceptance.zh-CN.md#渠道) 中的 AA-05 与 CH-07 行。
+
 ## Super Agent 工作层
 
 Super Agent 工作层把一个超出单次回复的请求，变成结构化、可审计的工作：
@@ -72,6 +88,24 @@ Super Agent 工作层把一个超出单次回复的请求，变成结构化、�
 | **审批收件箱** | 策略拦下的步骤，由人在这里接受或拒绝。 |
 
 任务授权决定能否派发到适配器后面的租户运行时。无论哪个运行时执行工单，审批、审计、上限与急停都留在 FinHub。该工作层由 Finogeeks 自行实现。请用 [`docs/acceptance.zh-CN.md`](./docs/acceptance.zh-CN.md#super-agent) 中的 SA-01 至 SA-06 行，对照你们发布版本实际提供的界面打分。详见 [`docs/capabilities.zh-CN.md#super-agent-工作层`](./docs/capabilities.zh-CN.md#super-agent-工作层)。
+
+## FinSafe：轻量级沙箱即服务
+
+许多智能体平台为每个沙箱单独起一台 microVM 或一个 Docker 容器来隔离工作。**FinSafe 走更轻的路线：** 每个智能体动作都在由操作系统强制执行的独立短时单元中运行，每次执行一个沙箱，而不是在步骤之间闲置的长驻虚拟机。在 FinHub 服务端，这些单元就是沙箱即服务（Sandbox-as-a-Service），并且**默认开启**。
+
+| 平台 | 单元如何强制执行 |
+|------|------------------|
+| **Linux** | 命名空间（bubblewrap）、seccomp、cgroup v2、可选 Landlock |
+| **macOS** | Seatbelt |
+| **Windows** | AppContainer；桌面底座使用受限令牌 |
+
+- **按策略控制网络。** 每条策略可选 deny、host、proxy 或白名单。走 proxy 路径时，凭据留在单元之外，只以占位符注入。
+- **确定且可证明。** 意图编译为带策略哈希的确定性计划；每次执行都产生证明（attestation）与审计记录。
+- **先学习，后收紧。** 审计（学习）模式会先记录本会被拒绝的操作，再由你收紧规则。
+- **服务端与桌面同一形态。** 同一套策略与审计形态覆盖服务端单元与桌面底座。
+- **每个框架都受约束。** FinClaw 的工具调用，以及 Hermes、Codex、DSH 子进程，都在单元中运行。
+
+单元共享宿主机内核；边界来自上述操作系统控制，而不是硬件隔离。FinHub 本身仍以 Docker Compose 或 Helm 部署。FinSafe 决定进程*如何*运行；接入 [FinGuard](./docs/capabilities.zh-CN.md#相邻产品) 后，由它决定一次业务写入*是否*发生。详见 [`docs/capabilities.zh-CN.md#finsafe`](./docs/capabilities.zh-CN.md#finsafe) 与 [`docs/platform.zh-CN.md#finsafe`](./docs/platform.zh-CN.md#finsafe)。
 
 ## OpenLoop：主动跟进承诺
 
@@ -93,7 +127,7 @@ Super Agent 工作层把一个超出单次回复的请求，变成结构化、�
 - **每个会话一个工作者。** 第二条消息会等待，或进入会话信箱，而不会再起一个相互竞争的工作者。
 - **流式与检查点。** 回复以分块流式到达；长任务与定时任务在启用后可从持久检查点恢复。
 - **带外审批。** 受监督的工具调用会等待人工审批，审批走独立通道并使用独立令牌（`INTERNAL_APPROVAL_RESOLVE_TOKEN`）。执行中的智能体无法自我批准。
-- **签名的智能体间委派。** `A2A_DELEGATION_SIGNING_KEY` 为交接签名，用户凭据不会被复制给被调用方。
+- **签名的智能体间委派（A2A）。** 每个委派令牌按轮签发，绑定用户、租户、来源智能体、会话与跳数深度，并用部署内的 `A2A_DELEGATION_SIGNING_KEY`（HMAC 共享密钥）签名。调用方自带的令牌会被剥离，用户凭据不会被复制给被调用方。委派可到达[兄弟智能体](#同一用户的智能体协作)与外部 A2A 智能体，且始终限于同一用户。
 - **子智能体、定时任务与预算。** 父智能体可把一部分工作交给拥有独立工作区的子智能体；cron 任务跑在 Restate 上，重启不丢；每次运行都会在迭代、token 或成本上限处停下。
 
 详见 [`docs/capabilities.zh-CN.md#异步-actor-模式`](./docs/capabilities.zh-CN.md#异步-actor-模式) 与 [`docs/acceptance.zh-CN.md#异步-actor`](./docs/acceptance.zh-CN.md#异步-actor)。
@@ -115,10 +149,25 @@ Super Agent 工作层把一个超出单次回复的请求，变成结构化、�
 - **事件路由。** Slack、飞书、SMTP 邮件、钉钉、企业微信或通用 JSON webhook。见 [`docs/operations/finops-notifications.zh-CN.md`](./docs/operations/finops-notifications.zh-CN.md)。
 - **`finops-staff`。** 接收 Alertmanager webhook 并诊断，执行**经人工批准、在白名单内**的修复，例如 `log_rotate`、`fleet_restart` 与 `fleet_set_desired_replicas`。策略默认 `readonly`；自动执行与闭环保持关闭（`FINOPS_STAFF_AUTO_ACT_DISABLED=true`、`FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`）。停掉它也不会停掉对话。见 [`docs/operations/finops-staff.zh-CN.md`](./docs/operations/finops-staff.zh-CN.md)。
 
+## 蜜标：诱饵凭据
+
+**当智能体去了不该去的地方，诱饵会告诉你。** 蜜标是可选的诱饵凭据。FinSafe 把标准诱饵投放在智能体能触及的位置；一旦诱饵出现在模型即将读取的内容中，已接入的扫描器按租户模式响应：
+
+| 模式 | 结果 |
+|------|------|
+| `shadow` | 记录触发，运行继续。 |
+| `alert` | 记录触发并发出告警。 |
+| `deny` | 在该扫描器中停止运行；该会话之后的轮次可能被阻止。 |
+
+蜜标随附时为**关闭**（`enabled: false`、`tenants: {}`），按部署与租户启用。先用 `shadow` 或 `alert`，复核误报后再用 `deny`。它是在 FinSafe 隔离之上的额外一层：不会阻止读取本身，也发现不了从未碰到诱饵的智能体。请按 [`docs/operations/honeytokens.zh-CN.md`](./docs/operations/honeytokens.zh-CN.md) 以及[设置](./skills/finhub-honeytokens-setup/SKILL.md)与[验证](./skills/finhub-honeytokens-verify/SKILL.md)技能操作。该指南同时注明发布前提：把 FinHub 签发的 bundle 交付到扫描器，需要等 FinHub 发布版本提供宿主机侧 bundle 命令。
+
 ## 更多企业级能力
 
-- **默认即治理与安全。** 租户感知的身份，含平台、租户与审核员角色；任务授权与独立通道审批；并发、速率、token 与成本上限；急停；数据库拒绝修改、拒绝删除的一次写入对话记录；服务端运行时默认由 FinSafe 隔离；以及可选的[蜜标](./docs/operations/honeytokens.zh-CN.md)，支持 `shadow`、`alert`、`deny` 三种模式。
-- **OWASP 扫描的技能与 FinSkills Hub。** 每个技能安装前都会扫描，发现按 OWASP Agentic Skills Top 10 归类，之后是人工审核关口、隔离、版本差异与回滚。见 [`docs/capabilities.zh-CN.md#技能模板与工具`](./docs/capabilities.zh-CN.md#技能模板与工具)。
+- **默认即治理与安全。** 租户感知的身份，含平台、租户与审核员角色；任务授权与独立通道审批；并发、速率、token 与成本上限；急停；数据库拒绝修改、拒绝删除的一次写入对话记录；服务端运行时默认由 FinSafe 隔离；以及可选的[蜜标](#蜜标诱饵凭据)。
+- **更安全的模型输入与记录。** 来自工具与网页的不可信内容在进入模型前被标记为不可信；工具输出与审计行中的密钥在存储前脱敏；语义与情景记忆限定在租户与用户之内；出站 HTTP 遵守域名白名单。见 [`docs/platform.zh-CN.md#可以讲给采购听的安全`](./docs/platform.zh-CN.md#可以讲给采购听的安全)。
+- **你们的模型，你们的目录。** 模型目录存放在你们自己的数据库里，可混用提供方（包括自建模型），用户可按会话选择模型。见 [`docs/platform.zh-CN.md#团队为什么选它`](./docs/platform.zh-CN.md#团队为什么选它)。
+- **OWASP 扫描的技能与 FinSkills Hub。** 每个技能安装前都会扫描，发现按 OWASP Agentic Skills Top 10 归类，之后是人工审核关口、隔离、版本差异与回滚。可接入私有扫描器而无需 fork；AGPL 扫描器默认不加载，除非你明确允许。见 [`docs/capabilities.zh-CN.md#技能模板与工具`](./docs/capabilities.zh-CN.md#技能模板与工具)。
+- **丰富的交互轮次。** MCP-UI 卡片在线程内渲染；请求有歧义时，智能体会在同一轮提出最多八个选项的选择题；智能体写出的文件以下载卡片返回。见 [`docs/platform.zh-CN.md#用户`](./docs/platform.zh-CN.md#用户)。
 - **多渠道触达。** 网页与 AG-UI、`/mobile/` 移动网页、收件箱与推送、飞书/Lark、钉钉、企业微信、Reloop 邮件，以及签名的 A2A。见 [`docs/platform.zh-CN.md#渠道`](./docs/platform.zh-CN.md#渠道)。
 - **白标与自主部署。** 你们的品牌与人设包，Docker Compose 与 Helm，离线与物理隔离安装，以及 [`skills/`](./skills/) 中可直接使用的编码智能体部署技能。见 [`docs/platform.zh-CN.md#按你们的方式部署`](./docs/platform.zh-CN.md#按你们的方式部署)。
 
