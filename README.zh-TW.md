@@ -2,7 +2,7 @@
 
 # FinHub
 
-### 一個中樞，治理多種 AI 代理框架。在自己的伺服器上，用 Super Agent 讓 AI 紮根業務。
+### 企業級多租戶 AI 代理治理平台。適合在企業自己的伺服器上部署。
 
 <p align="center">
   <img src="./docs/assets/superagent-hero-zh-TW.gif" alt="FinHub Super Agent 工作流程：請求變成任務授權、工單與指派，經過核准並留下證據，派發給 FinClaw（Codex、Hermes、DSH、pi-agent 就緒），再返回結果" width="100%">
@@ -12,7 +12,7 @@
   <a href="./docs/assets/superagent-hero-v0.2.zh-hant.mp4"><b>觀看 1080p Super Agent 示範影片（MP4）</b></a>
 </p>
 
-**FinHub 是企業 AI 代理的控制平面。** 身分、策略、核准、技能與稽核都留在 FinHub；AI 代理運行時透過統一的適配器契約接入。今天運行 FinClaw，之後接入 Hermes、Codex、DSH、OpenClaw 或 pi-agent，都不必重寫治理。全部運行在你們自己的伺服器上，使用 Docker Compose 或 Kubernetes，並使用你們自己的品牌。
+**FinHub 是企業級多租戶 AI 代理治理平台，適合在企業自己的伺服器上部署。** 部署和本地自訂都很簡單：支援 Docker Compose 或 Kubernetes，並可啟用選用的自我監控。身分、策略、核准、技能與稽核都留在 FinHub；AI 代理運行時透過統一的適配器契約接入。今天運行 FinClaw，之後接入 Hermes、Codex、DSH、OpenClaw 或 pi-agent，都不必重寫治理。一個中樞治理多種 AI 代理框架，並在你們自己的伺服器上用 Super Agent 讓 AI 紮根業務，同時使用你們自己的品牌。
 
 本儲存庫是**公開白標範本**：fork 之後放上你們的名稱、Logo 與人設包，再把部署流程（或程式開發 AI 代理）指向供應商提供的離線發佈套件。
 
@@ -35,7 +35,7 @@
 | 9 | **蜜標** | 選用的誘餌憑證，由 FinSafe 投放、掃描器監視，支援 `shadow`、`alert`、`deny` 模式。 | [蜜標](./docs/operations/honeytokens.zh-TW.md) |
 | 10 | **預設即治理與安全** | 租戶感知的角色、一次寫入稽核、獨立通道核准、用量上限、急停、提示注入包裹與遮罩。 | [治理](./docs/capabilities.zh-TW.md#治理身分與稽核) |
 | 11 | **審過再跑的技能** | 安裝前掃描並按 OWASP Agentic Skills Top 10 歸類，人工審核，可插拔掃描器，FinSkills Hub。 | [技能](./docs/capabilities.zh-TW.md#技能範本與工具) |
-| 12 | **白標與自主部署** | 你們的品牌與人設包，Docker Compose 或 Helm，離線安裝，程式開發 AI 代理部署技能。 | [產品導覽](./docs/platform.zh-TW.md#按你們的方式部署) |
+| 12 | **輕鬆的本地部署與自訂** | 你們的品牌與人設包，部署在企業自己的伺服器上，支援 Docker Compose 或 Kubernetes（Helm）、離線安裝，以及程式開發 AI 代理部署技能。 | [產品導覽](./docs/platform.zh-TW.md#按你們的方式部署) |
 
 ---
 
@@ -144,6 +144,8 @@ Super Agent 工作層把一個超出單次回覆的請求，變成結構化、�
 
 ## 自我監控與受監督自癒
 
+FinHub 支援在你們自己的伺服器上自我監控。監控堆疊是選用的：重用你們既有的 Prometheus，或隨發佈套件部署 Prometheus、Alertmanager 與 Grafana。
+
 - **指標與告警。** 重用你們的 Prometheus（路徑 A），或部署 Prometheus、Alertmanager 與 Grafana（路徑 B）。告警包括 `FinHubFinOpsAdapterProbeFailed` 與 `FinHubFinOpsCapabilityRegression`。見 [`docs/operations/monitoring.zh-TW.md`](./docs/operations/monitoring.zh-TW.md)。
 - **診斷。** 發佈套件中的 `doctor.sh` 在每次啟動與升級後檢查整套服務。
 - **事件路由。** Slack、飛書、SMTP 郵件、釘釘、企業微信或通用 JSON webhook。見 [`docs/operations/finops-notifications.zh-TW.md`](./docs/operations/finops-notifications.zh-TW.md)。
@@ -185,7 +187,7 @@ Super Agent 工作層把一個超出單次回覆的請求，變成結構化、�
   <img src="./docs/assets/live-finhub-login.webp" alt="FinHub 白標登入頁與人設卡片" width="88%">
 </p>
 
-產品名、登入主文案、Logo 與人設包都屬於你們，Docker 與 Kubernetes 皆適用。種子放在本儲存庫（[`branding/`](./branding/)、[`persona-templates.json`](./persona-templates.json)）；日常修改在管理端完成。用 [`skills/finhub-brand/SKILL.md`](./skills/finhub-brand/SKILL.md) 驗證品牌並產生靜態登入預覽；產生的預覽位於 [`artifacts/brand-preview/`](./artifacts/brand-preview/)。指南：[`docs/customize.zh-TW.md`](./docs/customize.zh-TW.md) 與 [`docs/admin-and-whitelabel.zh-TW.md`](./docs/admin-and-whitelabel.zh-TW.md)。
+FinHub 便於在本地自訂。產品名、登入主文案、Logo 與人設包都屬於你們，Docker 與 Kubernetes 皆適用。種子放在本儲存庫（[`branding/`](./branding/)、[`persona-templates.json`](./persona-templates.json)）；日常修改在管理端完成。用 [`skills/finhub-brand/SKILL.md`](./skills/finhub-brand/SKILL.md) 驗證品牌並產生靜態登入預覽；產生的預覽位於 [`artifacts/brand-preview/`](./artifacts/brand-preview/)。指南：[`docs/customize.zh-TW.md`](./docs/customize.zh-TW.md) 與 [`docs/admin-and-whitelabel.zh-TW.md`](./docs/admin-and-whitelabel.zh-TW.md)。
 
 ---
 
