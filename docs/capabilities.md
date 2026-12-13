@@ -2,7 +2,7 @@
 
 # FinHub capability catalog
 
-Operator inventory of what a FinHub deployment supports. FinHub is the governance and work plane. It integrates **FinClaw** (the runtime it runs today), adapter slots for **Hermes**, **Codex**, **dsh**, **pi-agent**, and **openclaw**, and **FinSafe** as the confinement boundary. Policy, identity, audit, and skills stay on FinHub when the harness changes.
+Customer tour (chat, admin, skills, deploy tracks): [platform.md](./platform.md). This page is the operator inventory of what a FinHub deployment supports. FinHub is the governance and work plane. It integrates **FinClaw** (the runtime it runs today), adapter slots for **Hermes**, **Codex**, **dsh**, **pi-agent**, and **openclaw**, and **FinSafe** as the confinement boundary. Policy, identity, audit, and skills stay on FinHub when the harness changes.
 
 This repository is the white-label template (branding, persona pack, deploy overlays, and these docs). Application images and `config/services.yaml` ship in the vendor offline release. Where a control's default lives in that release, this page says so. It does not turn features on.
 
