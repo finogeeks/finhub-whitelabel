@@ -4,6 +4,7 @@ English-first runbooks for install, optional monitoring, finops-staff, and day-2
 
 | Guide | Purpose |
 |-------|---------|
+| [Acceptance table](../acceptance.md) | Check-off list for a white-label deploy (en / zh-CN / zh-TW) |
 | [Platform tour](../platform.md) | Customer-facing feature list, including Docker and Kubernetes (en / zh-CN / zh-TW) |
 | [Capability catalog](../capabilities.md) | What FinHub supports, and which controls stay off (en / zh-CN / zh-TW) |
 | [Install](./install.md) | `init-env.sh` → `gen-secrets.sh` → `fleet.sh up` → `doctor.sh` |

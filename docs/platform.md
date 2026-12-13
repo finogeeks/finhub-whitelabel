@@ -4,7 +4,7 @@
 
 **FinHub is the control center for your company's AI agents.** People talk to agents in the browser, on a phone-sized web app, and in the chat tools your company already uses. Your team decides who may use which agent, which skills are allowed, which models are in the catalogue, and what record is left behind. The stack runs on your own servers, with Docker or Kubernetes.
 
-This page is the product tour. It is written for the people who will use FinHub and for the people who decide whether to try a white-label deploy. Operator defaults, switches, and smoke checks live in the [capability catalog](./capabilities.md).
+This page is the product tour for users and for administrators. The check-off list for a white-label deploy is the [acceptance table](./acceptance.md). Operator defaults and switches live in the [capability catalog](./capabilities.md).
 
 Product page: [FinHub on finaios.ai](https://finaios.ai/en/products/finhub/). A finished skin is live at [finhub.finaios.ai](https://finhub.finaios.ai). Clone this template, put your name and mark on it, and bring up your own instance from the vendor release.
 
@@ -17,7 +17,7 @@ Product page: [FinHub on finaios.ai](https://finaios.ai/en/products/finhub/). A 
 - **Confinement by default on the server.** Each server-side execution can run in a FinSafe cell: its own filesystem, network, and resource rules.
 - **Your brand.** Product name, login hero, logo, and persona pack are yours. The admin console stays available after the white-label seed.
 
-## For the people who chat
+## Users
 
 The user app is the site root. A mobile web app is served at `/mobile/`. Both speak the same AG-UI stream: replies arrive as chunks, tool steps show up as they happen, and rich MCP-UI cards can render inside the thread.
 
@@ -36,7 +36,7 @@ The user app is the site root. A mobile web app is served at `/mobile/`. Both sp
 
 When a request is ambiguous, the agent asks before it spends the rest of the turn. Files it writes in the workspace come back as download cards.
 
-## For the people who administer
+## Administrators
 
 The admin console is at `/admin/`. It is in English and Chinese. Two roles sign in: a **platform admin** (listed by email when you bootstrap) and a **tenant admin**. A custom skill role does not by itself open this console.
 

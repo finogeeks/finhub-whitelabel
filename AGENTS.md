@@ -11,7 +11,8 @@ This repository is the **customer-facing** documentation and artifact template f
 
 | Step | Skill / doc | Purpose |
 |------|-------------|---------|
-| 0 | [`docs/platform.md`](./docs/platform.md) | Customer tour: chat, admin, skills, FinClaw, FinSafe, adapters, Docker and Kubernetes |
+| 0 | [`docs/platform.md`](./docs/platform.md) | Customer tour: users, administrators, FinClaw, FinSafe, adapters, Docker and Kubernetes |
+| 0a | [`docs/acceptance.md`](./docs/acceptance.md) | Check-off table for a white-label deploy |
 | 0b | [`docs/capabilities.md`](./docs/capabilities.md) | Operator inventory and which controls stay off |
 | 1 | [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md) | White-label overlays (branding, persona pack, optional OAuth) |
 | 1b | [`docs/admin-and-whitelabel.md`](./docs/admin-and-whitelabel.md) | Admin logo/copy and preset-skill sync vs this repo's seeds |

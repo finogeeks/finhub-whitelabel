@@ -6,7 +6,7 @@
 
 **The control center for your company's AI agents.** FinHub lets your IT team control who can use which AI agents and tools, and keeps an uneditable record of every conversation. It runs on your own servers, with our agent engine (FinClaw) or your own.
 
-Learn more on the [FinHub product page at finaios.ai](https://finaios.ai/en/products/finhub/). For a customer-facing tour of chat, admin, skills, FinClaw, FinSafe, the harness adapters, and Docker or Kubernetes deploy, read [`docs/platform.md`](./docs/platform.md) ([简体中文](./docs/platform.zh-CN.md), [繁體中文](./docs/platform.zh-TW.md)). The matching operator inventory is [`docs/capabilities.md`](./docs/capabilities.md).
+Learn more on the [FinHub product page at finaios.ai](https://finaios.ai/en/products/finhub/). For a customer-facing tour of chat, admin, skills, FinClaw, FinSafe, the harness adapters, and Docker or Kubernetes deploy, read [`docs/platform.md`](./docs/platform.md) ([简体中文](./docs/platform.zh-CN.md), [繁體中文](./docs/platform.zh-TW.md)). The check-off list for a white-label deploy is [`docs/acceptance.md`](./docs/acceptance.md) ([简体中文](./docs/acceptance.zh-CN.md), [繁體中文](./docs/acceptance.zh-TW.md)).
 
 Public template for forking or cloning when you deploy your own **FinHub** instance. Customize branding and persona packs in this repo, then point a deploy agent at your offline release tarball and this tree.
 
@@ -44,6 +44,7 @@ deploy/
   oauth-provider.env.example   # opt-in OAuth only
 docs/
   platform.md                  # customer tour of the platform (en / zh-CN / zh-TW)
+  acceptance.md                # deploy check-off table (en / zh-CN / zh-TW)
   capabilities.md              # operator inventory (en / zh-CN / zh-TW)
   agent-deploy-runbook.md      # zero-to-running (en / zh-CN / zh-TW)
   operations/
