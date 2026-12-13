@@ -11,11 +11,13 @@
 | File | Role |
 |------|------|
 | `values-whitelabel.yaml` | Persona pin + sync Job + branding ConfigMap names + example ingress |
+| `values-services-config.yaml` | 可选：在 **identity-service** 与 **orchestrator** 上挂载 `services.yaml` ConfigMap（须先创建 `wl-services-yaml` 后再合并） |
 | `values-finops-staff-auth.example.yaml` | finops-staff `existingSecret` / `secretKeys` / 开发 `createSecret` 覆盖层 |
 | `values-alertmanager-finops.example.yaml` | kube-prometheus-stack 接收器；finops-staff webhook 使用 `bearer_token_file` |
 | `persona-pack-configmap.yaml` | Starter pack from repo root `persona-templates.json` |
 | `platform-settings-configmap.yaml` | Option B `platform_settings` seed |
 | `branding-assets-configmap.yaml` | Mark / wordmark / favicon / OG → `/static/branding` |
+| `services-yaml-configmap.yaml` | 运维 `config/services.yaml` → identity 与 orchestrator 的 `/app/config/services.yaml` |
 
 ## 创建 ConfigMaps
 
@@ -31,9 +33,17 @@ kubectl create configmap wl-platform-settings \
 kubectl create configmap wl-branding-assets \
   --from-file=../../branding/assets/ \
   -n <namespace> --dry-run=client -o yaml | kubectl apply -f -
+
+kubectl create configmap wl-services-yaml \
+  --from-file=services.yaml=/path/to/release/config/services.yaml \
+  -n <namespace> --dry-run=client -o yaml | kubectl apply -f -
 ```
 
 在 `persona-service` 上将 persona pack 挂载到 `/pack/persona-templates.json`。将品牌 SVG 挂载到 **`/static/branding`**。
+
+### 可选 `services.yaml`
+
+从发布包 `config/services.yaml` 创建 `wl-services-yaml`，除 `values-whitelabel.yaml` 外再合并 **`values-services-config.yaml`**。保持 `configBundle.enabled: false`（该覆盖层已设置），避免 identity-service 重复挂载 `/app/config`。ConfigMap 内容变更后，在 upgrade 后重启 **identity-service** 与 **orchestrator**。
 
 ## Persona sync Job（先 dry-run）
 
