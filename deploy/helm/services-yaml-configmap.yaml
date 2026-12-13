@@ -1,0 +1,18 @@
+# ConfigMap stub for operator config/services.yaml
+#   kubectl create configmap wl-services-yaml \
+#     --from-file=services.yaml=/path/to/release/config/services.yaml \
+#     -n <namespace> --dry-run=client -o yaml | kubectl apply -f -
+#
+# Merge deploy/helm/values-services-config.yaml after creating the ConfigMap.
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wl-services-yaml
+  labels:
+    app.kubernetes.io/part-of: finhub-whitelabel
+    finhub/component: services-config
+data:
+  # Prefer --from-file in CI/CD instead of committing site-specific YAML here.
+  services.yaml: |
+    # Replace by piping your release config/services.yaml into this ConfigMap.

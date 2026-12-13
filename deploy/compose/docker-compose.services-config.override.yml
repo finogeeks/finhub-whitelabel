@@ -1,0 +1,25 @@
+# Optional services.yaml overlay — merge when identity-service and orchestrator
+# must read the same operator-edited config/services.yaml (e.g. feature flags).
+#
+# Does not replace the white-label overlay. Omit this file unless you maintain
+# a custom services.yaml; default stacks keep image/release defaults.
+#
+#   export WL_SERVICES_YAML_HOST_PATH=/path/to/release/config/services.yaml
+#   docker compose -f docker-compose.prod.yml \
+#     -f /path/to/finhub-whitelabel/deploy/compose/docker-compose.whitelabel.override.yml \
+#     -f /path/to/finhub-whitelabel/deploy/compose/docker-compose.services-config.override.yml \
+#     up -d identity-service orchestrator
+#
+# WL_SERVICES_YAML_HOST_PATH defaults to ./config/services.yaml relative to the
+# compose project directory (release root). identity-service already bind-mounts
+# ./config; this file mount aligns orchestrator and overrides only services.yaml
+# (does not clobber orchestrator image paths such as config/dev.yaml).
+
+services:
+  identity-service:
+    volumes:
+      - ${WL_SERVICES_YAML_HOST_PATH:-./config/services.yaml}:/app/config/services.yaml:ro
+
+  orchestrator:
+    volumes:
+      - ${WL_SERVICES_YAML_HOST_PATH:-./config/services.yaml}:/app/config/services.yaml:ro

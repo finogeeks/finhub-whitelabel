@@ -11,6 +11,7 @@
 | File | Role |
 |------|------|
 | `docker-compose.whitelabel.override.yml` | Persona pin, platform settings mount, `/static/branding` assets |
+| `docker-compose.services-config.override.yml` | Optional `config/services.yaml` at `/app/config/services.yaml` on **identity-service** and **orchestrator** (merge only when you edit that file) |
 
 ## 环境路径
 
@@ -18,6 +19,7 @@
 export WL_PERSONA_PACK_HOST_PATH=/path/to/finhub-whitelabel/persona-templates.json
 export WL_PLATFORM_SETTINGS_HOST_PATH=/path/to/finhub-whitelabel/branding/platform-settings.json
 export WL_BRANDING_ASSETS_HOST_PATH=/path/to/finhub-whitelabel/branding/assets
+export WL_SERVICES_YAML_HOST_PATH=/path/to/your-release/config/services.yaml   # optional services-config overlay only
 ```
 
 人设同步时，上游可能使用 `PERSONA_TEMPLATE_PACK_HOST_PATH` — 请设为同一 pack 文件。
@@ -58,3 +60,16 @@ docker compose -f docker-compose.prod.yml \
 ```
 
 除非您打算固定 pack 与品牌文件，否则不要在默认（非白标）compose 上添加此覆盖层。
+
+## Optional `services.yaml` (identity + orchestrator)
+
+When both services must read the same edited `config/services.yaml` (for example deployment feature flags), merge the optional overlay and restart **identity-service** and **orchestrator**:
+
+```bash
+docker compose -f docker-compose.prod.yml \
+  -f deploy/compose/docker-compose.whitelabel.override.yml \
+  -f deploy/compose/docker-compose.services-config.override.yml \
+  up -d identity-service orchestrator
+```
+
+`WL_SERVICES_YAML_HOST_PATH` defaults to `./config/services.yaml` under the release root. Skip this `-f` file when you do not maintain a custom `services.yaml`.

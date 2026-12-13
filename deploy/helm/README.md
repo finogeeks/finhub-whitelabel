@@ -11,11 +11,13 @@ Example host: **`hub.example.com`** (ingress convenience only — branding is `p
 | File | Role |
 |------|------|
 | `values-whitelabel.yaml` | Persona pin + sync Job + branding ConfigMap names + example ingress |
+| `values-services-config.yaml` | Optional `services.yaml` ConfigMap mount on **identity-service** and **orchestrator** (merge only with `wl-services-yaml` created) |
 | `values-finops-staff-auth.example.yaml` | finops-staff `existingSecret` / `secretKeys` / dev `createSecret` overlay |
 | `values-alertmanager-finops.example.yaml` | kube-prometheus-stack receivers; finops-staff webhook via `bearer_token_file` |
 | `persona-pack-configmap.yaml` | Starter pack from repo root `persona-templates.json` |
 | `platform-settings-configmap.yaml` | Option B `platform_settings` seed |
 | `branding-assets-configmap.yaml` | Mark / wordmark / favicon / OG → `/static/branding` |
+| `services-yaml-configmap.yaml` | Operator `config/services.yaml` → `/app/config/services.yaml` on identity + orchestrator |
 
 ## Create ConfigMaps
 
@@ -31,9 +33,17 @@ kubectl create configmap wl-platform-settings \
 kubectl create configmap wl-branding-assets \
   --from-file=../../branding/assets/ \
   -n <namespace> --dry-run=client -o yaml | kubectl apply -f -
+
+kubectl create configmap wl-services-yaml \
+  --from-file=services.yaml=/path/to/release/config/services.yaml \
+  -n <namespace> --dry-run=client -o yaml | kubectl apply -f -
 ```
 
 Mount the persona pack on `persona-service` at `/pack/persona-templates.json`. Mount brand SVGs at **`/static/branding`**.
+
+### Optional `services.yaml`
+
+Create `wl-services-yaml` from your release `config/services.yaml`, then merge **`values-services-config.yaml`** in addition to `values-whitelabel.yaml`. Keep `configBundle.enabled: false` (set in that overlay) so identity-service does not double-mount `/app/config`. Restart **identity-service** and **orchestrator** after upgrade when the ConfigMap content changes.
 
 ## Persona sync Job (dry-run first)
 
