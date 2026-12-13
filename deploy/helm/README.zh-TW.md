@@ -56,6 +56,8 @@ helm upgrade --install chatkit deploy/k8s/helm/chatkit \
   --set servicesEnv.persona-service.PERSONA_TEMPLATE_CONFIG_PATH=/pack/persona-templates.json
 ```
 
+每次 FinHub 的 `helm upgrade --install` 亦須帶上站點部署所需的 **`secrets.*`** 取值（例如依發佈包 README 使用 `-f secrets.yaml` 或 `--set`），與標準發佈安裝相同。
+
 不帶 `extraArgs` 重新執行以套用 `replace_platform`。
 
 ## Platform settings 種子

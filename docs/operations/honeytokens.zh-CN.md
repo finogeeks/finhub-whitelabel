@@ -82,7 +82,14 @@ docker compose -f docker-compose.prod.yml \
   up -d identity-service orchestrator
 ```
 
-主机文件被**替换**（新 inode）后，需重建 orchestrator：`docker compose up -d --force-recreate orchestrator`。
+主机文件被**替换**（新 inode）后，使用与上文相同的 `-f` 文件重建 orchestrator：
+
+```bash
+docker compose -f docker-compose.prod.yml \
+  -f /path/to/finhub-whitelabel/deploy/compose/docker-compose.whitelabel.override.yml \
+  -f /path/to/finhub-whitelabel/deploy/compose/docker-compose.services-config.override.yml \
+  up -d --force-recreate orchestrator
+```
 
 **Helm — 支持的准入叠加层（B3）：**
 
@@ -98,6 +105,8 @@ helm upgrade --install chatkit <release-chart-path> \
   -f /path/to/finhub-whitelabel/deploy/helm/values-services-config.yaml
 ```
 
+每次 `helm upgrade --install` 还须提供站点部署所需的 **`secrets.*`** 取值（例如按发布包 README 使用 `-f secrets.yaml` 或 `--set`），与标准 FinHub Helm 安装相同。
+
 本仓库叠加文件名见 `deploy/compose/README.md` 与 `deploy/helm/README.md`。
 
 **生效配置一致性（B4）：** 两个服务须显示相同校验和与 `features.honeytokens` 块。
@@ -107,16 +116,18 @@ Compose：
 ```bash
 for svc in identity-service orchestrator; do
   echo "=== $svc ==="
-  docker compose exec "$svc" sh -c 'printenv SERVICE_DISCOVERY_CONFIG CONFIG_PATH || true; sha256sum /app/config/services.yaml; sed -n "/honeytokens:/,/^[^ ]/p" /app/config/services.yaml'
+  docker compose -f docker-compose.prod.yml exec "$svc" sh -c 'printf "effective_config_path=%s\n" "${SERVICE_DISCOVERY_CONFIG:-${CONFIG_PATH:-/app/config/services.yaml}}"; sha256sum /app/config/services.yaml; awk "/^  honeytokens:/{f=1} f{if(/^  [^ ]/ && !/^  honeytokens:/) exit; print}" /app/config/services.yaml'
 done
 ```
+
+若启动栈时使用了 Compose 叠加文件，在 `exec` 上传递相同的 `-f` 列表（或在循环前设置 `COMPOSE_FILE`）。
 
 Helm：
 
 ```bash
 for dep in identity-service orchestrator; do
   echo "=== $dep ==="
-  kubectl -n <namespace> exec "deploy/$dep" -- sh -c 'printenv SERVICE_DISCOVERY_CONFIG CONFIG_PATH || true; sha256sum /app/config/services.yaml; sed -n "/honeytokens:/,/^[^ ]/p" /app/config/services.yaml'
+  kubectl -n <namespace> exec "deploy/$dep" -- sh -c 'printf "effective_config_path=%s\n" "${SERVICE_DISCOVERY_CONFIG:-${CONFIG_PATH:-/app/config/services.yaml}}"; sha256sum /app/config/services.yaml; awk "/^  honeytokens:/{f=1} f{if(/^  [^ ]/ && !/^  honeytokens:/) exit; print}" /app/config/services.yaml'
 done
 ```
 
@@ -124,9 +135,9 @@ done
 
 #### 迁移 `20261212000000_tenant_honeytokens` {#migration-20261212000000_tenant_honeytokens}
 
-- 推荐：在 identity-service 内 — Compose `docker compose exec identity-service bunx prisma migrate status`，或 Helm `kubectl -n <namespace> exec deploy/identity-service -- bunx prisma migrate status`。期望数据库模式为最新。
+- 推荐：在 identity-service 内 — Compose `docker compose -f docker-compose.prod.yml exec identity-service bunx prisma migrate status`，或 Helm `kubectl -n <namespace> exec deploy/identity-service -- bunx prisma migrate status`。期望数据库模式为最新。
 - Postgres（当 `DATABASE_URL` 使用 `?schema=identity` 时为 schema `identity`）：  
-  `docker compose exec postgres psql -U postgres -d chatkit -c "SELECT migration_name, finished_at, rolled_back_at FROM identity._prisma_migrations WHERE migration_name='20261212000000_tenant_honeytokens';"`  
+  `docker compose -f docker-compose.prod.yml exec postgres psql -U postgres -d chatkit -c "SELECT migration_name, finished_at, rolled_back_at FROM identity._prisma_migrations WHERE migration_name='20261212000000_tenant_honeytokens';"`  
   表：`identity.honeytoken_policies`、`identity.honeytoken_trips`。
 
 ### 步骤 3 — 管理员：启用租户

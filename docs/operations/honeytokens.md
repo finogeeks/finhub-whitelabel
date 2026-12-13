@@ -82,7 +82,14 @@ docker compose -f docker-compose.prod.yml \
   up -d identity-service orchestrator
 ```
 
-After a host file is **replaced** (new inode), recreate orchestrator: `docker compose up -d --force-recreate orchestrator`.
+After a host file is **replaced** (new inode), recreate orchestrator with the same `-f` files as above:
+
+```bash
+docker compose -f docker-compose.prod.yml \
+  -f /path/to/finhub-whitelabel/deploy/compose/docker-compose.whitelabel.override.yml \
+  -f /path/to/finhub-whitelabel/deploy/compose/docker-compose.services-config.override.yml \
+  up -d --force-recreate orchestrator
+```
 
 **Helm — supported opt-in overlay (B3):**
 
@@ -98,6 +105,8 @@ helm upgrade --install chatkit <release-chart-path> \
   -f /path/to/finhub-whitelabel/deploy/helm/values-services-config.yaml
 ```
 
+Also supply your site's deployment **`secrets.*`** values on every `helm upgrade --install` (for example `-f secrets.yaml` or `--set` per your release README), as for a standard FinHub Helm install.
+
 See `deploy/compose/README.md` and `deploy/helm/README.md` in this repo for overlay file names.
 
 **Effective config parity (B4):** both services must show the same checksum and `features.honeytokens` block.
@@ -107,16 +116,18 @@ Compose:
 ```bash
 for svc in identity-service orchestrator; do
   echo "=== $svc ==="
-  docker compose exec "$svc" sh -c 'printenv SERVICE_DISCOVERY_CONFIG CONFIG_PATH || true; sha256sum /app/config/services.yaml; sed -n "/honeytokens:/,/^[^ ]/p" /app/config/services.yaml'
+  docker compose -f docker-compose.prod.yml exec "$svc" sh -c 'printf "effective_config_path=%s\n" "${SERVICE_DISCOVERY_CONFIG:-${CONFIG_PATH:-/app/config/services.yaml}}"; sha256sum /app/config/services.yaml; awk "/^  honeytokens:/{f=1} f{if(/^  [^ ]/ && !/^  honeytokens:/) exit; print}" /app/config/services.yaml'
 done
 ```
+
+If you started the stack with Compose overlay files, pass the same `-f` list on `exec` (or set `COMPOSE_FILE` before the loop).
 
 Helm:
 
 ```bash
 for dep in identity-service orchestrator; do
   echo "=== $dep ==="
-  kubectl -n <namespace> exec "deploy/$dep" -- sh -c 'printenv SERVICE_DISCOVERY_CONFIG CONFIG_PATH || true; sha256sum /app/config/services.yaml; sed -n "/honeytokens:/,/^[^ ]/p" /app/config/services.yaml'
+  kubectl -n <namespace> exec "deploy/$dep" -- sh -c 'printf "effective_config_path=%s\n" "${SERVICE_DISCOVERY_CONFIG:-${CONFIG_PATH:-/app/config/services.yaml}}"; sha256sum /app/config/services.yaml; awk "/^  honeytokens:/{f=1} f{if(/^  [^ ]/ && !/^  honeytokens:/) exit; print}" /app/config/services.yaml'
 done
 ```
 
@@ -124,9 +135,9 @@ Runtime proof: `GET /admin/config/honeytokens` is registered only when `enabled:
 
 #### Migration `20261212000000_tenant_honeytokens`
 
-- Preferred: inside identity-service — Compose `docker compose exec identity-service bunx prisma migrate status`, or Helm `kubectl -n <namespace> exec deploy/identity-service -- bunx prisma migrate status`. Expect the database schema to be up to date.
+- Preferred: inside identity-service — Compose `docker compose -f docker-compose.prod.yml exec identity-service bunx prisma migrate status`, or Helm `kubectl -n <namespace> exec deploy/identity-service -- bunx prisma migrate status`. Expect the database schema to be up to date.
 - Postgres (schema `identity` when `DATABASE_URL` uses `?schema=identity`):  
-  `docker compose exec postgres psql -U postgres -d chatkit -c "SELECT migration_name, finished_at, rolled_back_at FROM identity._prisma_migrations WHERE migration_name='20261212000000_tenant_honeytokens';"`  
+  `docker compose -f docker-compose.prod.yml exec postgres psql -U postgres -d chatkit -c "SELECT migration_name, finished_at, rolled_back_at FROM identity._prisma_migrations WHERE migration_name='20261212000000_tenant_honeytokens';"`  
   Tables: `identity.honeytoken_policies`, `identity.honeytoken_trips`.
 
 ### Step 3 — Admin: enable the tenant

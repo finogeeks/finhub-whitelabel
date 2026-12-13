@@ -14,7 +14,7 @@ services:
     volumes:
       - ${WL_PLATFORM_SETTINGS_HOST_PATH:-../../branding/platform-settings.json}:/branding/platform-settings.json:ro
 
-  chatkit-web:
+  api-gateway:
     volumes:
       - ${WL_BRANDING_ASSETS_HOST_PATH:-../../branding/assets}:/static/branding:ro
 
