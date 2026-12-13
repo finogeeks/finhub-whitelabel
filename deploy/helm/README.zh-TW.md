@@ -11,13 +11,13 @@
 | File | Role |
 |------|------|
 | `values-whitelabel.yaml` | Persona pin + sync Job + branding ConfigMap names + example ingress |
-| `values-services-config.yaml` | Optional `services.yaml` ConfigMap mount on **identity-service** and **orchestrator** (merge only with `wl-services-yaml` created) |
+| `values-services-config.yaml` | 可選：在 **identity-service** 與 **orchestrator** 上掛載 `services.yaml` ConfigMap（須先建立 `wl-services-yaml` 後再合併） |
 | `values-finops-staff-auth.example.yaml` | finops-staff `existingSecret` / `secretKeys` / 開發 `createSecret` 覆寫層 |
 | `values-alertmanager-finops.example.yaml` | kube-prometheus-stack 接收器；finops-staff webhook 使用 `bearer_token_file` |
 | `persona-pack-configmap.yaml` | Starter pack from repo root `persona-templates.json` |
 | `platform-settings-configmap.yaml` | Option B `platform_settings` seed |
 | `branding-assets-configmap.yaml` | Mark / wordmark / favicon / OG → `/static/branding` |
-| `services-yaml-configmap.yaml` | Operator `config/services.yaml` → `/app/config/services.yaml` on identity + orchestrator |
+| `services-yaml-configmap.yaml` | 維運 `config/services.yaml` → identity 與 orchestrator 的 `/app/config/services.yaml` |
 
 ## 建立 ConfigMaps
 
@@ -41,9 +41,9 @@ kubectl create configmap wl-services-yaml \
 
 在 `persona-service` 上將 persona pack 掛載到 `/pack/persona-templates.json`。將品牌 SVG 掛載到 **`/static/branding`**。
 
-### Optional `services.yaml`
+### 可選 `services.yaml`
 
-Create `wl-services-yaml` from your release `config/services.yaml`, then merge **`values-services-config.yaml`** in addition to `values-whitelabel.yaml`. Keep `configBundle.enabled: false` (set in that overlay) so identity-service does not double-mount `/app/config`. Restart **identity-service** and **orchestrator** after upgrade when the ConfigMap content changes.
+從發佈套件 `config/services.yaml` 建立 `wl-services-yaml`，除 `values-whitelabel.yaml` 外再合併 **`values-services-config.yaml`**。保持 `configBundle.enabled: false`（該覆寫層已設定），避免 identity-service 重複掛載 `/app/config`。ConfigMap 內容變更後，在 upgrade 後重啟 **identity-service** 與 **orchestrator**。
 
 ## Persona sync Job（先 dry-run）
 
