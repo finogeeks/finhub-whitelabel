@@ -6,7 +6,7 @@
 
 **企業 AI 代理的管理中心。** FinHub 讓 IT 團隊決定誰能使用哪些 AI 代理和工具，並為每次對話保留不可修改的紀錄。它運行在企業自己的伺服器上，可使用我們的 AI 代理引擎 FinClaw，也可使用你們自己的引擎。
 
-了解更多：[finaios.ai 上的 FinHub 產品頁](https://finaios.ai/zh-hant/products/finhub/)。部署支援什麼（FinClaw、Hermes、Codex、dsh、FinSafe、Super Agent 工作層、非同步 Actor、開環、honeytoken，以及仍然選用的控制項）見 [`docs/capabilities.zh-TW.md`](./docs/capabilities.zh-TW.md)（另有 [English](./docs/capabilities.md)、[简体中文](./docs/capabilities.zh-CN.md)）。
+了解更多：[finaios.ai 上的 FinHub 產品頁](https://finaios.ai/zh-hant/products/finhub/)。面向使用者與決策者的產品導覽（對話、管理端、技能、FinClaw、FinSafe、框架適配器，以及 Docker / Kubernetes）見 [`docs/platform.zh-TW.md`](./docs/platform.zh-TW.md)（另有 [English](./docs/platform.md)、[简体中文](./docs/platform.zh-CN.md)）。對應的維運清單是 [`docs/capabilities.zh-TW.md`](./docs/capabilities.zh-TW.md)。
 
 面向公開 fork 或克隆的範本，用於部署您自己的 **FinHub** 執行個體。在本儲存庫中自訂品牌與人設包，然後將您的離線發佈 tarball URL 與本目錄樹交給部署 **AI 代理**。
 
@@ -44,7 +44,8 @@ deploy/
   oauth-provider.env.example   # opt-in OAuth only
 AGENTS.md
 docs/
-  capabilities.zh-TW.md        # FinHub 功能目錄（en / zh-CN / zh-TW）
+  platform.zh-TW.md            # 產品導覽（en / zh-CN / zh-TW）
+  capabilities.zh-TW.md        # 維運功能目錄（en / zh-CN / zh-TW）
   agent-deploy-runbook.zh-TW.md
   operations/                  # 安裝、環境變數、finops、通知、日常維運
   persona-pack-pin.md

@@ -2,7 +2,7 @@
 
 # FinHub 功能目录
 
-这是一份面向运维的清单，说明一套 FinHub 部署支持什么。FinHub 是治理与工作平面。它集成 **FinClaw**（当前实际运行的运行时），以及适配器上的 **Hermes**、**Codex**、**dsh**、**pi-agent**、**openclaw** 槽位，并以 **FinSafe** 作为隔离边界。更换框架时，策略、身份、审计和技能仍留在 FinHub。
+面向使用者的产品导览：[platform.zh-CN.md](./platform.zh-CN.md)。这是一份面向运维的清单，说明一套 FinHub 部署支持什么。FinHub 是治理与工作平面。它集成 **FinClaw**（当前实际运行的运行时），以及适配器上的 **Hermes**、**Codex**、**dsh**、**pi-agent**、**openclaw** 槽位，并以 **FinSafe** 作为隔离边界。更换框架时，策略、身份、审计和技能仍留在 FinHub。
 
 本仓库是白标模板（品牌、人设包、部署覆盖层和这些文档）。应用镜像和 `config/services.yaml` 在供应商离线发布包中。某项控制的默认值若在发布包里，本页会写明。本页不负责把功能打开。
 
