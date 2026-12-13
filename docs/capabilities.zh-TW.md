@@ -1,0 +1,270 @@
+[English](./capabilities.md) | [简体中文](./capabilities.zh-CN.md) | [繁體中文](./capabilities.zh-TW.md)
+
+# FinHub 功能目錄
+
+這是一份給維運看的清單，說明一套 FinHub 部署支援什麼。FinHub 是治理與工作平面。它整合 **FinClaw**（目前實際運行的運行時），以及適配器上的 **Hermes**、**Codex**、**dsh**、**pi-agent**、**openclaw** 槽位，並以 **FinSafe** 作為隔離邊界。更換框架時，策略、身分、稽核和技能仍留在 FinHub。
+
+本儲存庫是白標範本（品牌、人設包、部署覆寫層和這些文件）。應用映像與 `config/services.yaml` 在供應商離線發佈套件中。某項控制的預設值若在發佈套件裡，本頁會寫明。本頁不負責把功能打開。
+
+產品頁：[finaios.ai 上的 FinHub](https://finaios.ai/zh-hant/products/finhub/)。發佈映像仍可能使用舊名 `chatkit`。
+
+## 預設值怎麼取
+
+只有在不依賴外部帳戶、且一個開關就足以讓能力真正生效時，範本才適合預設打開。本範本還沒有自己的生產租戶，這個標準是合理的。它不是把每個選項都打開的理由。
+
+下列各項維持選用。每一項都需要本範本無法自行產生的帳戶或金鑰：
+
+| 控制項 | 維持選用的原因 |
+|--------|----------------|
+| 把 Identity 當作 OAuth 提供方 | 需要依賴方，以及公開的 issuer URL |
+| Reloop 郵件渠道 | 需要自建 Reloop、已驗證網域和 API 金鑰 |
+| Slack、飛書、釘釘、企業微信、SMTP、通用 webhook | 需要維運方自己的端點 |
+| Cloudflare Turnstile | 公開註冊需要 site key 和 secret |
+
+**finops-staff** 可以作為有人值守的診斷運行。無人值守的自動處置和閉環修復維持關閉：`FINOPS_STAFF_AUTO_ACT_DISABLED=true`，`FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`。停掉 finops-staff 不會停掉對話。
+
+**Honeytoken** 是「只撥一個 `enabled` 開關並不夠」的那一項。見 [Honeytoken](#honeytoken)。
+
+## 功能索引
+
+| 能力 | 地端預設姿態 | 需要外部帳戶？ | 詳見 |
+|------|--------------|----------------|------|
+| 身分、工作階段、租戶，以及平台 / 租戶 / 審核角色 | 隨發佈套件堆疊開啟 | 供應商授權 | [治理](#治理身分與稽核) |
+| 串流對話 | 開啟 | 真實推論需要 `LLM_API_KEY` | [冒煙清單](./smoke-checklist.zh-TW.md) |
+| 人設包 | 一次替換之後開啟 | 否 | [人設包](./persona-pack-pin.zh-TW.md) |
+| 產品名與登入主文案 | 由種子 PUT 寫入 | 否 | [管理端與本儲存庫](./admin-and-whitelabel.zh-TW.md) |
+| Logo | 管理端上傳 | 否 | 同上 |
+| 預置技能目錄同步 | 管理端操作 | 發佈套件中的目錄 URL | 同上 |
+| 安裝前技能檢查、人工審核、FinSkills Hub | 產品路徑 | 否 | [技能](#技能範本與工具) |
+| 一次寫入的對話紀錄 | 開啟 | 否 | [治理](#治理身分與稽核) |
+| 自有資料庫中的模型目錄 | 開啟 | 模型提供方金鑰 | [治理](#治理身分與稽核) |
+| 任務授權、核准、靜默時段、用量上限、急停 | 產品控制 | 否 | [治理](#治理身分與稽核) |
+| AG-UI 串流、訊息送達、收件匣、推播 | Web 路徑開啟；其他渠道選用 | 按渠道 | [渠道](#渠道oauth-與人機驗證) |
+| FinClaw 運行時 | 平台目前運行的運行時 | 否 | [運行時](#運行時) |
+| 伺服器端運行時的 FinSafe 隔離 | 預設開啟，每次執行一個單元 | `FINSAFE_AUTH_TOKEN` 由指令碼產生 | [FinSafe](#finsafe) |
+| Hermes 槽位與 confined 姿態 | 缺失時由 `init-env.sh` 補預設值 | 否 | [運行時](#運行時) |
+| Codex、dsh、pi-agent、openclaw 槽位 | 適配器槽位 | 否 | [運行時](#運行時) |
+| 叢集管理（共用、按租戶或混合） | 發佈套件艦隊 | 否 | [運行時](#運行時) |
+| 工具策略、排程運行、檢查點 | FinClaw | 否 | [FinClaw](#finclaw) |
+| A2A 委派簽章金鑰 | 產生 | 否 | [非同步 Actor 模式](#非同步-actor-模式) |
+| 核准解析權杖 | 為空時產生 | 否 | [非同步 Actor 模式](#非同步-actor-模式) |
+| 開環喚醒密鑰 | 產生 | 否 | [開環](#開環) |
+| Super Agent 工作層 | 平台的工作模型；以你的發佈套件管理說明確認介面 | 否 | [Super Agent](#super-agent-工作層) |
+| Honeytoken | 出廠 `enabled: false`，`tenants: {}` | 不需要外部帳戶，但必須有掃描器和非空租戶清單 | [Honeytoken](#honeytoken) |
+| OAuth 提供方 | 關閉 | 依賴方 | [部署技能](../skills/finhub-deploy/SKILL.md) Phase 1.5 |
+| Reloop 郵件 | 關閉 | 自建 Reloop | [郵件渠道](./operations/email-channel.zh-TW.md) |
+| Turnstile | 關閉 | Cloudflare | [環境變數](./operations/env-reference.zh-TW.md) |
+| Prometheus / Alertmanager / Grafana | 關閉，或重用既有堆疊 | 選用監控堆疊 | [監控](./operations/monitoring.zh-TW.md) |
+| finops-staff | 關閉；若啟用則為唯讀 | 僅診斷時不需要 | [finops-staff](./operations/finops-staff.zh-TW.md) |
+| 事件通知渠道 | 關閉 | 是 | [通知](./operations/finops-notifications.zh-TW.md) |
+| FinGuard 動作閘道 | 你部署後再接入 | FinGuard 自己的安裝 | [相鄰產品](#相鄰產品) |
+| 網站嵌入小工具 | 託管伴侶，不在本儲存庫 | embed.finaios.ai | [渠道](#渠道oauth-與人機驗證) |
+
+## 各層怎麼擺
+
+```mermaid
+flowchart LR
+  surfaces[FinDesk / 瀏覽器 / 渠道]
+  hub[FinHub 治理]
+  work[Super Agent 工作層]
+  adapter[運行時適配器]
+  finclaw[FinClaw]
+  slots[Hermes / Codex / dsh / pi-agent / openclaw]
+  safe[FinSafe]
+  surfaces --> hub
+  hub --> work
+  work --> adapter
+  adapter --> finclaw
+  adapter --> slots
+  finclaw --> safe
+  slots --> safe
+```
+
+介面是對話、FinDesk，以及你打開的渠道。FinHub 決定誰可以運行什麼。Super Agent 工作層把工作組織起來。適配器把它交給運行時。伺服器端運行時在 FinSafe 中執行。
+
+## 治理、身分與稽核
+
+FinHub 決定誰可以使用哪些 AI 代理和工具，在何種任務授權與核准之下運行，並設定靜默時段、用量上限、稽核、急停，以及帳戶、金鑰與用量。
+
+- **身分。** 認證和工作階段區分租戶。平台、每個租戶、審核人員各自有管理角色。
+- **租戶。** FinClaw 沒有單使用者模式。工作區、工作階段、記憶和排程工作按租戶和使用者分隔。
+- **模型目錄。** 目錄在你自己的資料庫裡。你可以切換或混用提供方，包括自建模型，而不必挪動治理或稽核。共用推論服務給平台上的 AI 代理用。FinDesk 可以用同一批模型。
+- **一次寫入紀錄。** 與平台 AI 代理的每段對話都追加到資料庫拒絕修改、拒絕刪除的儲存。摘要和記憶從這份紀錄衍生。
+- **配額。** 並行和每分鐘請求可以按處理程序、按使用者封頂。迭代次數、token 預算和費用的租戶預設值來自設定。使用者級覆蓋來自身分服務。
+- **白標。** 本儲存庫播種 `product_name` 和 `login_hero`，掛載品牌資源，並固定人設包。上線後的 Logo、文案和預置技能同步在管理端完成。見 [admin-and-whitelabel.zh-TW.md](./admin-and-whitelabel.zh-TW.md) 與 [customize.zh-TW.md](./customize.zh-TW.md)。
+
+僅供應商提供的欄位：`DEPLOYMENT_LICENSE_KEY` 與 `DEPLOYMENT_LICENSE_CIPHER`。本範本不會產生它們。授權缺失或無效時，identity-service 拒絕啟動。
+
+## 技能、範本與工具
+
+管理員在同一個主控台決定大家可以使用哪些 AI 代理範本、可以安裝哪些技能、AI 代理可以呼叫哪些工具。AI 代理真正能觸及的範圍，是這三者的交集。
+
+每個技能在安裝前都先接受檢查。結果按 OWASP Agentic Skills Top 10 歸類。硬編碼金鑰或路徑穿越一類問題會直接拒絕該技能。審核人員可以核准、拒絕或停用，每項決定都有紀錄。
+
+FinSkills Hub 是產品內的技能目錄：部分權限核准、隔離、回滾，以及升級時的版本差異。獲核准的技能與 AI 代理使用同一套 FinSafe 單元。接入 FinGuard 後，技能對企業系統的動作經過它。
+
+這條掃描路徑與 [honeytoken](#honeytoken) 不是一回事。技能審核在安裝前檢查技能。Honeytoken 掃描器在運行時監視誘餌憑證是否被使用。
+
+人設範本是 `persona-templates.json` 裡的入門角色。**同步預置技能**是 `POST /admin/skills/sync-preset`，不會改那個檔案。Compose profile 名 `persona-skill` 是人設堆疊，不是技能同步按鈕。
+
+## 運行時
+
+叢集管理器啟動、路由並重啟運行時實例。按租戶策略，實例可以共用、按租戶獨立，或混合。伺服器端運行時預設在 FinSafe 沙箱服務中運行。
+
+| 運行時 | 在 FinHub 上的角色 |
+|----------|-------------------|
+| **FinClaw** | 平台今天運行的運行時，伺服器端和 FinDesk 本機都是它。 |
+| **Hermes** | 適配器槽位。上述鍵缺失時，`init-env.sh` 會寫入 `FINSAFE_SKIP_LOCAL_SERVER=0` 和 `HERMES_EXECUTION_POSTURE=confined`。 |
+| **Codex** | 適配器槽位。策略、身分、稽核和技能留在 FinHub。 |
+| **dsh** | 適配器槽位，同一契約。 |
+| **pi-agent** | 適配器槽位，同一契約。 |
+| **openclaw** | 觀察器可能會探測的適配器槽位。指標可能只有健康檢查。見 [監控](./operations/monitoring.zh-TW.md)。 |
+
+採用另一種框架，不必 fork 本儲存庫，也不必搬走一次寫入紀錄。掛接點是發佈套件裡的運行時適配器。觀察器後端打開時，FinClaw 的 Prometheus `/metrics` 在連接埠 `26450`。Hermes 和 openclaw 可能只暴露健康檢查；探測失敗的告警名是 `FinHubFinOpsAdapterProbeFailed`。
+
+### FinClaw
+
+FinClaw 是 AI 代理迴圈、工具執行、記憶、技能和配額。它可以只對著一個模型提供方獨立運行，也可以作為 FinHub 管理的運行時。它自己沒有作業系統沙箱。邊界是 FinSafe。在平台上，工具呼叫預設在隔離中執行。
+
+- **工具策略。** 唯讀、有人監督，或完全。監督模式下，寫入和命令等待人工。批示從另一條通道返回，並使用單獨的權杖，因此 AI 代理不能核准自己。接入 FinGuard 後，對企業系統的寫入經過該閘道。
+- **排程與長時間運行。** AI 代理可以在設定時間運行。每次排程運行都記在所綁定 AI 代理的策略下。開啟時，運行可以從持久檢查點恢復。
+- **追問與檔案。** 請求含糊時，AI 代理可以在同一輪提出最多八個選項的選擇題。它在工作區產出的檔案以下載卡片出現在對話裡。
+- **契約。** HTTP 與 SSE，FinClaw 側有一致性測試套件。macOS、Linux、Windows 有 CLI。本機第一次運行是 `finclaw init`、`finclaw setup`、`finclaw chat`。
+
+產品頁：[FinClaw](https://finaios.ai/zh-hant/products/finclaw/)。
+
+## FinSafe
+
+FinSafe 把 AI 代理的每個動作放進自己的單元。在伺服器上，這是沙箱即服務：使用核心控制（命名空間及該平台上的對應機制），每次執行一個沙箱，而不是在步驟之間閒置一台長期虛擬機器。同一套策略和稽核形態也涵蓋桌面基底（macOS 上的 Seatbelt；Windows 上預設是受限權杖）。
+
+網路按策略設定：拒絕、主機、代理或允許清單。策略走代理路徑時，憑證留在單元外，以佔位符注入。意圖編譯成帶策略雜湊的確定性計畫。執行產生證明和稽核紀錄。可以先用稽核（學習）模式記錄，再收緊強制執行。
+
+`gen-secrets.sh` 產生 `FINSAFE_AUTH_TOKEN`。除非維運設定 `FINSAFE_SKIP_LOCAL_SERVER`，Hermes 使用本機 FinSafe 服務。
+
+FinSafe 約束的是處理程序。它不決定某次業務寫入該不該發生。那是接入後的 FinGuard 的決定。
+
+產品頁：[FinSafe](https://finaios.ai/zh-hant/products/finsafe/)。
+
+## Super Agent 工作層
+
+FinHub 的工作層與超級 AI 代理工作台同一類互動。由 Finogeeks 實作。它不是 DeepSeek 的程式碼，也不構成與 DeepSeek 的合作或從屬關係。
+
+工作按這些物件組織：
+
+| 物件 | 作用 |
+|------|------|
+| Mandate（任務授權） | 一件工作的權限和邊界 |
+| Ticket（工單） | 工作單元 |
+| Assignment（指派） | 由誰或哪個運行時承接工單 |
+| Eval（評估） | 如何判斷結果 |
+| 核准收件匣 | 策略攔住的步驟由人在此接受或拒絕 |
+
+工作層把指派交給適配器後面的運行時。治理（核准、稽核、用量上限、急停）留在 FinHub，運行時是 FinClaw、Hermes、Codex、dsh 或 pi-agent 時也一樣。
+
+[FinHub 產品頁](https://finaios.ai/zh-hant/products/finhub/)寫明：這裡說明的是工作層的設計方式，不是託管參考部署上已經上線的介面。地端部署以你這份發佈套件的管理說明為準，確認該組建暴露了哪些介面。本範本不新增這些介面。
+
+## 非同步 Actor 模式
+
+一次 AI 代理運行是一個非同步承接工作的 actor。維運看得到的是下面這些契約。迴圈本身在發佈映像裡。
+
+- **串流。** 對話回覆隨時間以片段到達。[冒煙清單](./smoke-checklist.zh-TW.md)把一次性阻塞的整段回覆視為未通過。
+- **持久。** 開啟時，FinClaw 的排程和長時間運行可以從檢查點恢復。每次運行留下稽核紀錄。
+- **獨立的核准通道。** 監督模式下的工具呼叫會等待。核准是另一次呼叫，使用自己的權杖。`INTERNAL_APPROVAL_RESOLVE_TOKEN` 為空時，`gen-secrets.sh` 會填上。正在執行的 AI 代理不持有這個權杖。
+- **AI 代理之間的委派。** `init-env.sh` 和 `fleet.sh` 保證 `A2A_DELEGATION_SIGNING_KEY`（至少 32 位元組）。既有金鑰會保留。委派經過簽章，這樣一個 AI 代理可以把工作交給另一個，而不必把使用者憑證複製給被呼叫方。
+- **安置。** 叢集管理器負責啟動、路由和重啟承載這個 actor 的實例。
+
+收件匣、推播和渠道送達，是把結果交給當時沒有守著這一輪的人。這些是送達，不是第二個 AI 代理迴圈。
+
+## 開環
+
+開環指一次經過簽章的喚醒去恢復正在等待的工作。平台不會把結果送回一套無人值守的修復循環。
+
+- `OPEN_LOOP_WAKE_JWT_SECRET` 為空時，`gen-secrets.sh` 會產生它（至少 32 個字元）。
+- 發佈映像校驗這次喚醒。本儲存庫不公布喚醒路由。工單裡寫變數名，不要貼上值。
+- 開環喚醒不是 finops 閉環。`FINOPS_STAFF_CLOSED_LOOP_ENABLED` 保持 `false`。閉環會讓 finops-staff 自行推進修復。開環喚醒只認證對 AI 代理工作的一次喚醒。
+
+FinClaw 內部的日程、一次渠道事件，或一個人，都可以是發出喚醒的原因。密鑰讓這次呼叫可歸屬。它本身不會啟動一次運行。
+
+## Honeytoken
+
+Honeytoken 是誘餌憑證。有東西試圖使用它們時，掃描器上報。模式為 `shadow`、`alert` 和 `deny`。
+
+`deny` 可以拒絕下一次模型呼叫。設計上，`deny` 放在有人覆核過誤報之後。最初的模式是 `shadow` 或 `alert`。
+
+### 發佈套件出廠狀態
+
+出廠設定是 `enabled: false`，`tenants: {}`。
+
+租戶清單為空時不註冊任何路由。`tenants` 仍為空時把 `enabled` 設為 `true`，也不會開始監視。文件中的啟用方式是逐個寫租戶 id，而這些 id 要等租戶建立之後才存在。
+
+Honeytoken 設定在發佈套件檔案 `config/services.yaml`。白標覆寫層不掛載這個檔案。要改產品預設值，就改發佈套件設定，或改產品預設值本身。本儲存庫裡的開關改不了它。
+
+### 怎樣才算真正打開
+
+1. 控制項不依賴外部帳戶即可使用。
+2. 新租戶自動納入。把每個租戶 id 貼進設定不是穩態。
+3. 模式預設是 `shadow` 或 `alert`。
+4. 安裝過程同時啟用掃描器，並把套件放到每個掃描器讀取的位置。主控台顯示已啟用、但沒有掃描器載入這個套件，不算打開。
+5. 除非某個掃描器已經載入該套件，且一次受控觸發出現在掃描器紀錄裡，否則驗證失敗。主控台標誌不是這項檢查。
+
+安裝前的技能掃描不能滿足第 4 項。那是另一類掃描器。
+
+本範本寫下這個標準。它不掛載 `config/services.yaml`，不登記租戶，也不啟動掃描器。在發佈套件設定和掃描器滿足上面五項之前，把 honeytoken 視為關閉。
+
+## 渠道、OAuth 與人機驗證
+
+| 路徑 | 預設 | 說明 |
+|------|------|------|
+| Web 對話與 AG-UI | 隨堆疊開啟 | 結構化事件送到 FinDesk、瀏覽器和富用戶端 |
+| 送達、收件匣、推播 | 產品路徑 | 把 AI 代理訊息送到這個人所用的渠道 |
+| Reloop 郵件 | 關閉 | 整個部署共用一個已驗證的寄信網域。綁定模型 A：同一時間每個租戶最多綁定一個寄件位址。信箱按 `(tenant, user, agent)` 開通。生產使用自建 Reloop。Reloop Cloud 僅用於實驗。見 [email-channel.zh-TW.md](./operations/email-channel.zh-TW.md)。 |
+| Identity OAuth 提供方 | 關閉 | `OAUTH_PROVIDER_ENABLED` 是總開關。issuer 和登入 URL 跟隨你的主機。見[部署技能](../skills/finhub-deploy/SKILL.md) Phase 1.5。 |
+| Turnstile | 關閉 | 隔離網路註冊不要設定 `TURNSTILE_SECRET`、`TURNSTILE_HOSTNAMES`、`TURNSTILE_SITEKEY`。 |
+| 網站嵌入 | 不在本儲存庫 | [embed.finaios.ai](https://embed.finaios.ai/) 用一個 script 標籤載入已發佈的 FinHub AI 代理。發佈權杖留在邊緣保險庫。嵌入邊緣有自己的 Turnstile 檢查。複製本範本不會讓地端安裝獲得那條邊緣。 |
+
+本範本裡的 Slack 是 **finops-staff 事件 webhook**，不是 AI 代理對話渠道。同一套扇出可以使用飛書、郵件（SMTP）、釘釘、企業微信或通用 JSON webhook。沒有渠道時，診斷仍會進行，只是不外送。見 [finops-notifications.zh-TW.md](./operations/finops-notifications.zh-TW.md)。
+
+## 維運
+
+| 範圍 | 姿態 | 手冊 |
+|------|------|------|
+| 安裝 | `init-env` → `gen-secrets` → 授權與 `LLM_API_KEY` → `preflight` → `fleet up` → `doctor` | [install.zh-TW.md](./operations/install.zh-TW.md) |
+| 監控 | 路徑 A 重用既有 Prometheus。路徑 B 自行部署。兩者都選用。 | [monitoring.zh-TW.md](./operations/monitoring.zh-TW.md) |
+| finops-staff | 關閉。若啟用：未經安全確認前保持 `readonly`。自動處置關閉。閉環關閉。 | [finops-staff.zh-TW.md](./operations/finops-staff.zh-TW.md) |
+| 通知 | 設定渠道 URL 之前關閉。嚴重級別下限預設 `warning`。 | [finops-notifications.zh-TW.md](./operations/finops-notifications.zh-TW.md) |
+| 日常 | 升級、備份、日誌、輪換、拆除 | [day-2-ops.zh-TW.md](./operations/day-2-ops.zh-TW.md) |
+
+finops-staff 不在對話路徑上。有人監督時的允許動作是 `log_rotate`、`fleet_restart` 和 `fleet_set_desired_replicas`（生產複本寫入仍另有門閂）。它不刪除磁碟區、不做資料庫容錯移轉、不縮到零，也不在節點上開 shell。
+
+指標開始被蒐集後，維運會看到的告警名包括 `FinHubFinOpsAdapterProbeFailed`、`FinHubFinOpsCapabilityRegression` 和 `FinHubFinOpsComposeFinclawScrapeDown`。依賴叢集級序列（kubelet、ingress、exporter）的運算式，只在這些序列存在時才會觸發。
+
+## 相鄰產品
+
+這些產品與 FinHub 相連。本範本不安裝它們。
+
+| 產品 | 關係 |
+|------|------|
+| **FinGuard** | 企業寫入的動作閘道。它保管系統憑證，檢查這一次具體寫入，抑制重複，並記錄決定。FinSafe 約束處理程序；FinGuard 決定寫入。 |
+| **FinDesk** | 企業品牌桌面。本機 AI 代理（FinClaw、Hermes、Codex、dsh、pi-agent 等）在裝置上的 FinSafe 中運行。網路連線記在本機稽核中心。模型和已審核技能可以來自 FinHub。 |
+| **FinTether** | 把雲端或桌面 AI 代理連接到另一台電腦上的資料和工具。沒有 FinHub 也可以用。 |
+| **FinLore** | AI 代理可透過 MCP 存取的知識庫。 |
+| **Fintology** | FinLore 知識所遵循的統一業務定義。 |
+| **FinShield** | 限制助手在電腦上能做什麼。基底是 FinSafe。 |
+| **FinClip** | 給你的應用用的小程式運行時。 |
+
+個人財富場景把 FinHub 用作顧問 AI 代理的平台：對話、記憶和工具。公開方案頁上的對話式 KYC 是示意圖。適當性判斷留在機構自己的模型和規則裡，不在本產品中。
+
+## 本目錄點名的密鑰
+
+這些變數為空時，由 `gen-secrets.sh` 和 `init-env.sh` 填上。這裡只寫名字。不要把值提交進儲存庫。
+
+| 名字 | 用途 |
+|------|------|
+| `FINSAFE_AUTH_TOKEN` | FinSafe 認證 |
+| `OPEN_LOOP_WAKE_JWT_SECRET` | 開環喚醒 |
+| `A2A_DELEGATION_SIGNING_KEY` | AI 代理之間的委派 |
+| `INTERNAL_APPROVAL_RESOLVE_TOKEN` | 核准通道 |
+| `INTERNAL_SERVICE_TOKEN` | 艦隊內部 API，包括 finops-staff 存取叢集管理器 |
+| `AI_INFRA_RS_CRON_INTERNAL_TOKEN` | FinClaw 排程工作；為空時鏡像內部權杖 |
+
+產生項與維運填寫項的完整劃分見 [env-reference.zh-TW.md](./operations/env-reference.zh-TW.md)。

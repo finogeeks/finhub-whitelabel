@@ -38,6 +38,15 @@
 - [ ] `OAUTH_PROVIDER_ENABLED=true` 且 issuer URL 與主機一致。
 - [ ] OAuth authorize 端點不傳回 “provider disabled” 404。
 
+## Honeytoken（僅當發佈套件設定納入了租戶）
+
+出廠設定是 `enabled: false` 且 `tenants: {}`。租戶清單為空時不註冊路由。此時本節約過不勾。有人打開這條路徑時，只有掃描器真正載入了套件才算通過。見 [功能目錄](./capabilities.zh-TW.md#honeytoken)。
+
+- [ ] 模式為 `shadow` 或 `alert`，除非誤報覆核之後已經接受 `deny`。
+- [ ] 安裝過程把套件放到每個掃描器讀取的位置，且已有掃描器載入該套件。
+- [ ] 一次受控觸發出現在該掃描器的紀錄裡。主控台的 `enabled` 標誌不能通過此項。
+- [ ] 新租戶被自動納入，而不必把每個租戶 id 貼進設定。
+
 ## 冷路徑標準（產品）
 
 新客戶或 **AI 代理** 應能在**不編輯 chatkit 原始碼**的情況下，憑：發佈 URL、本儲存庫路徑及其提供的憑證，到達品牌化登入介面與修剪後的人設 pack。

@@ -11,7 +11,7 @@ Deploy **FinHub** from an **offline release tarball**, configure secrets and lic
 
 Use the name **chatkit** only when tarball paths, compose service names, or image names in the release still use that legacy name.
 
-Operator doc map: [`AGENTS.md`](../../AGENTS.md), [`docs/agent-deploy-runbook.md`](../../docs/agent-deploy-runbook.md), [`docs/operations/install.md`](../../docs/operations/install.md), [`docs/operations/env-reference.md`](../../docs/operations/env-reference.md).
+Operator doc map: [`AGENTS.md`](../../AGENTS.md), [`docs/capabilities.md`](../../docs/capabilities.md), [`docs/agent-deploy-runbook.md`](../../docs/agent-deploy-runbook.md), [`docs/operations/install.md`](../../docs/operations/install.md), [`docs/operations/env-reference.md`](../../docs/operations/env-reference.md).
 
 ## Scope and dependencies
 

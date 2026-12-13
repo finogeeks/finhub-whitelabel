@@ -51,6 +51,15 @@ Run after Phase 1 (default stack) and Phase 2 (white-label overlays) from [`skil
 - [ ] `OAUTH_PROVIDER_ENABLED=true` and issuer URLs match your host.
 - [ ] OAuth authorize endpoint does not return "provider disabled" 404.
 
+## Honeytokens (only if the release config enrolls tenants)
+
+The shipped setting is `enabled: false` with `tenants: {}`. An empty tenant list registers no routes. Leave this section unchecked in that case. When someone turns the path on, it passes only if a scanner has actually loaded the bundle. See [capabilities](./capabilities.md#honeytokens).
+
+- [ ] Mode is `shadow` or `alert`, unless false-positive review has already accepted `deny`.
+- [ ] Setup placed the bundle where each scanner reads it, and a scanner has loaded that bundle.
+- [ ] A controlled trip shows up in that scanner's record. A console `enabled` flag does not pass this item.
+- [ ] New tenants are included without pasting each tenant id into config.
+
 ## Cold-path bar (product)
 
 A new customer or agent should reach branded login chrome and a pruned persona pack **without editing chatkit source**, given: release URL, this repo path, and credentials they supply.
