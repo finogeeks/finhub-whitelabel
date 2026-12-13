@@ -2,7 +2,7 @@
 
 # FinHub
 
-### One hub governing many agent harnesses. Ground AI in your business with Super Agents on your own servers.
+### Enterprise-grade, multi-tenant agent governance. Run it on-premises on your corporate servers.
 
 <p align="center">
   <img src="./docs/assets/superagent-hero-en.gif" alt="FinHub Super Agent workflow: a request becomes a mandate, ticket, and assignment, passes approval with evidence, is dispatched to FinClaw with Codex, Hermes, DSH, and pi-agent ready, and returns the result" width="100%">
@@ -12,7 +12,7 @@
   <a href="./docs/assets/superagent-hero-v0.1.mp4"><b>Watch the 1080p Super Agent walkthrough (MP4)</b></a>
 </p>
 
-**FinHub is the control plane for your company's AI agents.** Identity, policy, approvals, skills, and audit live in FinHub. The agent runtime plugs in behind one adapter contract, so you run FinClaw today and add Hermes, Codex, DSH, OpenClaw, or pi-agent without rewriting governance. Everything runs on your own servers, with Docker Compose or Kubernetes, under your brand.
+**FinHub is an enterprise-grade, multi-tenant agent governance platform, built to run on-premises on corporate servers.** It is easy to deploy and to customize locally, with Docker Compose or Kubernetes, and with optional self-monitoring. Identity, policy, approvals, skills, and audit live in FinHub. The agent runtime plugs in behind one adapter contract, so you run FinClaw today and add Hermes, Codex, DSH, OpenClaw, or pi-agent without rewriting governance. One hub governs many agent harnesses, and Super Agents ground AI in your business on your own servers, under your brand.
 
 This repository is the **public white-label template**: fork it, put your name, logo, and persona pack on it, and point a deploy (or a coding agent) at your vendor offline release.
 
@@ -35,7 +35,7 @@ This repository is the **public white-label template**: fork it, put your name, 
 | 9 | **Honeytokens** | Optional decoy credentials that FinSafe plants and scanners watch, with `shadow`, `alert`, and `deny` modes. | [Honeytokens](./docs/operations/honeytokens.md) |
 | 10 | **Governance and security by default** | Tenant-aware roles, write-once audit, separate-channel approvals, caps, a kill switch, prompt-injection wrapping, and redaction. | [Governance](./docs/capabilities.md#governance-identity-and-audit) |
 | 11 | **Reviewed skills** | Pre-install scanning grouped with the OWASP Agentic Skills Top 10, human review, pluggable scanners, FinSkills Hub. | [Skills](./docs/capabilities.md#skills-templates-and-tools) |
-| 12 | **White-label and sovereign deploy** | Your brand and persona pack, Docker Compose or Helm, offline installs, coding-agent deploy skills. | [Platform tour](./docs/platform.md#deploy-it-your-way) |
+| 12 | **Easy local deploy and customization** | Your brand and persona pack, on-premises on corporate servers, with Docker Compose or Kubernetes (Helm), offline installs, and coding-agent deploy skills. | [Platform tour](./docs/platform.md#deploy-it-your-way) |
 
 ---
 
@@ -144,6 +144,8 @@ Setup, DNS, and verification: [`docs/operations/email-channel.md`](./docs/operat
 
 ## Self-monitoring and supervised self-heal
 
+FinHub supports self-monitoring on your own servers. The monitoring stack is optional: reuse the Prometheus you already run, or deploy Prometheus, Alertmanager, and Grafana with the release.
+
 - **Metrics and alerts.** Reuse your Prometheus (path A) or deploy Prometheus, Alertmanager, and Grafana (path B). Alerts include `FinHubFinOpsAdapterProbeFailed` and `FinHubFinOpsCapabilityRegression`. See [`docs/operations/monitoring.md`](./docs/operations/monitoring.md).
 - **Diagnostics.** `doctor.sh` in the release checks the stack after every bring-up and upgrade.
 - **Incident routing.** Slack, Feishu, SMTP email, DingTalk, WeCom, or a generic JSON webhook. See [`docs/operations/finops-notifications.md`](./docs/operations/finops-notifications.md).
@@ -185,7 +187,7 @@ Teams reach FinHub chat on the web, mobile, email, and IM. FinHub governance dec
   <img src="./docs/assets/live-finhub-login.webp" alt="FinHub white-label login screen with persona cards" width="88%">
 </p>
 
-Product name, login hero, logo, and persona pack are yours on Docker or Kubernetes. Seeds live in this repo ([`branding/`](./branding/), [`persona-templates.json`](./persona-templates.json)); day-2 edits stay in the admin console. Validate and render a static login preview with [`skills/finhub-brand/SKILL.md`](./skills/finhub-brand/SKILL.md); generated previews live in [`artifacts/brand-preview/`](./artifacts/brand-preview/). Guides: [`docs/customize.md`](./docs/customize.md) and [`docs/admin-and-whitelabel.md`](./docs/admin-and-whitelabel.md).
+FinHub is easy to customize locally. Product name, login hero, logo, and persona pack are yours on Docker or Kubernetes. Seeds live in this repo ([`branding/`](./branding/), [`persona-templates.json`](./persona-templates.json)); day-2 edits stay in the admin console. Validate and render a static login preview with [`skills/finhub-brand/SKILL.md`](./skills/finhub-brand/SKILL.md); generated previews live in [`artifacts/brand-preview/`](./artifacts/brand-preview/). Guides: [`docs/customize.md`](./docs/customize.md) and [`docs/admin-and-whitelabel.md`](./docs/admin-and-whitelabel.md).
 
 ---
 
