@@ -25,14 +25,14 @@ This repository is the **public white-label template**: fork it, put your name, 
 | | Capability | What you get | Read more |
 |---|---|---|---|
 | 1 | **Agent runtime neutral** | One control plane, any agent harness. FinClaw ships as the runtime; Hermes, Codex, DSH, OpenClaw, and pi-agent attach on the same claw API. | [Runtimes](./docs/capabilities.md#runtimes) |
-| 2 | **Same-owner agent collaboration** | Agents you own know about each other. A FinClaw agent can delegate to your Hermes, OpenClaw, Codex, or DSH agent, or to an external A2A agent, over signed A2A. | [Collaboration](#same-owner-agent-collaboration) |
-| 3 | **Super Agent work layer** | Requests become mandates, tickets, and assignments with approvals and an evidence trail, dispatched to your tenant's runtime. | [Super Agent](./docs/capabilities.md#super-agent-work-layer) |
-| 4 | **FinSafe sandbox-as-a-service** | Every agent action runs in its own short-lived cell enforced by the operating system. There is no microVM or container per sandbox. On by default on the server. | [FinSafe](./docs/capabilities.md#finsafe) |
-| 5 | **OpenLoop commitments** | One-time follow-ups up to 30 days out that wake the same conversation and write back in-thread. | [Open loop](./docs/acceptance.md#open-loop) |
-| 6 | **Async actor pattern and A2A** | One worker per session, streamed replies, checkpoints, out-of-band approvals, and A2A delegation tokens issued per turn and bound to the user and session. | [Async actor](./docs/capabilities.md#async-actor-pattern) |
-| 7 | **E-mail Reloop** | A mailbox per `(tenant, user, agent)` on your own self-hosted Reloop and verified domain. | [Email channel](./docs/operations/email-channel.md) |
-| 8 | **Self-monitoring and supervised self-heal** | Prometheus, Alertmanager, Grafana, `doctor.sh`, incident routing, and `finops-staff` human-approved repairs. | [Monitoring](./docs/operations/monitoring.md) |
-| 9 | **Honeytokens** | Optional decoy credentials that FinSafe plants and scanners watch, with `shadow`, `alert`, and `deny` modes. | [Honeytokens](./docs/operations/honeytokens.md) |
+| 2 | **Same-owner agent collaboration** | If you own several agents, your FinClaw agent knows the others and can hand one of them a task, even on a different harness, over signed A2A. Only agents owned by the same user are allowed. | [Collaboration](#same-owner-agent-collaboration) |
+| 3 | **Super Agent work layer** | A big request becomes a clear plan: what is allowed, the pieces of work, who does each piece, and a person's approval where policy asks for one, with a record of what happened. Originates from the DeepSeek Super Agent prototype; FinHub's own implementation, not a DeepSeek affiliation. | [Super Agent](./docs/capabilities.md#super-agent-work-layer) |
+| 4 | **FinSafe sandbox-as-a-service** | Every agent action runs in its own short-lived, fenced-off space that the operating system enforces, so a misbehaving tool cannot freely reach the rest of the server. No microVM or container per sandbox. On by default on the server. | [FinSafe](./docs/capabilities.md#finsafe) |
+| 5 | **OpenLoop commitments** | Ask the agent to come back to something later. At the set time, up to 30 days out, the same conversation wakes up, does the follow-up once, and posts the result in that thread. | [Open loop](./docs/acceptance.md#open-loop) |
+| 6 | **Async actor pattern and A2A** | Each conversation is handled in order by one worker, so messages never trip over each other. Replies stream in as they are written, long runs can pick up where they left off, risky actions wait for a person's approval, and agents hand work to each other without sharing your password. | [Async actor](./docs/capabilities.md#async-actor-pattern) |
+| 7 | **E-mail Reloop** | People can email an agent and get its reply by email, each user and agent with its own mailbox on a mail server you host and a domain you have verified. | [Email channel](./docs/operations/email-channel.md) |
+| 8 | **Self-monitoring and supervised self-heal** | Optional monitoring that watches FinHub's health on your own servers, sends alerts to the chat or email tools your team uses, and suggests repairs that run only after a person approves them. | [Monitoring](./docs/operations/monitoring.md) |
+| 9 | **Honeytokens** | Optional fake credentials left as bait. If an agent picks one up, you get a record, an alert, or a stopped run, depending on the mode. Off by default. | [Honeytokens](./docs/operations/honeytokens.md) |
 | 10 | **Governance and security by default** | Tenant-aware roles, write-once audit, separate-channel approvals, caps, a kill switch, prompt-injection wrapping, and redaction. | [Governance](./docs/capabilities.md#governance-identity-and-audit) |
 | 11 | **Reviewed skills** | Pre-install scanning grouped with the OWASP Agentic Skills Top 10, human review, pluggable scanners, FinSkills Hub. | [Skills](./docs/capabilities.md#skills-templates-and-tools) |
 | 12 | **Easy local deploy and customization** | Your brand and persona pack, on-premises on corporate servers, with Docker Compose or Kubernetes (Helm), offline installs, and coding-agent deploy skills. | [Platform tour](./docs/platform.md#deploy-it-your-way) |
@@ -60,7 +60,7 @@ Switch or mix runtimes per tenant without rewriting governance. Details: [`docs/
 
 ## Same-owner agent collaboration
 
-**Your agents can find each other and hand work across harnesses.** One user can own several agents, each on the harness that suits the job: FinClaw, Hermes, OpenClaw, Codex, DSH, or an external A2A endpoint. On every turn, FinHub gives a FinClaw agent a sibling list of the other agents that user owns, with each one's id, name, harness, and description. The agent can then delegate a task to one of them over signed A2A through FinHub's managed gateway. It does this with `a2a_send` to the self-workspace peer, carrying a delegation token issued for that turn.
+**If you own several agents, they can find each other and pass work along, even when they run on different agent harnesses.** One user can own several agents, each on the harness that suits the job: FinClaw, Hermes, OpenClaw, Codex, DSH, or an external A2A endpoint. On every turn, FinHub gives a FinClaw agent a sibling list of the other agents that user owns, with each one's id, name, harness, and description. The agent can then delegate a task to one of them over signed A2A through FinHub's managed gateway. It does this with `a2a_send` to the self-workspace peer, carrying a delegation token issued for that turn.
 
 The gateway enforces the boundaries:
 
@@ -69,11 +69,19 @@ The gateway enforces the boundaries:
 - **Bounded hops.** Delegation depth is capped; the shipped config sets 4 hops.
 - **Separate sessions.** Delegated sessions stay separate per tenant and per user.
 
+**Use case.** You own two agents: a FinClaw agent for everyday questions and a Codex agent for code. You ask the FinClaw agent to fix a failing script. It sees your Codex agent on its list, hands the coding task to it over signed A2A through FinHub's gateway, and the work stays with agents you own. It cannot hand the task to another user's agent, and it cannot call itself.
+
 FinClaw agents start these delegations. Agents on the other harnesses, and external A2A agents, receive them. Each delegation is one turn, for one user. The shipped config turns the sibling list on. It can be disabled, and the code default is off when the setting is absent. Related docs: [async actor pattern](./docs/capabilities.md#async-actor-pattern) and acceptance rows AA-05 and CH-07 in [`docs/acceptance.md`](./docs/acceptance.md#channels).
 
 ## Super Agent work layer
 
-The Super Agent work layer turns a request that is bigger than one reply into structured, auditable work:
+**Super Agent takes a big request, one that needs more than a single reply, and turns it into planned work that people can approve and check afterwards.** It splits the request into pieces, decides which agent does each piece, holds any step that needs a person's approval, and keeps a record of how the result was judged.
+
+FinHub Super Agent originates from the DeepSeek Super Agent prototype. It is FinHub's own implementation, not DeepSeek's code, and it is not a DeepSeek affiliation.
+
+**Use case.** A manager asks for a quarterly review of vendor contracts. Super Agent records what the agents may and may not do for this job (the mandate), splits the job into tickets such as collecting the contracts and summarizing the risks, assigns each ticket to an agent on the tenant's runtime, and sends any step that policy holds to a person in the approval inbox. When the work is done, the result and how it was judged (the eval) are on record.
+
+Here is how a request moves through it:
 
 ```
 Request ─▶ Mandate ─▶ Ticket ─▶ Assignment ─▶ Approval inbox + evidence ─▶ /ai/wake ─▶ Runtime (FinClaw · Hermes · Codex · DSH · pi-agent) ─▶ Result + Eval
@@ -87,11 +95,13 @@ Request ─▶ Mandate ─▶ Ticket ─▶ Assignment ─▶ Approval inbox + e
 | **Eval** | How the result is judged. |
 | **Approval inbox** | Where a person accepts or refuses a step that policy holds. |
 
-The mandate authorizes dispatch to your tenant's runtime behind the adapter. Approvals, audit, caps, and the kill switch stay on FinHub whichever runtime runs the ticket. The work layer is Finogeeks' own implementation. Score the screens your release ships with rows SA-01 to SA-06 in [`docs/acceptance.md`](./docs/acceptance.md#super-agent). Details: [`docs/capabilities.md#super-agent-work-layer`](./docs/capabilities.md#super-agent-work-layer).
+The mandate authorizes dispatch to your tenant's runtime behind the adapter. Approvals, audit, caps, and the kill switch stay on FinHub whichever runtime runs the ticket. Score the screens your release ships with rows SA-01 to SA-06 in [`docs/acceptance.md`](./docs/acceptance.md#super-agent). Details: [`docs/capabilities.md#super-agent-work-layer`](./docs/capabilities.md#super-agent-work-layer).
 
 ## FinSafe: lightweight sandbox-as-a-service
 
-Many agent platforms isolate work by giving each sandbox its own microVM or Docker container. **FinSafe takes a lighter path.** Every agent action runs in its own short-lived cell enforced by the operating system. There is one sandbox per execution, not a long-lived VM left idle between steps. On FinHub servers these cells are Sandbox-as-a-Service and **on by default**.
+When an agent runs a command or calls a tool, that action should not be able to touch files, networks, or resources it has no business touching. Many agent platforms do this by giving each sandbox its own microVM or Docker container. **FinSafe takes a lighter path.** Every agent action runs in its own short-lived cell enforced by the operating system. There is one sandbox per execution, not a long-lived VM left idle between steps. On FinHub servers these cells are Sandbox-as-a-Service and **on by default**.
+
+**Use case.** An agent is asked to summarize a report and runs a script to do it. The script runs inside its own FinSafe cell. If that cell's policy denies network access, the script cannot reach the network, and it only sees the files the policy allows. When the step is done, the cell is gone.
 
 | Platform | How the cell is enforced |
 |----------|--------------------------|
@@ -109,7 +119,9 @@ Cells share the host kernel; the boundary is these OS controls, not hardware iso
 
 ## OpenLoop: proactive commitments
 
-A user, or the agent on that chat, leaves a **one-time follow-up** with an instruction and a due time **within 30 days**. At that time FinHub wakes **the same conversation**, runs the instruction with tools, and writes the result back in that thread.
+**OpenLoop lets you ask an agent to come back to something later, once, in the same conversation.** A user, or the agent on that chat, leaves a **one-time follow-up** with an instruction and a due time **within 30 days**. At that time FinHub wakes **the same conversation**, runs the instruction with tools, and writes the result back in that thread.
+
+**Use case.** On Monday you tell the agent, "On Thursday at 10:00, check whether the vendor has sent the signed contract and tell me here." The agent confirms the time and does not do the task yet. On Thursday the same conversation wakes up, checks, and writes the answer in that thread, so you find it where you asked. If you had asked for "every Thursday", that repeating job would go to the schedule (cron) instead.
 
 - **Signed wake.** The wake is authenticated with `OPEN_LOOP_WAKE_JWT_SECRET`, which `gen-secrets.sh` mints.
 - **No silent fallback.** A runtime that does not advertise open-loop wake returns a clear unsupported error instead of quietly running elsewhere.
@@ -122,7 +134,9 @@ Details: [`docs/acceptance.md#open-loop`](./docs/acceptance.md#open-loop) (rows 
 
 ## Async actor pattern
 
-Each agent run is an actor that takes work asynchronously for one session.
+**Each conversation is handled by one worker that takes its messages in turn, so the chat stays orderly even when messages, approvals, and other agents are involved.** In technical terms, each agent run is an actor that takes work asynchronously for one session.
+
+**Use case.** You ask an agent to draft a proposal, then send "also add pricing" before it has finished. The second message does not start a second worker that competes with the first. It waits its turn, or sits in the session mailbox, and you get the replies in order, streaming in as they are written. If the draft needs a supervised action, such as saving a file to a shared location, the agent pauses and a person approves or refuses on a separate channel. The agent cannot approve itself.
 
 - **One worker per session.** A second message waits, or sits in the session mailbox, instead of starting a competing worker.
 - **Streaming and checkpoints.** Replies stream as chunks; long and scheduled runs resume from a durable checkpoint when enabled.
@@ -134,26 +148,34 @@ Details: [`docs/capabilities.md#async-actor-pattern`](./docs/capabilities.md#asy
 
 ## E-mail Reloop: the agent mailbox channel
 
-The optional `email-connector`, backed by **self-hosted Reloop**, gives each `(tenant, user, agent)` its own mailbox on one verified sending domain (**bind model A**: at most one sender address bound per tenant at a time).
+**With email Reloop, people can work with an agent by email: they send it a message, and it replies in the same email thread.** The optional `email-connector`, backed by **self-hosted Reloop**, gives each user and agent pair its own mailbox, one per `(tenant, user, agent)`, on one verified sending domain (**bind model A**: at most one sender address bound per tenant at a time).
 
 - Inbound mail arrives on **HMAC-signed Reloop webhooks** and reaches the agent on that email thread.
 - Outbound replies leave through FinHub delivery from your verified domain.
 - Everything runs on your infrastructure. The connector is off by default, and stopping it never stops web chat.
 
+**Use case.** A colleague who lives in their inbox emails their agent a question. The agent receives it on that email thread and replies by email from your verified domain, so the colleague never has to open the web chat.
+
 Setup, DNS, and verification: [`docs/operations/email-channel.md`](./docs/operations/email-channel.md).
 
 ## Self-monitoring and supervised self-heal
 
-FinHub supports self-monitoring on your own servers. The monitoring stack is optional: reuse the Prometheus you already run, or deploy Prometheus, Alertmanager, and Grafana with the release.
+**FinHub can keep an eye on its own health on your servers, tell your team when something breaks, and suggest a fix that a person approves.** FinHub supports self-monitoring on your own servers. The monitoring stack is optional: reuse the Prometheus you already run, or deploy Prometheus, Alertmanager, and Grafana with the release.
 
 - **Metrics and alerts.** Reuse your Prometheus (path A) or deploy Prometheus, Alertmanager, and Grafana (path B). Alerts include `FinHubFinOpsAdapterProbeFailed` and `FinHubFinOpsCapabilityRegression`. See [`docs/operations/monitoring.md`](./docs/operations/monitoring.md).
 - **Diagnostics.** `doctor.sh` in the release checks the stack after every bring-up and upgrade.
 - **Incident routing.** Slack, Feishu, SMTP email, DingTalk, WeCom, or a generic JSON webhook. See [`docs/operations/finops-notifications.md`](./docs/operations/finops-notifications.md).
 - **`finops-staff`.** Receives Alertmanager webhooks, diagnoses them, and runs **human-approved, allowlisted** repairs such as `log_rotate`, `fleet_restart`, and `fleet_set_desired_replicas`. Policy defaults to `readonly`; auto-act and closed-loop stay off (`FINOPS_STAFF_AUTO_ACT_DISABLED=true`, `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`). Stopping it never stops chat. See [`docs/operations/finops-staff.md`](./docs/operations/finops-staff.md).
 
+**Use case.** Overnight, a tenant's agent runtime stops answering its health check. If monitoring is enabled, an alert fires and is routed to the channel your team chose, such as Slack or email. If `finops-staff` is enabled, it diagnoses the alert and proposes a repair from its allowlist, such as restarting the runtime. Nothing is repaired until a person approves it, and chat itself is not affected by stopping `finops-staff`.
+
 ## Honeytokens: decoy credentials
 
-**Bait that tells you when an agent goes where it should not.** Honeytokens are optional decoy credentials. FinSafe plants the standard bait where an agent could reach it. If bait shows up in content the model is about to read, a connected scanner reacts according to the tenant's mode:
+**Honeytokens are fake credentials left as bait. If an agent picks one up, you find out.** They are optional and ship turned off. FinSafe plants the standard bait where an agent could reach it. If bait shows up in content the model is about to read, a connected scanner reacts according to the tenant's mode.
+
+**Use case.** An agent is asked to look through a workspace, and while doing so it reads a decoy credential that FinSafe planted there. When that decoy shows up in content the model is about to read, the scanner notices. In `shadow` mode the trip is only recorded, so your team can review it later. In `alert` mode your team also gets an alert. In `deny` mode the run stops in that scanner. Either way, you learn that an agent went somewhere it should not.
+
+The three modes:
 
 | Mode | What happens |
 |------|--------------|
