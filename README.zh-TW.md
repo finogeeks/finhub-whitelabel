@@ -2,6 +2,15 @@
 
 # FinHub
 
+> **讓程式開發 AI 代理為你安裝 FinHub。** 把下面這句話交給你的程式開發 AI 代理：
+>
+> ```
+> 執行 `curl -fsSL https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/docs/agent-setup.md`，完整閱讀全部內容，然後為我安裝 FinHub。
+> ```
+>
+> AI 代理會依照 [`docs/agent-setup.md`](./docs/agent-setup.md)（英文）操作，安裝順序與[快速開始](#快速開始)相同。安裝過程中會停下來一次，等待供應商授權與模型金鑰，因此無法在無人參與的情況下完成。
+
+
 ### 企業級多租戶 AI 代理治理平台。適合在企業自己的伺服器上部署。
 
 <p align="center">

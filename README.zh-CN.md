@@ -2,6 +2,15 @@
 
 # FinHub
 
+> **让编码智能体为你安装 FinHub。** 把下面这句话交给你的编码智能体：
+>
+> ```
+> 运行 `curl -fsSL https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/docs/agent-setup.md`，完整阅读全部内容，然后为我安装 FinHub。
+> ```
+>
+> 智能体会按 [`docs/agent-setup.md`](./docs/agent-setup.md)（英文）操作，安装顺序与[快速开始](#快速开始)相同。安装过程中会停下来一次，等待供应商许可证和模型密钥，因此无法在无人参与的情况下完成。
+
+
 ### 企业级多租户智能体治理平台。适合在企业自己的服务器上本地部署。
 
 <p align="center">
