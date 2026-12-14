@@ -2,6 +2,15 @@
 
 # FinHub
 
+> **Let your coding agent install FinHub.** Paste this into your coding agent:
+>
+> ```
+> Run `curl -fsSL https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/docs/agent-setup.md`, read all of it, and set up FinHub for me.
+> ```
+>
+> The agent follows [`docs/agent-setup.md`](./docs/agent-setup.md), which uses the same install sequence as [Quick start](#quick-start). The install pauses once for the supplier license and the model key, so it cannot finish unattended.
+
+
 ### Enterprise-grade, multi-tenant agent governance. Run it on-premises on your corporate servers.
 
 <p align="center">
