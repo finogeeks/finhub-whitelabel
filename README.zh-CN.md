@@ -25,14 +25,14 @@
 | | 能力 | 你得到什么 | 延伸阅读 |
 |---|---|---|---|
 | 1 | **智能体运行时中立** | 一个控制平面，任意智能体框架。FinClaw 随附为运行时；Hermes、Codex、DSH、OpenClaw、pi-agent 走同一套 claw API 接入。 | [运行时](./docs/capabilities.zh-CN.md#运行时) |
-| 2 | **同一用户的智能体协作** | 你拥有的智能体彼此可见。FinClaw 智能体可通过签名 A2A，把工作委派给你的 Hermes、OpenClaw、Codex、DSH 智能体或外部 A2A 智能体。 | [协作](#同一用户的智能体协作) |
-| 3 | **Super Agent 工作层** | 请求被拆成任务授权、工单与指派，带审批与证据链，派发到租户的运行时。 | [Super Agent](./docs/capabilities.zh-CN.md#super-agent-工作层) |
-| 4 | **FinSafe 沙箱即服务** | 每个智能体动作都在由操作系统强制执行的独立短时单元中运行，无需为每个沙箱起 microVM 或容器；服务端默认开启。 | [FinSafe](./docs/capabilities.zh-CN.md#finsafe) |
-| 5 | **OpenLoop 主动跟进** | 30 天内的一次性跟进，到点唤醒同一会话，并在原线程写回结果。 | [开环](./docs/acceptance.zh-CN.md#开环) |
-| 6 | **异步 Actor 模式与 A2A** | 每个会话一个工作者、流式回复、检查点、带外审批，以及按轮签发、绑定用户与会话的 A2A 委派令牌。 | [异步 Actor](./docs/capabilities.zh-CN.md#异步-actor-模式) |
-| 7 | **E-mail Reloop** | 在自建 Reloop 与已验证域名上，为每个 `(tenant, user, agent)` 提供独立邮箱。 | [邮件渠道](./docs/operations/email-channel.zh-CN.md) |
-| 8 | **自监控与受监督自愈** | Prometheus、Alertmanager、Grafana、`doctor.sh`、事件路由，以及 `finops-staff` 人工批准的修复。 | [监控](./docs/operations/monitoring.zh-CN.md) |
-| 9 | **蜜标** | 可选的诱饵凭据，由 FinSafe 投放、扫描器监视，支持 `shadow`、`alert`、`deny` 模式。 | [蜜标](./docs/operations/honeytokens.zh-CN.md) |
+| 2 | **同一用户的智能体协作** | 如果你拥有多个智能体，你的 FinClaw 智能体知道其他智能体的存在，并能通过签名 A2A 把任务交给其中一个，即使它运行在不同框架上。只允许同一用户拥有的智能体。 | [协作](#同一用户的智能体协作) |
+| 3 | **Super Agent 工作层** | 一个大请求会变成清晰的计划：允许做什么、拆成哪些工作、每件由谁做，策略要求时由人审批，并留下过程记录。它起源于 DeepSeek Super Agent 原型，由 FinHub 自行实现，不构成与 DeepSeek 的合作或从属关系。 | [Super Agent](./docs/capabilities.zh-CN.md#super-agent-工作层) |
+| 4 | **FinSafe 沙箱即服务** | 每个智能体动作都在由操作系统强制执行、独立且短时的隔离空间中运行，出问题的工具无法随意触及服务器的其他部分。无需为每个沙箱起 microVM 或容器；服务端默认开启。 | [FinSafe](./docs/capabilities.zh-CN.md#finsafe) |
+| 5 | **OpenLoop 主动跟进** | 让智能体稍后回来处理一件事。到了约定时间（30 天内），同一个会话被唤醒，执行一次跟进，并把结果写在原线程里。 | [开环](./docs/acceptance.zh-CN.md#开环) |
+| 6 | **异步 Actor 模式与 A2A** | 每个会话由一个工作者按顺序处理，消息不会互相打架。回复边生成边显示，长任务可以从中断处继续，有风险的操作等人审批，智能体之间交接工作也不需要交出你的密码。 | [异步 Actor](./docs/capabilities.zh-CN.md#异步-actor-模式) |
+| 7 | **E-mail Reloop** | 人们可以给智能体发邮件并收到它的邮件回复；每个用户与智能体在你们自建的邮件服务器和已验证域名上拥有独立邮箱。 | [邮件渠道](./docs/operations/email-channel.zh-CN.md) |
+| 8 | **自监控与受监督自愈** | 可选的监控，在你们自己的服务器上关注 FinHub 的健康状况，把告警发到团队使用的聊天或邮件工具，并提出修复建议，经人工批准后才执行。 | [监控](./docs/operations/monitoring.zh-CN.md) |
+| 9 | **蜜标** | 可选的假凭据，作为诱饵放置。智能体一旦取用，按模式记录、告警或停止运行。默认关闭。 | [蜜标](./docs/operations/honeytokens.zh-CN.md) |
 | 10 | **默认即治理与安全** | 租户感知的角色、一次写入审计、独立通道审批、用量上限、急停、提示注入包裹与脱敏。 | [治理](./docs/capabilities.zh-CN.md#治理身份与审计) |
 | 11 | **审过再跑的技能** | 安装前扫描并按 OWASP Agentic Skills Top 10 归类，人工审核，可插拔扫描器，FinSkills Hub。 | [技能](./docs/capabilities.zh-CN.md#技能模板与工具) |
 | 12 | **轻松的本地部署与定制** | 你们的品牌与人设包，部署在企业自己的服务器上，支持 Docker Compose 或 Kubernetes（Helm）、离线安装，以及编码智能体部署技能。 | [产品导览](./docs/platform.zh-CN.md#按你们的方式部署) |
@@ -60,7 +60,7 @@
 
 ## 同一用户的智能体协作
 
-**你的智能体能找到彼此，并跨框架交接工作。** 一个用户可以拥有多个智能体，各自运行在最合适的框架上：FinClaw、Hermes、OpenClaw、Codex、DSH，或外部 A2A 端点。每一轮对话中，FinHub 都会给 FinClaw 智能体一份同一用户名下其他智能体的兄弟列表（id、名称、框架、描述）。该智能体可以通过 FinHub 管理的网关，用签名 A2A 把任务委派给其中一个：对自身工作区对端调用 `a2a_send`，并携带按轮签发的委派令牌。
+**如果你拥有多个智能体，它们能找到彼此并交接工作，即使运行在不同的智能体框架上。** 一个用户可以拥有多个智能体，各自运行在最合适的框架上：FinClaw、Hermes、OpenClaw、Codex、DSH，或外部 A2A 端点。每一轮对话中，FinHub 都会给 FinClaw 智能体一份同一用户名下其他智能体的兄弟列表（id、名称、框架、描述）。该智能体可以通过 FinHub 管理的网关，用签名 A2A 把任务委派给其中一个：对自身工作区对端调用 `a2a_send`，并携带按轮签发的委派令牌。
 
 网关强制执行以下边界：
 
@@ -69,11 +69,19 @@
 - **跳数有上限。** 委派深度受限；随附配置为 4 跳。
 - **会话相互隔离。** 被委派的会话按租户与用户分开。
 
+**使用场景。** 你拥有两个智能体：一个用于日常问答的 FinClaw 智能体，一个用于写代码的 Codex 智能体。你请 FinClaw 智能体修复一个报错的脚本。它在自己的列表里看到你的 Codex 智能体，通过 FinHub 网关用签名 A2A 把编码任务交给它，工作始终留在你自己的智能体之间。它不能把任务交给其他用户的智能体，也不能调用自己。
+
 由 FinClaw 智能体发起这类委派；其他框架上的智能体与外部 A2A 智能体负责接收。每次委派是一轮、只在一个用户之内。随附配置开启兄弟列表；它可以关闭，未设置时代码默认关闭。相关文档：[异步 Actor 模式](./docs/capabilities.zh-CN.md#异步-actor-模式)，以及 [`docs/acceptance.zh-CN.md`](./docs/acceptance.zh-CN.md#渠道) 中的 AA-05 与 CH-07 行。
 
 ## Super Agent 工作层
 
-Super Agent 工作层把一个超出单次回复的请求，变成结构化、可审计的工作：
+**Super Agent 接手一个大请求（需要不止一次回复才能完成的请求），把它变成有计划的工作，让人可以审批，事后也能核查。** 它把请求拆成若干部分，决定每部分由哪个智能体来做，把需要人工审批的步骤拦下来，并记录结果是如何评判的。
+
+FinHub Super Agent 起源于 DeepSeek Super Agent 原型。它由 FinHub 自行实现，不是 DeepSeek 的代码，也不构成与 DeepSeek 的合作或从属关系。
+
+**使用场景。** 经理要求对供应商合同做一次季度审查。Super Agent 记录这项工作中智能体可以做什么、不能做什么（任务授权），把工作拆成工单，例如收集合同、汇总风险，把每个工单指派给租户运行时上的智能体，并把策略拦下的步骤送到审批收件箱交给人处理。工作完成后，结果以及结果如何被评判（评估）都有记录。
+
+请求的流转过程如下：
 
 ```
 请求 ─▶ 任务授权 (Mandate) ─▶ 工单 (Ticket) ─▶ 指派 (Assignment) ─▶ 审批收件箱 + 证据 ─▶ /ai/wake ─▶ 运行时（FinClaw · Hermes · Codex · DSH · pi-agent）─▶ 结果 + 评估 (Eval)
@@ -87,11 +95,13 @@ Super Agent 工作层把一个超出单次回复的请求，变成结构化、�
 | **Eval（评估）** | 如何评判结果。 |
 | **审批收件箱** | 策略拦下的步骤，由人在这里接受或拒绝。 |
 
-任务授权决定能否派发到适配器后面的租户运行时。无论哪个运行时执行工单，审批、审计、上限与急停都留在 FinHub。该工作层由 Finogeeks 自行实现。请用 [`docs/acceptance.zh-CN.md`](./docs/acceptance.zh-CN.md#super-agent) 中的 SA-01 至 SA-06 行，对照你们发布版本实际提供的界面打分。详见 [`docs/capabilities.zh-CN.md#super-agent-工作层`](./docs/capabilities.zh-CN.md#super-agent-工作层)。
+任务授权决定能否派发到适配器后面的租户运行时。无论哪个运行时执行工单，审批、审计、上限与急停都留在 FinHub。请用 [`docs/acceptance.zh-CN.md`](./docs/acceptance.zh-CN.md#super-agent) 中的 SA-01 至 SA-06 行，对照你们发布版本实际提供的界面打分。详见 [`docs/capabilities.zh-CN.md#super-agent-工作层`](./docs/capabilities.zh-CN.md#super-agent-工作层)。
 
 ## FinSafe：轻量级沙箱即服务
 
-许多智能体平台为每个沙箱单独起一台 microVM 或一个 Docker 容器来隔离工作。**FinSafe 走更轻的路线：** 每个智能体动作都在由操作系统强制执行的独立短时单元中运行，每次执行一个沙箱，而不是在步骤之间闲置的长驻虚拟机。在 FinHub 服务端，这些单元就是沙箱即服务（Sandbox-as-a-Service），并且**默认开启**。
+智能体运行命令或调用工具时，这个动作不应该碰到它无权接触的文件、网络或资源。许多智能体平台为每个沙箱单独起一台 microVM 或一个 Docker 容器来隔离工作。**FinSafe 走更轻的路线：** 每个智能体动作都在由操作系统强制执行的独立短时单元中运行，每次执行一个沙箱，而不是在步骤之间闲置的长驻虚拟机。在 FinHub 服务端，这些单元就是沙箱即服务（Sandbox-as-a-Service），并且**默认开启**。
+
+**使用场景。** 智能体被要求总结一份报告，为此运行一个脚本。脚本在自己的 FinSafe 单元中运行。如果该单元的策略禁止联网，脚本就无法访问网络，并且只能看到策略允许的文件。这一步完成后，单元即被销毁。
 
 | 平台 | 单元如何强制执行 |
 |------|------------------|
@@ -109,7 +119,9 @@ Super Agent 工作层把一个超出单次回复的请求，变成结构化、�
 
 ## OpenLoop：主动跟进承诺
 
-用户，或该会话中的智能体，可以留下一个**一次性跟进**：一条指令和一个 **30 天内**的到期时间。到点后，FinHub 唤醒**同一个会话**，带着工具执行这条指令，并把结果写回原线程。
+**OpenLoop 让你请智能体稍后回到同一会话，一次性处理某件事。** 用户，或该会话中的智能体，可以留下一个**一次性跟进**：一条指令和一个 **30 天内**的到期时间。到点后，FinHub 唤醒**同一个会话**，带着工具执行这条指令，并把结果写回原线程。
+
+**使用场景。** 周一你对智能体说：“周四上午 10 点，看看供应商有没有发来签好的合同，在这里告诉我。”智能体会确认时间，但不会马上执行。周四，同一个会话被唤醒，完成检查，并把答案写在那个线程里，你在当初提问的地方就能看到。如果你说的是“每周四”，这种重复性工作会交给定时任务（cron）。
 
 - **签名唤醒。** 唤醒调用由 `OPEN_LOOP_WAKE_JWT_SECRET` 认证，该密钥由 `gen-secrets.sh` 生成。
 - **不静默回退。** 没有声明支持开环唤醒的运行时会返回明确的不支持错误，而不是悄悄换个地方执行。
@@ -122,7 +134,9 @@ Super Agent 工作层把一个超出单次回复的请求，变成结构化、�
 
 ## 异步 Actor 模式
 
-每次智能体运行都是一个 actor，为一个会话异步承接工作。
+**每个会话由一个工作者按顺序处理消息，即使涉及多条消息、审批和其他智能体，对话也保持有序。** 用技术术语说，每次智能体运行都是一个 actor，为一个会话异步承接工作。
+
+**使用场景。** 你请智能体起草一份方案，在它完成之前又发了一句“再加上报价”。第二条消息不会另起一个工作者与前一个争抢，而是排队等待，或进入会话信箱，你会按顺序收到回复，回复边生成边显示。如果起草过程需要一个受监督的操作，例如把文件保存到共享位置，智能体会暂停，由人在独立通道上批准或拒绝。智能体无法自我批准。
 
 - **每个会话一个工作者。** 第二条消息会等待，或进入会话信箱，而不会再起一个相互竞争的工作者。
 - **流式与检查点。** 回复以分块流式到达；长任务与定时任务在启用后可从持久检查点恢复。
@@ -134,26 +148,34 @@ Super Agent 工作层把一个超出单次回复的请求，变成结构化、�
 
 ## E-mail Reloop：智能体邮箱渠道
 
-可选的 `email-connector` 基于**自建 Reloop**，在一个已验证的发信域名上，为每个 `(tenant, user, agent)` 提供独立邮箱（**绑定模型 A**：每个租户同一时间最多绑定一个发件地址）。
+**有了邮件 Reloop，人们可以通过邮件与智能体协作：给它发一封邮件，它在同一邮件线程中回复。** 可选的 `email-connector` 基于**自建 Reloop**，在一个已验证的发信域名上，为每个用户与智能体组合提供独立邮箱，即每个 `(tenant, user, agent)` 一个（**绑定模型 A**：每个租户同一时间最多绑定一个发件地址）。
 
 - 入站邮件通过 **HMAC 签名的 Reloop webhook** 到达，并在该邮件线程中交给智能体。
 - 出站回复经 FinHub delivery 从你们已验证的域名发出。
 - 全部运行在你们自己的基础设施上。连接器默认关闭，停掉它也不会停掉网页对话。
 
+**使用场景。** 一位习惯用邮箱的同事给自己的智能体发了一封提问邮件。智能体在该邮件线程中收到它，并从你们已验证的域名用邮件回复，同事无需打开网页对话。
+
 部署、DNS 与验证见 [`docs/operations/email-channel.zh-CN.md`](./docs/operations/email-channel.zh-CN.md)。
 
 ## 自监控与受监督自愈
 
-FinHub 支持在你们自己的服务器上自监控。监控栈是可选的：复用你们已有的 Prometheus，或随发布包部署 Prometheus、Alertmanager 与 Grafana。
+**FinHub 可以在你们的服务器上关注自身的健康状况，出问题时通知团队，并提出由人工批准的修复建议。** FinHub 支持在你们自己的服务器上自监控。监控栈是可选的：复用你们已有的 Prometheus，或随发布包部署 Prometheus、Alertmanager 与 Grafana。
 
 - **指标与告警。** 复用你们的 Prometheus（路径 A），或部署 Prometheus、Alertmanager 与 Grafana（路径 B）。告警包括 `FinHubFinOpsAdapterProbeFailed` 与 `FinHubFinOpsCapabilityRegression`。见 [`docs/operations/monitoring.zh-CN.md`](./docs/operations/monitoring.zh-CN.md)。
 - **诊断。** 发布包中的 `doctor.sh` 在每次启动与升级后检查整套服务。
 - **事件路由。** Slack、飞书、SMTP 邮件、钉钉、企业微信或通用 JSON webhook。见 [`docs/operations/finops-notifications.zh-CN.md`](./docs/operations/finops-notifications.zh-CN.md)。
 - **`finops-staff`。** 接收 Alertmanager webhook 并诊断，执行**经人工批准、在白名单内**的修复，例如 `log_rotate`、`fleet_restart` 与 `fleet_set_desired_replicas`。策略默认 `readonly`；自动执行与闭环保持关闭（`FINOPS_STAFF_AUTO_ACT_DISABLED=true`、`FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`）。停掉它也不会停掉对话。见 [`docs/operations/finops-staff.zh-CN.md`](./docs/operations/finops-staff.zh-CN.md)。
 
+**使用场景。** 夜里，某租户的智能体运行时不再响应健康检查。如果启用了监控，告警会被触发，并发送到团队选定的渠道，例如飞书或邮件。如果启用了 `finops-staff`，它会诊断告警，并从白名单中提出修复建议，例如重启该运行时。在人工批准之前不会执行任何修复；停掉 `finops-staff` 也不影响对话。
+
 ## 蜜标：诱饵凭据
 
-**当智能体去了不该去的地方，诱饵会告诉你。** 蜜标是可选的诱饵凭据。FinSafe 把标准诱饵投放在智能体能触及的位置；一旦诱饵出现在模型即将读取的内容中，已接入的扫描器按租户模式响应：
+**蜜标是作为诱饵放置的假凭据。智能体一旦取用，你就会知道。** 蜜标是可选的，随附时为关闭状态。FinSafe 把标准诱饵投放在智能体能触及的位置；一旦诱饵出现在模型即将读取的内容中，已接入的扫描器按租户模式响应。
+
+**使用场景。** 智能体被要求查看一个工作区，过程中读取了 FinSafe 投放在那里的一个诱饵凭据。当这个诱饵出现在模型即将读取的内容中时，扫描器就会发现。在 `shadow` 模式下只记录这次触发，供团队事后查看；在 `alert` 模式下团队还会收到告警；在 `deny` 模式下，运行会在该扫描器中停止。无论哪种模式，你都能知道有智能体去了不该去的地方。
+
+三种模式如下：
 
 | 模式 | 结果 |
 |------|------|

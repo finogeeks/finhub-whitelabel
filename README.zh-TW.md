@@ -25,14 +25,14 @@
 | | 能力 | 你得到什麼 | 延伸閱讀 |
 |---|---|---|---|
 | 1 | **AI 代理運行時中立** | 一個控制平面，任意 AI 代理框架。FinClaw 隨附為運行時；Hermes、Codex、DSH、OpenClaw、pi-agent 走同一套 claw API 接入。 | [運行時](./docs/capabilities.zh-TW.md#運行時) |
-| 2 | **同一使用者的 AI 代理協作** | 你擁有的 AI 代理彼此可見。FinClaw AI 代理可透過簽章 A2A，把工作委派給你的 Hermes、OpenClaw、Codex、DSH AI 代理或外部 A2A AI 代理。 | [協作](#同一使用者的-ai-代理協作) |
-| 3 | **Super Agent 工作層** | 請求被拆成任務授權、工單與指派，帶核准與證據鏈，派發到租戶的運行時。 | [Super Agent](./docs/capabilities.zh-TW.md#super-agent-工作層) |
-| 4 | **FinSafe 沙箱即服務** | 每個 AI 代理動作都在由作業系統強制執行的獨立短時單元中運行，無需為每個沙箱起 microVM 或容器；伺服器端預設開啟。 | [FinSafe](./docs/capabilities.zh-TW.md#finsafe) |
-| 5 | **OpenLoop 主動跟進** | 30 天內的一次性跟進，到點喚醒同一對話，並在原討論串寫回結果。 | [開環](./docs/acceptance.zh-TW.md#開環) |
-| 6 | **非同步 Actor 模式與 A2A** | 每個工作階段一個工作者、串流回覆、檢查點、頻外核准，以及按輪簽發、綁定使用者與工作階段的 A2A 委派權杖。 | [非同步 Actor](./docs/capabilities.zh-TW.md#非同步-actor-模式) |
-| 7 | **E-mail Reloop** | 在自建 Reloop 與已驗證網域上，為每個 `(tenant, user, agent)` 提供獨立信箱。 | [郵件渠道](./docs/operations/email-channel.zh-TW.md) |
-| 8 | **自我監控與受監督自癒** | Prometheus、Alertmanager、Grafana、`doctor.sh`、事件路由，以及 `finops-staff` 人工核准的修復。 | [監控](./docs/operations/monitoring.zh-TW.md) |
-| 9 | **蜜標** | 選用的誘餌憑證，由 FinSafe 投放、掃描器監視，支援 `shadow`、`alert`、`deny` 模式。 | [蜜標](./docs/operations/honeytokens.zh-TW.md) |
+| 2 | **同一使用者的 AI 代理協作** | 如果你擁有多個 AI 代理，你的 FinClaw AI 代理知道其他 AI 代理的存在，並能透過簽章 A2A 把任務交給其中一個，即使它運行在不同框架上。只允許同一使用者擁有的 AI 代理。 | [協作](#同一使用者的-ai-代理協作) |
+| 3 | **Super Agent 工作層** | 一個大請求會變成清楚的計畫：允許做什麼、拆成哪些工作、每件由誰做，策略要求時由人核准，並留下過程紀錄。它起源於 DeepSeek Super Agent 原型，由 FinHub 自行實作，不構成與 DeepSeek 的合作或從屬關係。 | [Super Agent](./docs/capabilities.zh-TW.md#super-agent-工作層) |
+| 4 | **FinSafe 沙箱即服務** | 每個 AI 代理動作都在由作業系統強制執行、獨立且短時的隔離空間中運行，出問題的工具無法隨意觸及伺服器的其他部分。無需為每個沙箱起 microVM 或容器；伺服器端預設開啟。 | [FinSafe](./docs/capabilities.zh-TW.md#finsafe) |
+| 5 | **OpenLoop 主動跟進** | 讓 AI 代理稍後回來處理一件事。到了約定時間（30 天內），同一個對話被喚醒，執行一次跟進，並把結果寫在原討論串裡。 | [開環](./docs/acceptance.zh-TW.md#開環) |
+| 6 | **非同步 Actor 模式與 A2A** | 每個對話由一個工作者按順序處理，訊息不會互相打架。回覆邊產生邊顯示，長任務可以從中斷處繼續，有風險的操作等人核准，AI 代理之間交接工作也不需要交出你的密碼。 | [非同步 Actor](./docs/capabilities.zh-TW.md#非同步-actor-模式) |
+| 7 | **E-mail Reloop** | 人們可以寄信給 AI 代理並收到它的郵件回覆；每個使用者與 AI 代理在你們自建的郵件伺服器與已驗證網域上擁有獨立信箱。 | [郵件渠道](./docs/operations/email-channel.zh-TW.md) |
+| 8 | **自我監控與受監督自癒** | 選用的監控，在你們自己的伺服器上留意 FinHub 的健康狀況，把告警送到團隊使用的聊天或郵件工具，並提出修復建議，經人工核准後才執行。 | [監控](./docs/operations/monitoring.zh-TW.md) |
+| 9 | **蜜標** | 選用的假憑證，作為誘餌放置。AI 代理一旦取用，依模式記錄、告警或停止執行。預設關閉。 | [蜜標](./docs/operations/honeytokens.zh-TW.md) |
 | 10 | **預設即治理與安全** | 租戶感知的角色、一次寫入稽核、獨立通道核准、用量上限、急停、提示注入包裹與遮罩。 | [治理](./docs/capabilities.zh-TW.md#治理身分與稽核) |
 | 11 | **審過再跑的技能** | 安裝前掃描並按 OWASP Agentic Skills Top 10 歸類，人工審核，可插拔掃描器，FinSkills Hub。 | [技能](./docs/capabilities.zh-TW.md#技能範本與工具) |
 | 12 | **輕鬆的本地部署與自訂** | 你們的品牌與人設包，部署在企業自己的伺服器上，支援 Docker Compose 或 Kubernetes（Helm）、離線安裝，以及程式開發 AI 代理部署技能。 | [產品導覽](./docs/platform.zh-TW.md#按你們的方式部署) |
@@ -60,7 +60,7 @@
 
 ## 同一使用者的 AI 代理協作
 
-**你的 AI 代理能找到彼此，並跨框架交接工作。** 一個使用者可以擁有多個 AI 代理，各自運行在最合適的框架上：FinClaw、Hermes、OpenClaw、Codex、DSH，或外部 A2A 端點。每一輪對話中，FinHub 都會給 FinClaw AI 代理一份同一使用者名下其他 AI 代理的兄弟清單（id、名稱、框架、描述）。該 AI 代理可以透過 FinHub 管理的閘道，用簽章 A2A 把任務委派給其中一個：對自身工作區對端呼叫 `a2a_send`，並攜帶按輪簽發的委派權杖。
+**如果你擁有多個 AI 代理，它們能找到彼此並交接工作，即使運行在不同的 AI 代理框架上。** 一個使用者可以擁有多個 AI 代理，各自運行在最合適的框架上：FinClaw、Hermes、OpenClaw、Codex、DSH，或外部 A2A 端點。每一輪對話中，FinHub 都會給 FinClaw AI 代理一份同一使用者名下其他 AI 代理的兄弟清單（id、名稱、框架、描述）。該 AI 代理可以透過 FinHub 管理的閘道，用簽章 A2A 把任務委派給其中一個：對自身工作區對端呼叫 `a2a_send`，並攜帶按輪簽發的委派權杖。
 
 閘道強制執行以下邊界：
 
@@ -69,11 +69,19 @@
 - **跳數有上限。** 委派深度受限；隨附設定為 4 跳。
 - **工作階段相互隔離。** 被委派的工作階段按租戶與使用者分開。
 
+**使用情境。** 你擁有兩個 AI 代理：一個用於日常問答的 FinClaw AI 代理，一個用於寫程式的 Codex AI 代理。你請 FinClaw AI 代理修復一個出錯的腳本。它在自己的清單裡看到你的 Codex AI 代理，透過 FinHub 閘道用簽章 A2A 把程式撰寫任務交給它，工作始終留在你自己的 AI 代理之間。它不能把任務交給其他使用者的 AI 代理，也不能呼叫自己。
+
 由 FinClaw AI 代理發起這類委派；其他框架上的 AI 代理與外部 A2A AI 代理負責接收。每次委派是一輪、只在一個使用者之內。隨附設定開啟兄弟清單；它可以關閉，未設定時程式預設關閉。相關文件：[非同步 Actor 模式](./docs/capabilities.zh-TW.md#非同步-actor-模式)，以及 [`docs/acceptance.zh-TW.md`](./docs/acceptance.zh-TW.md#渠道) 中的 AA-05 與 CH-07 列。
 
 ## Super Agent 工作層
 
-Super Agent 工作層把一個超出單次回覆的請求，變成結構化、可稽核的工作：
+**Super Agent 接手一個大請求（需要不只一次回覆才能完成的請求），把它變成有計畫的工作，讓人可以核准，事後也能查核。** 它把請求拆成若干部分，決定每部分由哪個 AI 代理來做，把需要人工核准的步驟攔下來，並記錄結果是如何評判的。
+
+FinHub Super Agent 起源於 DeepSeek Super Agent 原型。它由 FinHub 自行實作，不是 DeepSeek 的程式碼，也不構成與 DeepSeek 的合作或從屬關係。
+
+**使用情境。** 經理要求對供應商合約做一次季度審查。Super Agent 記錄這項工作中 AI 代理可以做什麼、不能做什麼（任務授權），把工作拆成工單，例如收集合約、彙整風險，把每個工單指派給租戶運行時上的 AI 代理，並把策略攔下的步驟送到核准收件匣交給人處理。工作完成後，結果以及結果如何被評判（評估）都有紀錄。
+
+請求的流轉過程如下：
 
 ```
 請求 ─▶ 任務授權 (Mandate) ─▶ 工單 (Ticket) ─▶ 指派 (Assignment) ─▶ 核准收件匣 + 證據 ─▶ /ai/wake ─▶ 運行時（FinClaw · Hermes · Codex · DSH · pi-agent）─▶ 結果 + 評估 (Eval)
@@ -87,11 +95,13 @@ Super Agent 工作層把一個超出單次回覆的請求，變成結構化、�
 | **Eval（評估）** | 如何評判結果。 |
 | **核准收件匣** | 策略攔下的步驟，由人在這裡接受或拒絕。 |
 
-任務授權決定能否派發到適配器後面的租戶運行時。無論哪個運行時執行工單，核准、稽核、上限與急停都留在 FinHub。該工作層由 Finogeeks 自行實作。請用 [`docs/acceptance.zh-TW.md`](./docs/acceptance.zh-TW.md#super-agent) 中的 SA-01 至 SA-06 列，對照你們發佈版本實際提供的介面打分。詳見 [`docs/capabilities.zh-TW.md#super-agent-工作層`](./docs/capabilities.zh-TW.md#super-agent-工作層)。
+任務授權決定能否派發到適配器後面的租戶運行時。無論哪個運行時執行工單，核准、稽核、上限與急停都留在 FinHub。請用 [`docs/acceptance.zh-TW.md`](./docs/acceptance.zh-TW.md#super-agent) 中的 SA-01 至 SA-06 列，對照你們發佈版本實際提供的介面打分。詳見 [`docs/capabilities.zh-TW.md#super-agent-工作層`](./docs/capabilities.zh-TW.md#super-agent-工作層)。
 
 ## FinSafe：輕量級沙箱即服務
 
-許多 AI 代理平台為每個沙箱單獨起一台 microVM 或一個 Docker 容器來隔離工作。**FinSafe 走更輕的路線：** 每個 AI 代理動作都在由作業系統強制執行的獨立短時單元中運行，每次執行一個沙箱，而不是在步驟之間閒置的長駐虛擬機。在 FinHub 伺服器端，這些單元就是沙箱即服務（Sandbox-as-a-Service），並且**預設開啟**。
+AI 代理執行指令或呼叫工具時，這個動作不應該碰到它無權接觸的檔案、網路或資源。許多 AI 代理平台為每個沙箱單獨起一台 microVM 或一個 Docker 容器來隔離工作。**FinSafe 走更輕的路線：** 每個 AI 代理動作都在由作業系統強制執行的獨立短時單元中運行，每次執行一個沙箱，而不是在步驟之間閒置的長駐虛擬機。在 FinHub 伺服器端，這些單元就是沙箱即服務（Sandbox-as-a-Service），並且**預設開啟**。
+
+**使用情境。** AI 代理被要求摘要一份報告，為此執行一個腳本。腳本在自己的 FinSafe 單元中執行。如果該單元的策略禁止連網，腳本就無法存取網路，並且只能看到策略允許的檔案。這一步完成後，單元即被銷毀。
 
 | 平台 | 單元如何強制執行 |
 |------|------------------|
@@ -109,7 +119,9 @@ Super Agent 工作層把一個超出單次回覆的請求，變成結構化、�
 
 ## OpenLoop：主動跟進承諾
 
-使用者，或該對話中的 AI 代理，可以留下一個**一次性跟進**：一條指令和一個 **30 天內**的到期時間。到點後，FinHub 喚醒**同一個對話**，帶著工具執行這條指令，並把結果寫回原討論串。
+**OpenLoop 讓你請 AI 代理稍後回到同一個對話，一次性處理某件事。** 使用者，或該對話中的 AI 代理，可以留下一個**一次性跟進**：一條指令和一個 **30 天內**的到期時間。到點後，FinHub 喚醒**同一個對話**，帶著工具執行這條指令，並把結果寫回原討論串。
+
+**使用情境。** 週一你對 AI 代理說：「週四上午 10 點，看看供應商有沒有寄來簽好的合約，在這裡告訴我。」AI 代理會確認時間，但不會馬上執行。週四，同一個對話被喚醒，完成檢查，並把答案寫在那個討論串裡，你在當初提問的地方就能看到。如果你說的是「每週四」，這種重複性工作會交給排程（cron）。
 
 - **簽章喚醒。** 喚醒呼叫由 `OPEN_LOOP_WAKE_JWT_SECRET` 認證，該密鑰由 `gen-secrets.sh` 產生。
 - **不靜默回退。** 沒有宣告支援開環喚醒的運行時會回傳明確的不支援錯誤，而不是悄悄換個地方執行。
@@ -122,7 +134,9 @@ Super Agent 工作層把一個超出單次回覆的請求，變成結構化、�
 
 ## 非同步 Actor 模式
 
-每次 AI 代理執行都是一個 actor，為一個工作階段非同步承接工作。
+**每個對話由一個工作者按順序處理訊息，即使涉及多則訊息、核准和其他 AI 代理，對話也保持有序。** 用技術術語來說，每次 AI 代理執行都是一個 actor，為一個工作階段非同步承接工作。
+
+**使用情境。** 你請 AI 代理草擬一份方案，在它完成之前又傳了一句「再加上報價」。第二則訊息不會另外啟動一個工作者與前一個搶工作，而是排隊等待，或進入工作階段信箱，你會按順序收到回覆，回覆邊產生邊顯示。如果草擬過程需要一個受監督的操作，例如把檔案存到共用位置，AI 代理會暫停，由人在獨立通道上核准或拒絕。AI 代理無法自我核准。
 
 - **每個工作階段一個工作者。** 第二則訊息會等待，或進入工作階段信箱，而不會再起一個相互競爭的工作者。
 - **串流與檢查點。** 回覆以分塊串流到達；長任務與排程任務在啟用後可從持久檢查點恢復。
@@ -134,26 +148,34 @@ Super Agent 工作層把一個超出單次回覆的請求，變成結構化、�
 
 ## E-mail Reloop：AI 代理信箱渠道
 
-選用的 `email-connector` 以**自建 Reloop** 為基礎，在一個已驗證的寄件網域上，為每個 `(tenant, user, agent)` 提供獨立信箱（**綁定模型 A**：每個租戶同一時間最多綁定一個寄件地址）。
+**有了郵件 Reloop，人們可以透過電子郵件與 AI 代理協作：寄一封信給它，它在同一個郵件討論串中回覆。** 選用的 `email-connector` 以**自建 Reloop** 為基礎，在一個已驗證的寄件網域上，為每個使用者與 AI 代理組合提供獨立信箱，即每個 `(tenant, user, agent)` 一個（**綁定模型 A**：每個租戶同一時間最多綁定一個寄件地址）。
 
 - 收件透過 **HMAC 簽章的 Reloop webhook** 抵達，並在該郵件討論串中交給 AI 代理。
 - 外寄回覆經 FinHub delivery 從你們已驗證的網域寄出。
 - 全部運行在你們自己的基礎設施上。連接器預設關閉，停掉它也不會停掉網頁對話。
 
+**使用情境。** 一位習慣用信箱的同事寄了一封提問信給自己的 AI 代理。AI 代理在該郵件討論串中收到它，並從你們已驗證的網域以電子郵件回覆，同事不需要打開網頁對話。
+
 部署、DNS 與驗證見 [`docs/operations/email-channel.zh-TW.md`](./docs/operations/email-channel.zh-TW.md)。
 
 ## 自我監控與受監督自癒
 
-FinHub 支援在你們自己的伺服器上自我監控。監控堆疊是選用的：重用你們既有的 Prometheus，或隨發佈套件部署 Prometheus、Alertmanager 與 Grafana。
+**FinHub 可以在你們的伺服器上留意自身的健康狀況，出問題時通知團隊，並提出由人工核准的修復建議。** FinHub 支援在你們自己的伺服器上自我監控。監控堆疊是選用的：重用你們既有的 Prometheus，或隨發佈套件部署 Prometheus、Alertmanager 與 Grafana。
 
 - **指標與告警。** 重用你們的 Prometheus（路徑 A），或部署 Prometheus、Alertmanager 與 Grafana（路徑 B）。告警包括 `FinHubFinOpsAdapterProbeFailed` 與 `FinHubFinOpsCapabilityRegression`。見 [`docs/operations/monitoring.zh-TW.md`](./docs/operations/monitoring.zh-TW.md)。
 - **診斷。** 發佈套件中的 `doctor.sh` 在每次啟動與升級後檢查整套服務。
 - **事件路由。** Slack、飛書、SMTP 郵件、釘釘、企業微信或通用 JSON webhook。見 [`docs/operations/finops-notifications.zh-TW.md`](./docs/operations/finops-notifications.zh-TW.md)。
 - **`finops-staff`。** 接收 Alertmanager webhook 並診斷，執行**經人工核准、在允許清單內**的修復，例如 `log_rotate`、`fleet_restart` 與 `fleet_set_desired_replicas`。策略預設 `readonly`；自動執行與閉環保持關閉（`FINOPS_STAFF_AUTO_ACT_DISABLED=true`、`FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`）。停掉它也不會停掉對話。見 [`docs/operations/finops-staff.zh-TW.md`](./docs/operations/finops-staff.zh-TW.md)。
 
+**使用情境。** 夜裡，某租戶的 AI 代理運行時不再回應健康檢查。如果啟用了監控，告警會被觸發，並送到團隊選定的渠道，例如 Slack 或電子郵件。如果啟用了 `finops-staff`，它會診斷告警，並從允許清單中提出修復建議，例如重啟該運行時。在人工核准之前不會執行任何修復；停掉 `finops-staff` 也不影響對話。
+
 ## 蜜標：誘餌憑證
 
-**當 AI 代理去了不該去的地方，誘餌會告訴你。** 蜜標是選用的誘餌憑證。FinSafe 把標準誘餌投放在 AI 代理能觸及的位置；一旦誘餌出現在模型即將讀取的內容中，已接入的掃描器按租戶模式回應：
+**蜜標是作為誘餌放置的假憑證。AI 代理一旦取用，你就會知道。** 蜜標是選用的，隨附時為關閉狀態。FinSafe 把標準誘餌投放在 AI 代理能觸及的位置；一旦誘餌出現在模型即將讀取的內容中，已接入的掃描器按租戶模式回應。
+
+**使用情境。** AI 代理被要求查看一個工作區，過程中讀取了 FinSafe 投放在那裡的一個誘餌憑證。當這個誘餌出現在模型即將讀取的內容中時，掃描器就會發現。在 `shadow` 模式下只記錄這次觸發，供團隊事後查看；在 `alert` 模式下團隊還會收到告警；在 `deny` 模式下，執行會在該掃描器中停止。無論哪種模式，你都能知道有 AI 代理去了不該去的地方。
+
+三種模式如下：
 
 | 模式 | 結果 |
 |------|------|
