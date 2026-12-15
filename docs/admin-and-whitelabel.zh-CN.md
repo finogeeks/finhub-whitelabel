@@ -10,7 +10,7 @@ FinHub 管理端已经可以改 Logo、文案，并拉取预置技能。本仓�
 
 | 层 | 内容在哪 | 谁来改 | 重新应用或升级后是否保留 |
 | --- | --- | --- | --- |
-| **L0 — 发布包** | 离线发布包：镜像、compose/Helm、`.env.example`（含随包 license）、`config/services.yaml` | 供应商 | 由下一个发布包替换。`.env` 里的密钥和供应商签发的 license 会保留。 |
+| **L0 — 发布包** | 离线发布包：镜像、compose/Helm、`.env.example`（含随包 license）、`config/services.yaml` | 供应商 | 由下一个发布包替换。`.env` 里的密钥会保留；随包 license 随新发布包刷新。 |
 | **L1 — 本仓库** | `branding/`、`persona-templates.json`、`deploy/` 覆盖层、`deploy/enabled-capabilities.json` | 你们的 fork，用 Git 管理 | 每次升级或仓库改动后，重新执行 `./scripts/apply-whitelabel.sh "$WL_REPO"`。 |
 | **L2 — 管理端** | identity `platform_settings`、租户、技能、模型 | 运维，在运行时修改 | 保留。重新应用不会覆盖在管理端改过的文案或 Logo。 |
 

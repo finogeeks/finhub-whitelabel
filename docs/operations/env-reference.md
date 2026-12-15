@@ -4,7 +4,7 @@
 
 Your release ships `.env.example`. Copy to `.env` via `init-env.sh`. **Never commit real values** to git or paste them in tickets.
 
-Legend: **Auto** = `gen-secrets.sh` or `init-env.sh` fills when placeholder/empty; **Human** = operator or supplier; **Secret** = treat as credential; **Optional** = preflight does not require.
+Legend: **Auto** = `gen-secrets.sh` or `init-env.sh` fills when placeholder/empty; **Human** = operator; **Secret** = treat as credential; **Optional** = preflight does not require.
 
 ## Bootstrap flow
 
@@ -55,7 +55,7 @@ Stdout after gen-secrets may list `Optional finops filled: …` (**names only**)
 
 | Variable | Secret | Notes |
 |----------|--------|-------|
-| `DEPLOYMENT_LICENSE_KEY` | Yes | Bundled in a default release (`# deployment-license-source=bundled` comment above it), or supplier-issued — never generated |
+| `DEPLOYMENT_LICENSE_KEY` | Yes | Bundled in a default release (`# deployment-license-source=bundled` comment above it) — never generated |
 | `DEPLOYMENT_LICENSE_CIPHER` | Yes | Same source as the key — never generated |
 
 Missing or invalid license → identity-service refuses to start.
@@ -133,6 +133,6 @@ Example overlays: [`deploy/helm/values-finops-staff-auth.example.yaml`](../../de
 ## JWT and license
 
 - **JWT keys** — Files on disk + `.env`; rotate via re-run init/fleet key sync procedures in release docs.
-- **License** — A default release ships a bundled pair in `.env.example`. Paste a supplier-issued pair over those lines when the supplier provides one; `upgrade-offline-release.sh` keeps it (`--keep-license` / `--replace-license` override). This package does not ship a license generator.
+- **License** — A default release ships a bundled pair in `.env.example`. Upgrades refresh it from the new release. This package does not ship a license generator.
 
 Full stub list: `.env.example` section 11 (finops) in your release tree.

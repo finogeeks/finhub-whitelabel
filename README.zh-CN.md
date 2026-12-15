@@ -8,7 +8,7 @@
 > 运行 `curl -fsSL https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/docs/agent-setup.md`，完整阅读全部内容，然后为我安装 FinHub。
 > ```
 >
-> 智能体会按 [`docs/agent-setup.md`](./docs/agent-setup.md)（英文）操作，安装顺序与[快速开始](#快速开始)相同。安装过程中会停下来一次，等待供应商许可证和模型密钥，因此无法在无人参与的情况下完成。
+> 智能体会按 [`docs/agent-setup.md`](./docs/agent-setup.md)（英文）操作，安装顺序与[快速开始](#快速开始)相同。安装过程中会停下来一次，等待模型密钥，因此无法在无人参与的情况下完成。
 
 
 ### 企业级多租户智能体治理平台。适合在企业自己的服务器上本地部署。
@@ -238,7 +238,7 @@ FinHub 便于在本地定制。产品名、登录主文案、Logo 与人设包�
 
 **编码智能体** — 从 [`AGENTS.md`](./AGENTS.md) 开始（技能顺序、tarball 依赖、密钥规则），然后加载 [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md)。供人阅读的部署流程：[`docs/agent-deploy-runbook.zh-CN.md`](./docs/agent-deploy-runbook.zh-CN.md)。
 
-1. **前置条件** — Docker Engine + Compose v2；供应商提供的 manifest、bundle、架构与受信密钥，供 `./scripts/release/finhub-install-bundle.sh` 使用；`LLM_API_KEY`；`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER` 在默认发布包中随包内置，否则由供应商提供。本仓库不生成这些值。
+1. **前置条件** — Docker Engine + Compose v2；供应商提供的 manifest、bundle、架构与受信密钥，供 `./scripts/release/finhub-install-bundle.sh` 使用；`LLM_API_KEY`；`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER` 在默认发布包中随包内置。本仓库不生成这些值。
 2. **克隆** — `git clone https://github.com/finogeeks/finhub-whitelabel`（或将本仓库用作 GitHub 模板）。
 3. **定制** — 参阅 [`docs/customize.zh-CN.md`](./docs/customize.zh-CN.md)。
    - 产品文案 + 认证界面 → [`branding/platform-settings.json`](./branding/platform-settings.json)

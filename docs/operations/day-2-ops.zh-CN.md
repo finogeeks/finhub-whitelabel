@@ -50,7 +50,7 @@ Linux 管道缓冲时可：`LOG_FILES=./fleet.log ./scripts/fleet.sh up -d`。
 | `USER_SECRETS_KEK` | 若支持，使用 `USER_SECRETS_KEK_PREVIOUS` 与版本字段重加密 |
 | JWT PEM | 按 init-env 流程重生成；用户需重新登录 |
 | finops Webhook 令牌 | 更新 `.env`；占位符可再跑 `gen-secrets.sh`；重启 finops-staff |
-| 部署许可证 | 只用供应商签发的两行覆盖 `DEPLOYMENT_LICENSE_*`。升级会保留；随包许可证会换成新发布包的（`upgrade-offline-release.sh` 可用 `--keep-license` / `--replace-license`） |
+| 部署许可证 | 升级时随包许可证会换成新发布包的（`upgrade-offline-release.sh`） |
 
 `gen-secrets.sh` **不会覆盖**非占位符的运维取值。
 
@@ -66,8 +66,6 @@ Linux 管道缓冲时可：`LOG_FILES=./fleet.log ./scripts/fleet.sh up -d`。
 docker volume ls | grep chatkit   # 清理前确认
 ```
 
-许可证归还/下线按合同约定。
-
 ## 故障排查
 
 | 现象 | 检查 |
@@ -79,7 +77,7 @@ docker volume ls | grep chatkit   # 清理前确认
 | LLM 错误 | `LLM_API_KEY`、`LLM_BASE_URL`、模型名 |
 | finops Webhook 401 | Alertmanager Bearer 与 `FINOPS_STAFF_ALERT_WEBHOOK_TOKEN` 一致 |
 | 无通知 | `FINOPS_STAFF_NOTIFY_CHANNELS` 列出通道但 URL 为空 → 启动警告；或告警 `severity` 低于 `FINOPS_STAFF_NOTIFY_MIN_SEVERITY`（默认 `warning`）— 诊断成功、跳过通知 |
-| 预检未通过 | 填入 `LLM_API_KEY`，发布包未内置许可证时再填供应商许可证，然后执行 `./scripts/preflight-env.sh`。预检失败时不要启动舰队。 |
+| 预检未通过 | 填入 `LLM_API_KEY`，并确认发布包已内置 `DEPLOYMENT_LICENSE_*`，然后执行 `./scripts/preflight-env.sh`。预检失败时不要启动舰队。 |
 
 启用 finops-staff 时，用 `GET http://<host>:26116/internal/doctor`（认证方式见发布包说明）核对姿态。客户环境应看到 `auto_act_disabled: true`、`closed_loop_enabled: false`，以及与 `.env` 一致的通知通道列表。
 

@@ -4,13 +4,13 @@ You are a coding agent with a shell, and the person is in this chat. FinHub is a
 
 This file is the Docker Compose install path. **Kubernetes is not this path**: do not run `helm upgrade` or any Helm install as another way to start FinHub.
 
-**This install cannot finish unattended.** It pauses once for human values in `.env`. A default release often already ships a bundled deployment license in `.env.example` (copied by `init-env.sh`); the person must still supply `LLM_API_KEY`, and must supply `DEPLOYMENT_LICENSE_KEY` / `DEPLOYMENT_LICENSE_CIPHER` when the release did not bundle them. Plan for that stop.
+**This install cannot finish unattended.** It pauses once for human values in `.env`. A default release ships a bundled deployment license in `.env.example` (copied by `init-env.sh`); the person must still supply `LLM_API_KEY`. Plan for that stop.
 
 **Check you have all of it.** This file has nine numbered steps, and its last line is `End of setup file.` If you see fewer steps or no such line, you were given a summary or a truncated copy. Do not start. Fetch the exact file with `curl -fsSL https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/docs/agent-setup.md` and read all of it.
 
 ## Rules for you
 
-- Never invent `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, or `LLM_API_KEY`. A default release may already include a bundled license pair in `.env.example` (marked `# deployment-license-source=bundled`); otherwise the supplier issues the license. The person supplies the model key. Never substitute random values or placeholders.
+- Never invent `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, or `LLM_API_KEY`. A default release includes a bundled license pair in `.env.example` (marked `# deployment-license-source=bundled`). The person supplies the model key. Never substitute random values or placeholders.
 - Never print secrets, license material, passwords, bearer tokens, or signature material to the chat, logs, or any report. Refer to them by variable **name** only.
 - Do not install Docker, Docker Compose, `openssl`, `bun`, or any other system toolchain without asking the person first. Check what is already installed.
 - On any error or failed check, stop that step and show the person the exact command output (with secret values redacted). Do not work around a failure, skip a step, or replace a missing script with another command.
@@ -95,7 +95,7 @@ The command contract below is the only install sequence. Run every command from 
 1. `./scripts/release/finhub-install-bundle.sh` — manifest, bundle, arch, trusted keys
 2. `./scripts/init-env.sh`
 3. `./scripts/gen-secrets.sh`
-4. Human: `LLM_API_KEY`, plus `DEPLOYMENT_LICENSE_KEY` / `DEPLOYMENT_LICENSE_CIPHER` when the release did not bundle them — **stop** until all required names are present in `.env`
+4. Human: `LLM_API_KEY` — **stop** until it is present in `.env` (confirm `DEPLOYMENT_LICENSE_KEY` / `DEPLOYMENT_LICENSE_CIPHER` came from the release)
 5. `./scripts/preflight-env.sh` — the only resume command
 6. `./scripts/load-images.sh`
 7. `./scripts/fleet.sh up -d` — the only start command
@@ -148,16 +148,16 @@ If `.env.example` marks `LLM_BASE_URL` required, check that name the same way an
 
 ---
 
-## 6. Stop for the model key (and license if not bundled)
+## 6. Stop for the model key
 
 **Stop here.** This is the point where the install waits for a person. Do not continue, and do not start the fleet, until every line below that is still waiting is present in `.env`:
 
-- [ ] `DEPLOYMENT_LICENSE_KEY` (bundled in a default release; otherwise supplier-issued — ask the person or their supplier)
-- [ ] `DEPLOYMENT_LICENSE_CIPHER` (same source as the key)
+- [ ] `DEPLOYMENT_LICENSE_KEY` (bundled in a default release — already set after `init-env.sh`)
+- [ ] `DEPLOYMENT_LICENSE_CIPHER` (same)
 - [ ] `LLM_API_KEY` (always required from the person)
 - [ ] `LLM_BASE_URL`, only if `.env.example` marks it required
 
-If the license lines are already `present` after `init-env.sh`, tell the person only the names that are still `waiting` (usually `LLM_API_KEY`). If the license lines are `waiting`, ask for a supplier-issued pair or confirm the release was packed without a bundle (`SKIP_DEPLOYMENT_LICENSE_BUNDLE`). Do not ask them to paste values into the chat. Do not write these values yourself unless the person gives them to you for that purpose, and never invent them.
+If the license lines are already `present` after `init-env.sh`, tell the person only the names that are still `waiting` (usually `LLM_API_KEY`). If the license lines are `waiting`, stop and ask for a complete default release that includes the bundled license. Do not ask them to paste values into the chat. Do not write these values yourself unless the person gives them to you for that purpose, and never invent them.
 
 **Check:** When the person confirms, repeat the name-only presence check from step 5. If any name is still waiting, stop again.
 
@@ -230,9 +230,9 @@ Optional features (email, finops-staff, monitoring, OAuth, honeytokens) stay off
 Report to the person:
 
 - Release version from the manifest, the release workdir, and `WL_REPO`.
-- Which contract commands ran, in order (`finhub-install-bundle.sh` → `init-env.sh` → `gen-secrets.sh` → human `LLM_API_KEY` and license if not bundled → `preflight-env.sh` → `load-images.sh` → `fleet.sh up -d` → `doctor.sh` → `apply-whitelabel.sh`). Name any that were missing or did not run.
+- Which contract commands ran, in order (`finhub-install-bundle.sh` → `init-env.sh` → `gen-secrets.sh` → human `LLM_API_KEY` → `preflight-env.sh` → `load-images.sh` → `fleet.sh up -d` → `doctor.sh` → `apply-whitelabel.sh`). Name any that were missing or did not run.
 - The compose file name from the unpacked release README, if it differed.
-- Human values `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, `LLM_API_KEY`: present or still waiting. Say whether the license looked bundled or supplier-issued. **Names only.**
+- Human values `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, `LLM_API_KEY`: present or still waiting. **Names only.**
 - `apply-whitelabel.sh`: the admin URL, and the password file path and mode if it wrote one. Never the password.
 - finhub-verify counts: Core Pass, Core Fail, declared Pass / declared total, other N/A, the Fail IDs, and whether the gate passed.
 - Optional features: left off, or enabled because the person asked.

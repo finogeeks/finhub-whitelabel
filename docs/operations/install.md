@@ -7,7 +7,7 @@ Scripts below ship in the FinHub offline release. This repo does not implement t
 ## Prerequisites
 
 - Docker + Compose v2, `openssl`, `bun`
-- Deployment license (`DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`): a default release bundles one in `.env.example`. Otherwise the supplier issues it.
+- Deployment license (`DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`): a default release bundles one in `.env.example`.
 - LLM endpoint and `LLM_API_KEY` for production (dev mock LLM is not sufficient for real users)
 
 ## Public entry

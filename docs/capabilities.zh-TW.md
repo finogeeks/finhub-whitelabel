@@ -29,7 +29,7 @@
 
 | 能力 | 地端預設姿態 | 需要外部帳戶？ | 詳見 |
 |------|--------------|----------------|------|
-| 身分、工作階段、租戶，以及平台 / 租戶 / 審核角色 | 隨發佈套件堆疊開啟 | 發佈套件授權（隨套件內建或供應商簽發） | [治理](#治理身分與稽核) |
+| 身分、工作階段、租戶，以及平台 / 租戶 / 審核角色 | 隨發佈套件堆疊開啟 | 發佈套件授權（隨套件內建） | [治理](#治理身分與稽核) |
 | 串流對話 | 開啟 | 真實推論需要 `LLM_API_KEY` | [冒煙清單](./smoke-checklist.zh-TW.md) |
 | 人設包 | 一次替換之後開啟 | 否 | [人設包](./persona-pack-pin.zh-TW.md) |
 | 產品名、登入主文案、表單文案 | 由 `apply-whitelabel.sh` 寫入；重複執行保留管理端修改 | 否 | [管理端與本儲存庫](./admin-and-whitelabel.zh-TW.md) |
@@ -97,7 +97,7 @@ FinHub 決定誰可以使用哪些 AI 代理和工具，在何種任務授權與
 - **配額。** 並行和每分鐘請求可以按處理程序、按使用者封頂。迭代次數、token 預算和費用的租戶預設值來自設定。使用者級覆蓋來自身分服務。
 - **白標。** 本儲存庫播種產品文案和 Logo，掛載品牌資源，固定人設包，並宣告啟用的能力。上線後的 Logo、文案和預置技能同步在管理端完成；重新套用本儲存庫會保留這些修改。見 [admin-and-whitelabel.zh-TW.md](./admin-and-whitelabel.zh-TW.md) 與 [customize.zh-TW.md](./customize.zh-TW.md)。
 
-授權欄位：`DEPLOYMENT_LICENSE_KEY` 與 `DEPLOYMENT_LICENSE_CIPHER`。預設發佈套件在 `.env.example`（Helm 為 `values-license.bundled.yaml`）裡內建一份；供應商簽發的正式授權可直接取代。本範本不會產生它們。授權缺失或無效時，identity-service 拒絕啟動。
+授權欄位：`DEPLOYMENT_LICENSE_KEY` 與 `DEPLOYMENT_LICENSE_CIPHER`。預設發佈套件在 `.env.example`（Helm 為 `values-license.bundled.yaml`）裡內建一份。本範本不會產生它們。授權缺失或無效時，identity-service 拒絕啟動。
 
 ## 技能、範本與工具
 

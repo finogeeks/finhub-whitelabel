@@ -7,7 +7,7 @@
 ## 前置條件
 
 - Docker + Compose v2、`openssl`、`bun`
-- 部署授權（`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`）：預設發佈套件在 `.env.example` 中內建一份；否則由供應商簽發。
+- 部署授權（`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`）：預設發佈套件在 `.env.example` 中內建一份。
 - 生產環境需設定 LLM 端點與 `LLM_API_KEY`（開發用 mock LLM 不能承載真實使用者）
 
 ## 公開入口
