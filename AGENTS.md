@@ -15,7 +15,7 @@ This repository is the **customer-facing** documentation and artifact template f
 | 0a | [`docs/acceptance.md`](./docs/acceptance.md) | Check-off table for a white-label deploy |
 | 0b | [`docs/capabilities.md`](./docs/capabilities.md) | Operator inventory and which controls stay off |
 | 1 | [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md) | Customer install contract: unpack the tarball from `docs/agent-setup.md`, then fleet → `apply-whitelabel.sh` |
-| 1a | [`docs/agent-setup.md`](./docs/agent-setup.md) | Coding-agent first install. The tarball URL is in that file. Do not ask for it. |
+| 1a | [`docs/agent-setup.md`](./docs/agent-setup.md) | Coding-agent first install. The tarball URL is in that file. Do not ask for it. Do ask where to clone this repo and whether to use seed branding before cloning or applying. |
 | 1b | [`docs/admin-and-whitelabel.md`](./docs/admin-and-whitelabel.md) | Admin logo/copy and preset-skill sync vs this repo's seeds |
 | 1c | [`skills/finhub-verify/SKILL.md`](./skills/finhub-verify/SKILL.md) | Score Core rows in `docs/acceptance.md` (Pass / Fail / N/A) |
 | 2 | [`docs/agent-deploy-runbook.md`](./docs/agent-deploy-runbook.md) | Same path in operator form: bundle → fleet → doctor → white-label → verify |
