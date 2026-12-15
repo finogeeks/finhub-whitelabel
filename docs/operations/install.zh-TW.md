@@ -10,30 +10,13 @@
 - 部署授權（`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`）：預設發佈套件在 `.env.example` 中內建一份。
 - `LLM_API_KEY` 安裝時可選（之後在管理端或 `.env` 設定真實推論；起棧可用 mock）
 
-## 交付形態
+## 安裝套件
 
-| 形態 | 你拿到什麼 | 工作目錄 | 是否需要 `finhub-install-bundle.sh` |
-|------|------------|----------|-------------------------------------|
-| **A（預設）** | pack-release / COS 離線包，解壓為 `chatkit-offline-release-*-linux-<arch>/` | `deploy/` | **否**（套件內本來就沒有） |
-| **B（簽名安裝）** | manifest + `.minisig` + bundle + `trusted-keys` | 安裝指令解出後的 `deploy/` | **是** |
-
-## 公開入口（僅形態 B）
-
-僅當你有簽名四件套，且環境裡帶有該指令時：
-
-```bash
-./scripts/release/finhub-install-bundle.sh \
-  --manifest <manifest> \
-  --bundle <bundle> \
-  --arch amd64 \
-  --trusted-keys <trusted-keys>
-```
-
-`--arch` 為 `amd64` 或 `arm64`。受信金鑰檔由供應商提供。不要從正在安裝的 bundle 內部取出。形態 A 請略過整節。
+下載並解壓 [`docs/agent-setup.md`](../agent-setup.md) 中的 tarball。它是 linux-amd64。在解壓出的 **`deploy/`** 裡工作。不要尋找 `finhub-install-bundle.sh`。
 
 ## 引導順序
 
-只有這一條順序。在 **`deploy/`** 下執行（形態 A 解壓後，或形態 B 安裝指令完成後）。
+只有這一條順序。在 **`deploy/`** 下執行。
 
 ```bash
 ./scripts/init-env.sh

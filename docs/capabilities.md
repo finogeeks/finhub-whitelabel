@@ -232,7 +232,7 @@ Slack in this template is a **finops-staff incident webhook**, not an agent conv
 
 | Area | Posture | Runbook |
 |------|---------|---------|
-| Install | `finhub-install-bundle.sh` → `init-env` → `gen-secrets` → `preflight` → `load-images` → `fleet.sh up -d` → `doctor` → `apply-whitelabel.sh` | [install.md](./operations/install.md) |
+| Install | tarball in [agent-setup.md](./agent-setup.md) → `init-env` → `gen-secrets` → `preflight` → `load-images` → `fleet.sh up -d` → `doctor` → `apply-whitelabel.sh` | [install.md](./operations/install.md) |
 | Monitoring | Path A reuses your Prometheus. Path B deploys one. Both optional. | [monitoring.md](./operations/monitoring.md) |
 | finops-staff | Off. If enabled: `readonly` unless security has signed off on `supervised`. Auto-act off. Closed-loop off. | [finops-staff.md](./operations/finops-staff.md) |
 | Notify | Off until a channel URL is set. Severity floor defaults to `warning`. | [finops-notifications.md](./operations/finops-notifications.md) |

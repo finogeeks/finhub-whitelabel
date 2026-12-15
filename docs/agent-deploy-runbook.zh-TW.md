@@ -20,19 +20,9 @@
 
 ## 階段 A — 發佈套件執行環境（`deploy/`）
 
-**形態 A（預設）：** 解壓 pack-release 離線包，工作目錄為 `…/chatkit-offline-release-…/deploy`。**不要**要求 `finhub-install-bundle.sh`。
+下載並解壓 [`docs/agent-setup.md`](./agent-setup.md) 中的 tarball。工作目錄為 `…/chatkit-offline-release-…/deploy`。**不要**要求 `finhub-install-bundle.sh`。
 
-**形態 B（選用）：** 僅當你有 manifest + bundle + arch + trusted-keys 時：
-
-```bash
-./scripts/release/finhub-install-bundle.sh \
-  --manifest <manifest> \
-  --bundle <bundle> \
-  --arch amd64 \
-  --trusted-keys <trusted-keys>
-```
-
-然後在 `deploy/` 下執行唯一啟動順序。確認隨套件 `DEPLOYMENT_LICENSE_*`；`LLM_API_KEY` 可留空。不要略過預檢。
+在 `deploy/` 下執行唯一啟動順序。確認隨套件 `DEPLOYMENT_LICENSE_*`；`LLM_API_KEY` 可留空。不要略過預檢。
 
 ```bash
 ./scripts/init-env.sh
@@ -69,8 +59,7 @@
 
 ## 代理核對清單
 
-- [ ] 交付形態：A（僅 `deploy/`）或 B（先跑簽名 install-bundle）
-- [ ] 僅形態 B：`./scripts/release/finhub-install-bundle.sh`（manifest、bundle、arch、trusted keys）
+- [ ] 已按 [`docs/agent-setup.md`](./agent-setup.md) 下載並解壓；工作目錄是 `deploy/`
 - [ ] `init-env.sh` → `gen-secrets.sh`（冪等；`.env` 權限 600）
 - [ ] `.env` 中已有 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`（發佈套件內建；非指令產生）
 - [ ] `LLM_API_KEY` 可選（安裝時可空）
