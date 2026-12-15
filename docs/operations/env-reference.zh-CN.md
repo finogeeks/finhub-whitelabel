@@ -133,6 +133,6 @@ Compose 覆盖（`${FINOPS_STAFF_AUTO_ACT_DISABLED:-true}` / `${FINOPS_STAFF_CLO
 ## JWT 与许可证
 
 - **JWT** — 磁盘 PEM + `.env`；轮换见发布包说明。
-- **许可证** — 随包许可证有期限（默认打包后 90 天）；续期请联系供应商或换用新发布包。供应商签发的正式许可证直接覆盖随包的两行，`upgrade-offline-release.sh` 升级时会保留（可用 `--keep-license` / `--replace-license` 指定）。本包不提供许可证生成器。
+- **许可证** — 默认发布包在 `.env.example` 中内置一对。若供应商另行签发，直接覆盖这两行；`upgrade-offline-release.sh` 升级时会保留（可用 `--keep-license` / `--replace-license` 指定）。本包不提供许可证生成器。
 
 完整存根列表：发布树 `.env.example` 第 11 节（finops）。

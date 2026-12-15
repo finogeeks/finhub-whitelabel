@@ -7,7 +7,7 @@
 ## 前置条件
 
 - Docker + Compose v2、`openssl`、`bun`
-- 部署许可证（`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`）：默认发布包在 `.env.example` 中内置一份，`init-env.sh` 会显示其客户标签、到期时间和席位；否则由供应商签发。
+- 部署许可证（`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`）：默认发布包在 `.env.example` 中内置一份；否则由供应商签发。
 - 生产环境需配置 LLM 端点与 `LLM_API_KEY`（开发用 mock LLM 不能承载真实用户）
 
 ## 公开入口
@@ -33,7 +33,7 @@
 ./scripts/gen-secrets.sh
 ```
 
-1. **`init-env.sh`** — 若无 `.env` 则从 `.env.example` 创建；补齐 Hermes/FinSAFE 舰队默认值；在 `services/platform/identity-service/keys/` 生成 **JWT PEM** 并写入 `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` / `IDP_PUBLIC_KEY`；缺失时生成 A2A 委托密钥；显示随包许可证，或在许可证为空时提示。
+1. **`init-env.sh`** — 若无 `.env` 则从 `.env.example` 创建；补齐 Hermes/FinSAFE 舰队默认值；在 `services/platform/identity-service/keys/` 生成 **JWT PEM** 并写入 `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` / `IDP_PUBLIC_KEY`；缺失时生成 A2A 委托密钥；有随包许可证时确认已内置，为空时提示。
 
 2. **`gen-secrets.sh`** — 通过 `env-secrets-cli.ts` 幂等写入机器密钥；**不回显取值**；`.env` 设为 `600`。需要 `bun`。
 

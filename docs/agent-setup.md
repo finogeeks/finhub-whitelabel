@@ -128,7 +128,7 @@ cd <unpacked-release-root> && ./scripts/init-env.sh
 cd <unpacked-release-root> && ./scripts/gen-secrets.sh
 ```
 
-`init-env.sh` creates `.env` from `.env.example` when `.env` is missing. On a default release it may print the bundled license customer label, expiry, and seats (names and metadata only — never the key or cipher). `gen-secrets.sh` fills generated secrets, does not overwrite non-empty values, does not print values, and sets `.env` mode `600`. It does **not** mint `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, or `LLM_API_KEY`.
+`init-env.sh` creates `.env` from `.env.example` when `.env` is missing. On a default release it confirms that a bundled deployment license is already present (never prints the key or cipher). `gen-secrets.sh` fills generated secrets, does not overwrite non-empty values, does not print values, and sets `.env` mode `600`. It does **not** mint `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, or `LLM_API_KEY`.
 
 **Check:** Both commands exit 0, and `.env` exists with mode `600`:
 
@@ -152,7 +152,7 @@ If `.env.example` marks `LLM_BASE_URL` required, check that name the same way an
 
 **Stop here.** This is the point where the install waits for a person. Do not continue, and do not start the fleet, until every line below that is still waiting is present in `.env`:
 
-- [ ] `DEPLOYMENT_LICENSE_KEY` (bundled in a default release; `init-env.sh` prints its customer label, expiry, and seats. Otherwise supplier-issued — ask the person or their supplier)
+- [ ] `DEPLOYMENT_LICENSE_KEY` (bundled in a default release; otherwise supplier-issued — ask the person or their supplier)
 - [ ] `DEPLOYMENT_LICENSE_CIPHER` (same source as the key)
 - [ ] `LLM_API_KEY` (always required from the person)
 - [ ] `LLM_BASE_URL`, only if `.env.example` marks it required
@@ -232,7 +232,7 @@ Report to the person:
 - Release version from the manifest, the release workdir, and `WL_REPO`.
 - Which contract commands ran, in order (`finhub-install-bundle.sh` → `init-env.sh` → `gen-secrets.sh` → human `LLM_API_KEY` and license if not bundled → `preflight-env.sh` → `load-images.sh` → `fleet.sh up -d` → `doctor.sh` → `apply-whitelabel.sh`). Name any that were missing or did not run.
 - The compose file name from the unpacked release README, if it differed.
-- Human values `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, `LLM_API_KEY`: present or still waiting. Say whether the license looked bundled (from `init-env` metadata) or supplier-issued. **Names only.**
+- Human values `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, `LLM_API_KEY`: present or still waiting. Say whether the license looked bundled or supplier-issued. **Names only.**
 - `apply-whitelabel.sh`: the admin URL, and the password file path and mode if it wrote one. Never the password.
 - finhub-verify counts: Core Pass, Core Fail, declared Pass / declared total, other N/A, the Fail IDs, and whether the gate passed.
 - Optional features: left off, or enabled because the person asked.

@@ -97,7 +97,7 @@ FinHub decides who may use which agents and tools, under what mandates and appro
 - **Quotas.** Concurrency and requests per minute can be capped per process and per user. Per-tenant defaults for iterations, token budget, and cost are configuration. Per-user overrides come from identity.
 - **White-label.** This repo seeds the product copy and logo, mounts branding assets, pins a persona pack, and declares enabled capabilities. Day-2 logo, copy, and preset-skill sync stay in the admin console; re-applying the repo keeps those edits. See [admin-and-whitelabel.md](./admin-and-whitelabel.md) and [customize.md](./customize.md).
 
-License fields: `DEPLOYMENT_LICENSE_KEY` and `DEPLOYMENT_LICENSE_CIPHER`. A default release bundles a time-limited pair in `.env.example` (and in `values-license.bundled.yaml` for Helm); a supplier-issued pair replaces it. This template never generates them. Missing, expired, or invalid license material stops identity-service.
+License fields: `DEPLOYMENT_LICENSE_KEY` and `DEPLOYMENT_LICENSE_CIPHER`. A default release bundles a pair in `.env.example` (and in `values-license.bundled.yaml` for Helm); a supplier-issued pair replaces it. This template never generates them. Missing or invalid license material stops identity-service.
 
 ## Skills, templates, and tools
 
