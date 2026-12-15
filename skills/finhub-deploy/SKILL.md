@@ -81,7 +81,7 @@ finai-os-site (finaios.ai) and finaios-embed (embed.finaios.ai) are Finogeeks' h
 
 Stop the deploy until every line is present in `.env`. Do not invent values. Do not continue.
 
-- [ ] `DEPLOYMENT_LICENSE_KEY` (bundled in a default release; `init-env.sh` prints its customer label, expiry, and seats. Otherwise supplier-issued)
+- [ ] `DEPLOYMENT_LICENSE_KEY` (bundled in a default release; otherwise supplier-issued)
 - [ ] `DEPLOYMENT_LICENSE_CIPHER` (same source as the key)
 - [ ] `LLM_API_KEY`
 
@@ -154,7 +154,7 @@ Default off. Enable only when the operator asks. The compose file name comes fro
 |---------|------------|
 | A script in the command contract is missing | Stop. Report the name. Do not improvise a shorter sequence. |
 | `preflight-env.sh` lists names | Fill those names. Run `./scripts/preflight-env.sh` again. Do not start the fleet. |
-| License errors (`DEPLOYMENT_LICENSE_EXPIRED`, seat limit) | Use the bundled pair from the release `.env.example` or the supplier-issued pair. Never substitute random hex. A bundled license expires (90 days after packing by default); ask the supplier for a renewal or a newer release. |
+| License rejected | Use the bundled pair from the release `.env.example` or the supplier-issued pair. Never substitute random hex. If neither works, ask the supplier for a replacement pair or a newer release. |
 | LLM errors or empty replies | `LLM_API_KEY` set; `LLM_BASE_URL` when the release requires it. A mock or lab model is not a production model. |
 | Branding still upstream | Re-run `./scripts/apply-whitelabel.sh "$WL_REPO"` only when doctor is clean. Do not PUT by hand. If it reports kept Admin edits, the operator decides whether to pass `--force-platform-settings`. |
 | Persona picker shows the full catalog | The apply script's persona sync did not apply. Read its log. Do not compose-merge a second overlay by hand. |

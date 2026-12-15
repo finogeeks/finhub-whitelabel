@@ -133,6 +133,6 @@ Example overlays: [`deploy/helm/values-finops-staff-auth.example.yaml`](../../de
 ## JWT and license
 
 - **JWT keys** — Files on disk + `.env`; rotate via re-run init/fleet key sync procedures in release docs.
-- **License** — A bundled license expires (90 days after packing by default); ask the vendor for a renewal or a newer release. Paste a supplier-issued pair over the bundled lines; `upgrade-offline-release.sh` keeps it (`--keep-license` / `--replace-license` override). This package does not ship a license generator.
+- **License** — A default release ships a bundled pair in `.env.example`. Paste a supplier-issued pair over those lines when the supplier provides one; `upgrade-offline-release.sh` keeps it (`--keep-license` / `--replace-license` override). This package does not ship a license generator.
 
 Full stub list: `.env.example` section 11 (finops) in your release tree.
