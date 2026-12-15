@@ -4,13 +4,13 @@ You are a coding agent with a shell, and the person is in this chat. FinHub is a
 
 This file is the Docker Compose install path. **Kubernetes is not this path**: do not run `helm upgrade` or any Helm install as another way to start FinHub.
 
-**This install cannot finish unattended.** It pauses once for the person (or their supplier) to put the supplier license and the model key into `.env`. Plan for that stop.
+**This install cannot finish unattended.** It pauses once for human values in `.env`. A default release often already ships a bundled deployment license in `.env.example` (copied by `init-env.sh`); the person must still supply `LLM_API_KEY`, and must supply `DEPLOYMENT_LICENSE_KEY` / `DEPLOYMENT_LICENSE_CIPHER` when the release did not bundle them. Plan for that stop.
 
 **Check you have all of it.** This file has nine numbered steps, and its last line is `End of setup file.` If you see fewer steps or no such line, you were given a summary or a truncated copy. Do not start. Fetch the exact file with `curl -fsSL https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/docs/agent-setup.md` and read all of it.
 
 ## Rules for you
 
-- Never invent `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, or `LLM_API_KEY`. They come only from the supplier (license key and cipher) and the person (model key). Never substitute random values or placeholders.
+- Never invent `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, or `LLM_API_KEY`. A default release may already include a bundled license pair in `.env.example` (marked `# deployment-license-source=bundled`); otherwise the supplier issues the license. The person supplies the model key. Never substitute random values or placeholders.
 - Never print secrets, license material, passwords, bearer tokens, or signature material to the chat, logs, or any report. Refer to them by variable **name** only.
 - Do not install Docker, Docker Compose, `openssl`, `bun`, or any other system toolchain without asking the person first. Check what is already installed.
 - On any error or failed check, stop that step and show the person the exact command output (with secret values redacted). Do not work around a failure, skip a step, or replace a missing script with another command.
@@ -95,7 +95,7 @@ The command contract below is the only install sequence. Run every command from 
 1. `./scripts/release/finhub-install-bundle.sh` — manifest, bundle, arch, trusted keys
 2. `./scripts/init-env.sh`
 3. `./scripts/gen-secrets.sh`
-4. Human: `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, `LLM_API_KEY` — **stop** until all three are present
+4. Human: `LLM_API_KEY`, plus `DEPLOYMENT_LICENSE_KEY` / `DEPLOYMENT_LICENSE_CIPHER` when the release did not bundle them — **stop** until all required names are present in `.env`
 5. `./scripts/preflight-env.sh` — the only resume command
 6. `./scripts/load-images.sh`
 7. `./scripts/fleet.sh up -d` — the only start command
@@ -128,7 +128,7 @@ cd <unpacked-release-root> && ./scripts/init-env.sh
 cd <unpacked-release-root> && ./scripts/gen-secrets.sh
 ```
 
-`init-env.sh` creates `.env` from `.env.example` when `.env` is missing. `gen-secrets.sh` fills generated secrets, does not overwrite non-empty values, does not print values, and sets `.env` mode `600`. It does **not** create `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, or `LLM_API_KEY`.
+`init-env.sh` creates `.env` from `.env.example` when `.env` is missing. On a default release it may print the bundled license customer label, expiry, and seats (names and metadata only — never the key or cipher). `gen-secrets.sh` fills generated secrets, does not overwrite non-empty values, does not print values, and sets `.env` mode `600`. It does **not** mint `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, or `LLM_API_KEY`.
 
 **Check:** Both commands exit 0, and `.env` exists with mode `600`:
 
@@ -136,7 +136,7 @@ cd <unpacked-release-root> && ./scripts/gen-secrets.sh
 cd <unpacked-release-root> && ls -l .env
 ```
 
-Check whether the three human values are present by testing only for a non-empty value; this prints names and a yes/no, never values:
+Check whether the human values are present by testing only for a non-empty value; this prints names and a yes/no, never values:
 
 ```sh
 cd <unpacked-release-root> && for k in DEPLOYMENT_LICENSE_KEY DEPLOYMENT_LICENSE_CIPHER LLM_API_KEY; do
@@ -148,16 +148,16 @@ If `.env.example` marks `LLM_BASE_URL` required, check that name the same way an
 
 ---
 
-## 6. Stop for the supplier license and the model key
+## 6. Stop for the model key (and license if not bundled)
 
-**Stop here.** This is the point where the install waits for a person. Do not continue, and do not start the fleet, until every line below is present in `.env`:
+**Stop here.** This is the point where the install waits for a person. Do not continue, and do not start the fleet, until every line below that is still waiting is present in `.env`:
 
-- [ ] `DEPLOYMENT_LICENSE_KEY` (supplier only)
-- [ ] `DEPLOYMENT_LICENSE_CIPHER` (supplier only)
-- [ ] `LLM_API_KEY`
+- [ ] `DEPLOYMENT_LICENSE_KEY` (bundled in a default release; `init-env.sh` prints its customer label, expiry, and seats. Otherwise supplier-issued — ask the person or their supplier)
+- [ ] `DEPLOYMENT_LICENSE_CIPHER` (same source as the key)
+- [ ] `LLM_API_KEY` (always required from the person)
 - [ ] `LLM_BASE_URL`, only if `.env.example` marks it required
 
-Tell the person those names and nothing else, and ask them to put the values into `.env` themselves (or confirm they already did). Do not ask them to paste the values into the chat. Do not write these values yourself unless the person gives them to you for that purpose, and never invent them.
+If the license lines are already `present` after `init-env.sh`, tell the person only the names that are still `waiting` (usually `LLM_API_KEY`). If the license lines are `waiting`, ask for a supplier-issued pair or confirm the release was packed without a bundle (`SKIP_DEPLOYMENT_LICENSE_BUNDLE`). Do not ask them to paste values into the chat. Do not write these values yourself unless the person gives them to you for that purpose, and never invent them.
 
 **Check:** When the person confirms, repeat the name-only presence check from step 5. If any name is still waiting, stop again.
 
@@ -198,9 +198,9 @@ Only after doctor is clean:
 cd <unpacked-release-root> && WL_REPO="<absolute-clone-path>" && ./scripts/apply-whitelabel.sh "$WL_REPO"
 ```
 
-That one release command mounts the branding, syncs the persona pack, bootstraps the admin, writes the platform settings (`product_name` and `login_hero`), and uploads the logo. Do not do these as separate steps, do not merge compose overrides by hand, and do not PUT settings by hand. The compose file it merges is named by the unpacked release README.
+That one release command mounts the branding, syncs the persona pack, bootstraps the admin, writes the product copy from `branding/platform-settings.json` (including `product_name`, `login_hero`, and the optional form-copy fields when present), and uploads the logo. Do not do these as separate steps, do not merge compose overrides by hand, and do not PUT settings by hand. The compose file it merges is named by the unpacked release README. A later re-run keeps copy and logo edited in Admin (per field); pass `--force-platform-settings` only when the person asks for the Git seed to win. It lists `deploy/enabled-capabilities.json` when present; that file does not turn features on by itself.
 
-**Check:** The command exits 0. It prints the admin URL; record it. If it writes a one-time password file, record the file **path** and its **mode** (it should be `600`). Never print the password or a bearer token. If branding still shows the upstream defaults, re-run this same command only when doctor is clean.
+**Check:** The command exits 0. It prints the admin URL; record it. If it writes a one-time password file, record the file **path** and its **mode** (it should be `600`). Never print the password or a bearer token. If branding still shows the upstream defaults, re-run this same command only when doctor is clean. If it reports kept Admin edits, tell the person; do not pass `--force-platform-settings` unless they ask.
 
 ---
 
@@ -217,11 +217,11 @@ Summary of the verify rules (the two files above win if anything differs):
 
 - Write one row per acceptance ID into the release workdir as `finhub-verify-report.md`. Do not commit it. Do not put secret values, license material, or admin passwords in it.
 - Each result is **Pass**, **Fail**, or **N/A**. A Core row is never N/A; an unchecked Core row is Fail.
-- **N/A** is only for an Opt-in or This release row that this install did not enable, or that the release notes say is not in this build. DP-02 (Kubernetes) is N/A on this Compose path.
+- **N/A** is for an Opt-in or This release row that `$WL_REPO/deploy/enabled-capabilities.json` does not list (or that the release notes say is not in this build). A listed ID must reach Pass from that capability's own check. DP-02 (Kubernetes) is N/A on this Compose path.
 - Browser rows A-14, U-14, U-20, and A-15 need a screenshot as evidence; until the screenshot shows the "Pass when" cell, the result is Fail.
 - Do not deploy Finogeeks' hosted edge (finaios.ai or embed.finaios.ai), and do not mark a Core row Pass because those sites respond.
 
-**Check:** The deploy is **done only when every Core row is Pass and every other row is Pass or N/A**. Do not close the deploy on `doctor.sh` alone. If rows fail, list the Fail IDs and show the person.
+**Check:** The deploy is **done only when every Core row is Pass, every declared Opt-in / This release row is Pass, and every other row is Pass or N/A**. Do not close the deploy on `doctor.sh` alone. If rows fail, list the Fail IDs and show the person.
 
 Optional features (email, finops-staff, monitoring, OAuth, honeytokens) stay off unless the person asked for them. If they asked, do that only after the verify above, following the matching guide in the clone, and keep them out of the start sequence.
 
@@ -230,11 +230,11 @@ Optional features (email, finops-staff, monitoring, OAuth, honeytokens) stay off
 Report to the person:
 
 - Release version from the manifest, the release workdir, and `WL_REPO`.
-- Which contract commands ran, in order (`finhub-install-bundle.sh` → `init-env.sh` → `gen-secrets.sh` → human license and `LLM_API_KEY` → `preflight-env.sh` → `load-images.sh` → `fleet.sh up -d` → `doctor.sh` → `apply-whitelabel.sh`). Name any that were missing or did not run.
+- Which contract commands ran, in order (`finhub-install-bundle.sh` → `init-env.sh` → `gen-secrets.sh` → human `LLM_API_KEY` and license if not bundled → `preflight-env.sh` → `load-images.sh` → `fleet.sh up -d` → `doctor.sh` → `apply-whitelabel.sh`). Name any that were missing or did not run.
 - The compose file name from the unpacked release README, if it differed.
-- Human values `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, `LLM_API_KEY`: present or still waiting. **Names only.**
+- Human values `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, `LLM_API_KEY`: present or still waiting. Say whether the license looked bundled (from `init-env` metadata) or supplier-issued. **Names only.**
 - `apply-whitelabel.sh`: the admin URL, and the password file path and mode if it wrote one. Never the password.
-- finhub-verify counts: Core Pass, Core Fail, other Pass, other N/A, the Fail IDs, and whether the gate passed.
+- finhub-verify counts: Core Pass, Core Fail, declared Pass / declared total, other N/A, the Fail IDs, and whether the gate passed.
 - Optional features: left off, or enabled because the person asked.
 
 End of setup file.
