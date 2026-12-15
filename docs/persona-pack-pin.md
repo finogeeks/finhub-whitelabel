@@ -39,7 +39,7 @@ The tool ships **inside the chatkit / FinHub offline release**, not in this repo
 /app/bin/sync-platform-persona-templates
 ```
 
-Your pack file must set `"sync_mode": "replace_platform"`. Compose and Helm wrappers invoke this binary; follow your release README for service names and profiles.
+Your pack file must set `"sync_mode": "replace_platform"`. Each template `avatar_url` must be a non-empty string (the sync schema rejects `""`). Compose and Helm wrappers invoke this binary; follow your release README for service names and profiles. `docker compose run … -- args` replaces the service command, so a dry-run must repeat `--config /pack/persona-pack.json --prune --dry-run`. `apply-whitelabel.sh` does that.
 
 This prune does not sync or delete preset skills. **Admin → Sync preset skills** is `POST /admin/skills/sync-preset` on skill-service. The Compose profile name `persona-skill` is the persona stack, not that button. See [`admin-and-whitelabel.md`](./admin-and-whitelabel.md).
 

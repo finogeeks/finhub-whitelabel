@@ -6,13 +6,20 @@
 
 ## 前置条件
 
-- Docker + Compose v2、`openssl`、`bun`
+- Docker + Compose v2、`openssl`；包内有 `deploy/bin/bun` 时主机不必再装 `bun`
 - 部署许可证（`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`）：默认发布包在 `.env.example` 中内置一份。
 - `LLM_API_KEY` 安装时可选（之后在管理端或 `.env` 配置真实推理；起栈可用 mock）
 
-## 公开入口
+## 交付形态
 
-在已解压的发布根目录，使用供应商的 manifest、bundle、架构和受信密钥：
+| 形态 | 你拿到什么 | 工作目录 | 是否需要 `finhub-install-bundle.sh` |
+|------|------------|----------|-------------------------------------|
+| **A（默认）** | pack-release / COS 离线包，解压为 `chatkit-offline-release-*-linux-<arch>/` | `deploy/` | **否**（包内本来就没有） |
+| **B（签名安装）** | manifest + `.minisig` + bundle + `trusted-keys` | 安装脚本解出后的 `deploy/` | **是** |
+
+## 公开入口（仅形态 B）
+
+仅当你有签名四件套，且环境里带有该脚本时：
 
 ```bash
 ./scripts/release/finhub-install-bundle.sh \
@@ -22,11 +29,11 @@
   --trusted-keys <trusted-keys>
 ```
 
-`--arch` 为 `amd64` 或 `arm64`。受信密钥文件由供应商提供。不要从正在安装的 bundle 内部取出。
+`--arch` 为 `amd64` 或 `arm64`。受信密钥文件由供应商提供。不要从正在安装的 bundle 内部取出。形态 A 请跳过整节。
 
 ## 引导顺序
 
-只有这一条顺序。在已解压的发布根目录执行。
+只有这一条顺序。在 **`deploy/`** 下执行（形态 A 解压后，或形态 B 安装脚本完成后）。
 
 ```bash
 ./scripts/init-env.sh

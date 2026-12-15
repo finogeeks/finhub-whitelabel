@@ -12,7 +12,7 @@ A default release ships a bundled deployment license in `.env.example` (copied b
 
 - Never invent `DEPLOYMENT_LICENSE_KEY` or `DEPLOYMENT_LICENSE_CIPHER`. A default release includes a bundled license pair in `.env.example` (marked `# deployment-license-source=bundled`). Never invent `LLM_API_KEY` either; leave it empty at install unless the person supplies a real key.
 - Never print secrets, license material, passwords, bearer tokens, or signature material to the chat, logs, or any report. Refer to them by variable **name** only.
-- Do not install Docker, Docker Compose, `openssl`, `bun`, or any other system toolchain without asking the person first. Check what is already installed.
+- Do not install Docker, Docker Compose, `openssl`, `bun`, or any other system toolchain without asking the person first. Check what is already installed. An offline `deploy/` tree that ships `deploy/bin/bun` does **not** need a host-wide Bun install.
 - On any error or failed check, stop that step and show the person the exact command output (with secret values redacted). Do not work around a failure, skip a step, or replace a missing script with another command.
 - Do not silently edit shell profiles (`~/.bashrc`, `~/.zshrc`, `~/.profile`) or agent/IDE config files. Ask first and show the exact change.
 - Do not rely on `cd` persisting between shell calls; pass explicit paths or chain commands inside one shell invocation.
@@ -25,7 +25,9 @@ A default release ships a bundled deployment license in `.env.example` (copied b
 
 Ask these three questions together before changing anything:
 
-1. **Vendor offline release:** Where is it? You need the paths of the release **manifest**, the **bundle**, the **architecture** (`amd64` or `arm64`, which must match the host), and the vendor **trusted keys** file. Also ask where the release is unpacked (the unpacked release root), or whether it still needs unpacking. If it is still packed, ask before unpacking it and where to put it.
+1. **Vendor offline release:** What did they receive?
+   - **Common (pack-release tarball):** a single `chatkit-offline-release-*-linux-amd64|arm64*.tar.gz` (or an already-extracted tree with `deploy/` + `OFFLINE-INSTALL.md`). Ask where the archive is, whether it is already unpacked, and where to unpack it if needed.
+   - **Signed delivery (less common):** separate signed **manifest** + `.minisig`, **bundle** tarball, **architecture**, and vendor **trusted-keys** file. Ask for those four paths only when they have that shape.
 2. **White-label clone:** Where should the clone of `https://github.com/finogeeks/finhub-whitelabel` go (suggest `~/src/finhub-whitelabel`), or where is an existing clone?
 3. **Branding:** Is the branding already customized in that clone (product name, login hero, logo, persona pack), or should the repository seeds in `branding/` and `persona-templates.json` be used as they are?
 
@@ -47,24 +49,39 @@ uname -m
 
 **Check:**
 - Docker Engine responds and `docker compose version` reports Compose **v2**. If Docker or Compose v2 is missing or the daemon is not running, tell the person and ask before installing or starting anything.
-- `openssl` and `bun` are present (`gen-secrets.sh` needs `bun`). If either is missing, ask before installing it.
-- `uname -m` agrees with the architecture the person gave (`x86_64` → `amd64`, `aarch64`/`arm64` → `arm64`).
+- `openssl` is present. Host `bun` is optional when the release ships `deploy/bin/bun` (pack-release packages do).
+- `uname -m` agrees with the package arch (`x86_64` → `amd64`, `aarch64`/`arm64` → `arm64`).
 
-Then confirm the release inputs exist, without printing their contents:
+### Detect the delivery shape
+
+After unpacking (if needed), decide **A** or **B**. Do not require both.
+
+**Path A — pack-release offline tree (default for COS / community downloads)**
+
+Package root looks like `chatkit-offline-release-<version>-linux-<arch>/` and contains `deploy/`, often `OFFLINE-INSTALL.md`, `offline/images/`, `manifests/`. Set:
+
+- `PACKAGE_ROOT` = that directory
+- `DEPLOY_ROOT` = `$PACKAGE_ROOT/deploy` (all install commands run here)
+
+Confirm contract scripts under `DEPLOY_ROOT` (names only):
 
 ```sh
-ls -l <manifest> <bundle> <trusted-keys>
-ls <unpacked-release-root>/scripts/release/finhub-install-bundle.sh \
-   <unpacked-release-root>/scripts/init-env.sh \
-   <unpacked-release-root>/scripts/gen-secrets.sh \
-   <unpacked-release-root>/scripts/preflight-env.sh \
-   <unpacked-release-root>/scripts/load-images.sh \
-   <unpacked-release-root>/scripts/fleet.sh \
-   <unpacked-release-root>/scripts/doctor.sh \
-   <unpacked-release-root>/scripts/apply-whitelabel.sh
+ls "$DEPLOY_ROOT"/scripts/init-env.sh \
+   "$DEPLOY_ROOT"/scripts/gen-secrets.sh \
+   "$DEPLOY_ROOT"/scripts/preflight-env.sh \
+   "$DEPLOY_ROOT"/scripts/load-images.sh \
+   "$DEPLOY_ROOT"/scripts/fleet.sh \
+   "$DEPLOY_ROOT"/scripts/doctor.sh \
+   "$DEPLOY_ROOT"/scripts/apply-whitelabel.sh
 ```
 
-**Check:** Every path exists. The trusted keys file is the vendor trust file, **not** keys shipped inside the bundle being installed. If a contract script is missing, stop and report the missing name. Do not replace it with `docker compose up`, a hand-written `.env`, or a skipped preflight.
+**Do not** require `scripts/release/finhub-install-bundle.sh`, a signed manifest, or trusted-keys on Path A. Those are absent by design.
+
+**Path B — signed install (only when the person has all four inputs)**
+
+Requires `--manifest`, `--bundle`, `--arch`, `--trusted-keys`, and a host that can run `finhub-install-bundle.sh` (from a checkout or installer that ships `scripts/release/`). After it succeeds, set `DEPLOY_ROOT` to the extracted `deploy/` it prints (or `./finhub-release-<version>-<arch>/deploy`).
+
+**Check:** Every required path for the chosen shape exists. If a contract script for that shape is missing, stop and report the missing name. Do not replace it with `docker compose up`, a hand-written `.env`, or a skipped preflight. Do not invent Path B inputs when the person only has a Path A tarball.
 
 ---
 
@@ -88,44 +105,38 @@ cd <clone-path> && ./scripts/validate-artifacts.sh
 
 ---
 
-## 4. Install the bundle
+## 4. Bring up the release (Path A or B)
 
-The command contract below is the only install sequence. Run every command from the **unpacked release root**. There is no shorter sequence and no substitute. In order:
+All later steps run from **`DEPLOY_ROOT`** (the `deploy/` directory). The only start command is `./scripts/fleet.sh up -d`. The package `OFFLINE-INSTALL.md` / README wins **only** on compose file names.
 
-1. `./scripts/release/finhub-install-bundle.sh` — manifest, bundle, arch, trusted keys
-2. `./scripts/init-env.sh`
-3. `./scripts/gen-secrets.sh`
-4. Confirm `DEPLOYMENT_LICENSE_KEY` / `DEPLOYMENT_LICENSE_CIPHER` are present (bundled); `LLM_API_KEY` may stay empty
-5. `./scripts/preflight-env.sh`
-6. `./scripts/load-images.sh`
-7. `./scripts/fleet.sh up -d` — the only start command
-8. `./scripts/doctor.sh`
-9. `./scripts/apply-whitelabel.sh "$WL_REPO"`
-10. finhub-verify (step 9)
+### Path A (default) — already-unpacked offline package
 
-The unpacked release README wins **only** on compose file names. If it names a compose file other than the one you expected, use that name and report the difference. Do not let it replace the command names above.
+Skip `finhub-install-bundle.sh`. From `DEPLOY_ROOT`:
 
-Run the public entry:
+1. `./scripts/init-env.sh`
+2. `./scripts/gen-secrets.sh`
+3. Confirm `DEPLOYMENT_LICENSE_KEY` / `DEPLOYMENT_LICENSE_CIPHER` are present (bundled); `LLM_API_KEY` may stay empty
+4. `./scripts/preflight-env.sh`
+5. `./scripts/load-images.sh`
+6. `./scripts/fleet.sh up -d`
+7. `./scripts/doctor.sh`
+8. `./scripts/apply-whitelabel.sh "$WL_REPO"`
+9. finhub-verify (step 9)
 
-```sh
-cd <unpacked-release-root> && ./scripts/release/finhub-install-bundle.sh \
-  --manifest <manifest> \
-  --bundle <bundle> \
-  --arch amd64 \
-  --trusted-keys <trusted-keys>
-```
+### Path B — signed entry (only when Path B inputs exist)
 
-Use `--arch arm64` on an arm64 host.
+1. Run `finhub-install-bundle.sh` with `--manifest`, `--bundle`, `--arch`, `--trusted-keys` (optional `--load-images`)
+2. Then the same steps as Path A from `init-env.sh` onward (skip `load-images.sh` if `--load-images` already ran)
 
-**Check:** The command exits 0. Record the release version from the manifest. Do not print signature material. On failure, stop and show the exact output.
+**Check (Path B only):** The install-bundle command exits 0. Record the release version from the signed manifest. Do not print signature material. On failure, stop and show the exact output.
 
 ---
 
 ## 5. Initialize the environment and generate secrets
 
 ```sh
-cd <unpacked-release-root> && ./scripts/init-env.sh
-cd <unpacked-release-root> && ./scripts/gen-secrets.sh
+cd "$DEPLOY_ROOT" && ./scripts/init-env.sh
+cd "$DEPLOY_ROOT" && ./scripts/gen-secrets.sh
 ```
 
 `init-env.sh` creates `.env` from `.env.example` when `.env` is missing. On a default release it confirms that a bundled deployment license is already present (never prints the key or cipher). `gen-secrets.sh` fills generated secrets, does not overwrite non-empty values, does not print values, and sets `.env` mode `600`. It does **not** mint `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, or `LLM_API_KEY`.
@@ -133,13 +144,13 @@ cd <unpacked-release-root> && ./scripts/gen-secrets.sh
 **Check:** Both commands exit 0, and `.env` exists with mode `600`:
 
 ```sh
-cd <unpacked-release-root> && ls -l .env
+cd "$DEPLOY_ROOT" && ls -l .env
 ```
 
 Confirm the license is present (names only, never values). `LLM_API_KEY` may be empty:
 
 ```sh
-cd <unpacked-release-root> && for k in DEPLOYMENT_LICENSE_KEY DEPLOYMENT_LICENSE_CIPHER; do
+cd "$DEPLOY_ROOT" && for k in DEPLOYMENT_LICENSE_KEY DEPLOYMENT_LICENSE_CIPHER; do
   if grep -Eq "^[[:space:]]*${k}=.+" .env; then echo "$k: present"; else echo "$k: waiting"; fi
 done
 ```
@@ -153,7 +164,7 @@ If either license line is `waiting`, stop and ask for a complete default release
 Continue without waiting for `LLM_API_KEY`:
 
 ```sh
-cd <unpacked-release-root> && ./scripts/preflight-env.sh
+cd "$DEPLOY_ROOT" && ./scripts/preflight-env.sh
 ```
 
 **Check:** Preflight exits 0. When something is still empty or a placeholder, preflight lists variable **names** (it does **not** require `LLM_API_KEY`). If it fails, stop and tell the person the names it listed. Do not skip preflight and do not start the fleet.
@@ -163,8 +174,8 @@ cd <unpacked-release-root> && ./scripts/preflight-env.sh
 ## 7. Load images, start the fleet, and run doctor
 
 ```sh
-cd <unpacked-release-root> && ./scripts/load-images.sh
-cd <unpacked-release-root> && ./scripts/fleet.sh up -d
+cd "$DEPLOY_ROOT" && ./scripts/load-images.sh
+cd "$DEPLOY_ROOT" && ./scripts/fleet.sh up -d
 ```
 
 `./scripts/fleet.sh up -d` is the **only** start command. It runs preflight again, and preflight must pass. Do not use `docker compose up` or Helm instead.
@@ -172,7 +183,7 @@ cd <unpacked-release-root> && ./scripts/fleet.sh up -d
 **Check:** Both commands exit 0 and the containers are running.
 
 ```sh
-cd <unpacked-release-root> && ./scripts/doctor.sh
+cd "$DEPLOY_ROOT" && ./scripts/doctor.sh
 ```
 
 **Check:** `doctor.sh` is clean (no failures). Do not apply white-label overlays while doctor reports a failure. If it fails, stop and show the exact output; `./scripts/doctor.sh --logs` shows recent logs.
@@ -184,10 +195,12 @@ cd <unpacked-release-root> && ./scripts/doctor.sh
 Only after doctor is clean:
 
 ```sh
-cd <unpacked-release-root> && WL_REPO="<absolute-clone-path>" && ./scripts/apply-whitelabel.sh "$WL_REPO"
+cd "$DEPLOY_ROOT" && WL_REPO="<absolute-clone-path>" && ./scripts/apply-whitelabel.sh "$WL_REPO"
 ```
 
-That one release command mounts the branding, syncs the persona pack, bootstraps the admin, writes the product copy from `branding/platform-settings.json` (including `product_name`, `login_hero`, and the optional form-copy fields when present), and uploads the logo. Do not do these as separate steps, do not merge compose overrides by hand, and do not PUT settings by hand. The compose file it merges is named by the unpacked release README. A later re-run keeps copy and logo edited in Admin (per field); pass `--force-platform-settings` only when the person asks for the Git seed to win. It lists `deploy/enabled-capabilities.json` when present; that file does not turn features on by itself.
+That one release command mounts the branding, syncs the persona pack (`--config` and `--prune` together; a bare `--dry-run` replaces the compose command and drops the pack path), bootstraps the admin, writes the product copy from `branding/platform-settings.json` (including `product_name`, `login_hero`, and the optional form-copy fields when present), and uploads the logo. Registration sends `privacy_policy_accepted: true`. Each persona template needs a non-empty `avatar_url`. Do not do these as separate steps, do not merge compose overrides by hand, and do not PUT settings by hand. The compose file it merges is named by the unpacked release README. A later re-run keeps copy and logo edited in Admin (per field); pass `--force-platform-settings` only when the person asks for the Git seed to win. It lists `deploy/enabled-capabilities.json` when present; that file does not turn features on by itself.
+
+The printed Admin URL is `APP_URL` when set, otherwise the gateway. Bearer calls for platform settings use identity (`--admin-api`, or `http://127.0.0.1:26101` when the gateway is `localhost:26100`). Gateway `/admin/*` accepts the browser cookie, not that bearer. `LLM_API_KEY` stays optional. Browser rows that need a model key or an edge login (U-14, A-15) stay manual until a person completes them. A-04 / RT-07 need a tenant deployment that actually stops chat; a shared claw that still returns HTTP 200 is a Fail, not a branding miss.
 
 **Check:** The command exits 0. It prints the admin URL; record it. If it writes a one-time password file, record the file **path** and its **mode** (it should be `600`). Never print the password or a bearer token. If branding still shows the upstream defaults, re-run this same command only when doctor is clean. If it reports kept Admin edits, tell the person; do not pass `--force-platform-settings` unless they ask.
 
@@ -218,9 +231,9 @@ Optional features (email, finops-staff, monitoring, OAuth, honeytokens) stay off
 
 Report to the person:
 
-- Release version from the manifest, the release workdir, and `WL_REPO`.
-- Which contract commands ran, in order (`finhub-install-bundle.sh` → `init-env.sh` → `gen-secrets.sh` → `preflight-env.sh` → `load-images.sh` → `fleet.sh up -d` → `doctor.sh` → `apply-whitelabel.sh`). Name any that were missing or did not run.
-- The compose file name from the unpacked release README, if it differed.
+- Delivery shape used (**Path A** or **Path B**), release version (from package name / provenance / signed manifest), `DEPLOY_ROOT`, and `WL_REPO`.
+- Which contract commands ran, in order. For Path A: `init-env.sh` → `gen-secrets.sh` → `preflight-env.sh` → `load-images.sh` → `fleet.sh up -d` → `doctor.sh` → `apply-whitelabel.sh` (no `finhub-install-bundle.sh`). Name any that were missing or did not run.
+- The compose file name from the package README, if it differed.
 - `DEPLOYMENT_LICENSE_KEY` / `DEPLOYMENT_LICENSE_CIPHER`: present or waiting. `LLM_API_KEY`: optional (empty is OK). **Names only.**
 - `apply-whitelabel.sh`: the admin URL, and the password file path and mode if it wrote one. Never the password.
 - finhub-verify counts: Core Pass, Core Fail, declared Pass / declared total, other N/A, the Fail IDs, and whether the gate passed.

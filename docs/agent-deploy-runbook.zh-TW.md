@@ -18,9 +18,11 @@
 
 選用：Identity OAuth、finops-staff、**Reloop 郵件渠道**、**蜜標（honeytokens）**、監控（自建或重用 Prometheus 堆疊）、Turnstile、Slack — 均為 **opt-in**。監控接線見 [`docs/operations/monitoring.zh-TW.md`](./operations/monitoring.zh-TW.md)、[`skills/finhub-monitoring/SKILL.md`](../skills/finhub-monitoring/SKILL.md)。郵件見 [`docs/operations/email-channel.zh-TW.md`](./operations/email-channel.zh-TW.md)。堆疊支援什麼（含 honeytoken 與適配器後的運行時）：[`docs/capabilities.zh-TW.md`](./capabilities.zh-TW.md)。蜜標維運步驟：[`docs/operations/honeytokens.zh-TW.md`](./operations/honeytokens.zh-TW.md)、[`skills/finhub-honeytokens-setup/SKILL.md`](../skills/finhub-honeytokens-setup/SKILL.md)、[`skills/finhub-honeytokens-verify/SKILL.md`](../skills/finhub-honeytokens-verify/SKILL.md)。
 
-## 階段 A — 發佈套件執行環境（已解壓的發佈根目錄）
+## 階段 A — 發佈套件執行環境（`deploy/`）
 
-公開入口（manifest、bundle、arch、trusted keys）：
+**形態 A（預設）：** 解壓 pack-release 離線包，工作目錄為 `…/chatkit-offline-release-…/deploy`。**不要**要求 `finhub-install-bundle.sh`。
+
+**形態 B（選用）：** 僅當你有 manifest + bundle + arch + trusted-keys 時：
 
 ```bash
 ./scripts/release/finhub-install-bundle.sh \
@@ -30,7 +32,7 @@
   --trusted-keys <trusted-keys>
 ```
 
-然後是唯一啟動順序。確認隨套件 `DEPLOYMENT_LICENSE_*`；`LLM_API_KEY` 可留空。不要略過預檢。
+然後在 `deploy/` 下執行唯一啟動順序。確認隨套件 `DEPLOYMENT_LICENSE_*`；`LLM_API_KEY` 可留空。不要略過預檢。
 
 ```bash
 ./scripts/init-env.sh
@@ -67,7 +69,8 @@
 
 ## 代理核對清單
 
-- [ ] `./scripts/release/finhub-install-bundle.sh`（manifest、bundle、arch、trusted keys）
+- [ ] 交付形態：A（僅 `deploy/`）或 B（先跑簽名 install-bundle）
+- [ ] 僅形態 B：`./scripts/release/finhub-install-bundle.sh`（manifest、bundle、arch、trusted keys）
 - [ ] `init-env.sh` → `gen-secrets.sh`（冪等；`.env` 權限 600）
 - [ ] `.env` 中已有 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`（發佈套件內建；非指令產生）
 - [ ] `LLM_API_KEY` 可選（安裝時可空）

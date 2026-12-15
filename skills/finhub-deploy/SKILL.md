@@ -1,9 +1,11 @@
 ---
 name: finhub-deploy
 description: >-
-  Customer FinHub install from an unpacked offline release: finhub-install-bundle.sh,
-  then init-env, gen-secrets, preflight (no LLM_API_KEY stop), load-images,
-  fleet.sh up -d, doctor.sh, apply-whitelabel.sh, then finhub-verify.
+  Customer FinHub install from an offline release. Default (Path A): unpack
+  pack-release tarball, cd deploy/, then init-env → gen-secrets → preflight
+  (no LLM_API_KEY stop) → load-images → fleet.sh up -d → doctor →
+  apply-whitelabel → finhub-verify. Path B (optional): signed
+  finhub-install-bundle.sh when manifest/minisig/trusted-keys exist.
   Does not deploy finai-os-site or finaios-embed.
 ---
 # FinHub white-label deploy
@@ -12,19 +14,28 @@ This skill lives in **finogeeks/finhub-whitelabel** (`skills/finhub-deploy/SKILL
 
 Use the name **chatkit** only when a path, service, or image in the release still uses that legacy name.
 
-Operator map: [`AGENTS.md`](../../AGENTS.md), [`docs/operations/install.md`](../../docs/operations/install.md), [`docs/agent-deploy-runbook.md`](../../docs/agent-deploy-runbook.md), [`docs/acceptance.md`](../../docs/acceptance.md).
+Operator map: [`AGENTS.md`](../../AGENTS.md), [`docs/operations/install.md`](../../docs/operations/install.md), [`docs/agent-deploy-runbook.md`](../../docs/agent-deploy-runbook.md), [`docs/acceptance.md`](../../docs/acceptance.md), [`docs/agent-setup.md`](../../docs/agent-setup.md).
+
+## Delivery shapes
+
+| Shape | What the customer has | Workdir | `finhub-install-bundle.sh` |
+|-------|----------------------|---------|----------------------------|
+| **A (default)** | Pack-release tarball / extracted `chatkit-offline-release-*-linux-<arch>/` with `deploy/` | `$PACKAGE_ROOT/deploy` | **Not required** (absent by design) |
+| **B (signed)** | Manifest + `.minisig` + bundle tar + `trusted-keys` | Extracted `deploy/` after install-bundle | Required |
+
+COS / community downloads are almost always **Path A**. Do not stop or invent Path B inputs when those four files are missing.
 
 ## Command contract
 
-Run every command below from the **unpacked release root**. The only start command is:
+Run every command below from **`DEPLOY_ROOT`** (the `deploy/` directory). The only start command is:
 
 ```bash
 ./scripts/fleet.sh up -d
 ```
 
-Order, with no shorter sequence and no substitute:
+### Path A (default)
 
-1. `./scripts/release/finhub-install-bundle.sh` — manifest, bundle, arch, trusted keys
+1. Unpack if needed; set `DEPLOY_ROOT` to `…/chatkit-offline-release-…/deploy`
 2. `./scripts/init-env.sh`
 3. `./scripts/gen-secrets.sh`
 4. Confirm bundled `DEPLOYMENT_LICENSE_*` are present; `LLM_API_KEY` may stay empty
@@ -35,9 +46,14 @@ Order, with no shorter sequence and no substitute:
 9. `./scripts/apply-whitelabel.sh "$WL_REPO"`
 10. [`skills/finhub-verify/SKILL.md`](../finhub-verify/SKILL.md)
 
-If one of those scripts is missing, stop and report the missing name. Do not replace it with `docker compose up`, a hand-written `.env`, or a skipped preflight.
+### Path B (only when signed inputs exist)
 
-The unpacked release README wins **only** on compose file names. If it names a file other than the one you expected, use that name and report the difference. Do not let it replace the command names above.
+1. `./scripts/release/finhub-install-bundle.sh` — manifest, bundle, arch, trusted keys (optional `--load-images`)
+2. Then Path A from `init-env.sh` onward (skip `load-images.sh` if already loaded)
+
+If a **required** script for the chosen path is missing, stop and report the missing name. On Path A, missing `finhub-install-bundle.sh` is **not** a failure. Do not replace a missing Path A script with `docker compose up`, a hand-written `.env`, or a skipped preflight.
+
+The unpacked release README / `OFFLINE-INSTALL.md` wins **only** on compose file names. If it names a file other than the one you expected, use that name and report the difference.
 
 finai-os-site (finaios.ai) and finaios-embed (embed.finaios.ai) are Finogeeks' hosted edge. This skill does not deploy them. An on-prem install is the offline release plus this template.
 
@@ -45,7 +61,8 @@ finai-os-site (finaios.ai) and finaios-embed (embed.finaios.ai) are Finogeeks' h
 
 | Provided by | Contents |
 |-------------|----------|
-| **Unpacked offline release** | `scripts/release/finhub-install-bundle.sh`, `scripts/init-env.sh`, `scripts/gen-secrets.sh`, `scripts/preflight-env.sh`, `scripts/load-images.sh`, `scripts/fleet.sh`, `scripts/doctor.sh`, `scripts/apply-whitelabel.sh`, images, compose/Helm files, `.env.example` |
+| **Offline release (Path A)** | `deploy/scripts/{init-env,gen-secrets,preflight-env,load-images,fleet,doctor,apply-whitelabel}.sh`, images, compose/Helm, `.env.example`, often `deploy/bin/bun` |
+| **Signed install (Path B)** | Plus manifest / minisig / trusted-keys and a host that ships `scripts/release/finhub-install-bundle.sh` |
 | **This repo** | Branding, persona pack, compose/Helm overlays, this skill, [`finhub-verify`](../finhub-verify/SKILL.md) |
 
 ## Phase 0 — This fork
@@ -56,7 +73,11 @@ finai-os-site (finaios.ai) and finaios-embed (embed.finaios.ai) are Finogeeks' h
 
 ## Phase 1 — Bundle and fleet
 
-### 1. Public entry
+### 1. Entry
+
+**Path A:** `cd "$DEPLOY_ROOT"` — skip install-bundle.
+
+**Path B only:**
 
 ```bash
 ./scripts/release/finhub-install-bundle.sh \
@@ -121,7 +142,7 @@ After doctor is clean:
 That release command does all of the following. Do not perform them as separate steps.
 
 1. Branding mount (this repo's compose overlay: persona pack, platform-settings file, `branding/assets`).
-2. Persona sync (dry-run, then apply `replace_platform` for `persona-templates.json`).
+2. Persona sync (dry-run, then apply `replace_platform` for `persona-templates.json`, with `--config` and `--prune` on both). Templates need a non-empty `avatar_url`. Registration includes `privacy_policy_accepted`.
 3. Admin bootstrap (create or reuse the bootstrap admin). The script prints the admin URL. If it writes a one-time password file, that file is mode `600`. Report the path and the mode only. Never print the password or a bearer token.
 4. `PUT` of `branding/platform-settings.json` (`product_name` and `login_hero` only).
 5. Logo upload from `branding/assets` through the admin logo API.
@@ -150,11 +171,14 @@ Default off. Enable only when the operator asks. The compose file name comes fro
 
 | Symptom | What to do |
 |---------|------------|
-| A script in the command contract is missing | Stop. Report the name. Do not improvise a shorter sequence. |
+| Missing `finhub-install-bundle.sh` on a pack-release tree | Use **Path A**. Not an error. |
+| A Path A contract script is missing | Stop. Report the name. Do not improvise a shorter sequence. |
 | `preflight-env.sh` lists names | Fill those names. Run `./scripts/preflight-env.sh` again. Do not start the fleet. |
 | License rejected | Use the bundled pair from the release `.env.example`. Never substitute random hex. If that fails, ask for a newer complete release. |
 | LLM errors or empty replies | Set `LLM_API_KEY` in `.env` or configure model `api_key` in Admin; `LLM_BASE_URL` when required. A mock or lab model is not a production model. |
 | Branding still upstream | Re-run `./scripts/apply-whitelabel.sh "$WL_REPO"` only when doctor is clean. Do not PUT by hand. If it reports kept Admin edits, the operator decides whether to pass `--force-platform-settings`. |
+| Persona sync: config path required, or `avatar_url` too short | The pack `avatar_url` must be non-empty. Re-run `apply-whitelabel.sh` (it passes `--config /pack/persona-pack.json --prune`). Do not invoke the sync with only `--dry-run`. |
+| Admin login 200, platform-settings 401 | Gateway admin routes want the browser cookie. The script uses identity `:26101` for Bearer when the gateway is `localhost:26100`. Otherwise pass `--admin-api http://127.0.0.1:26101`. |
 | Persona picker shows the full catalog | The apply script's persona sync did not apply. Read its log. Do not compose-merge a second overlay by hand. |
 
 ## Teardown
@@ -177,11 +201,12 @@ Add a volume wipe only when the operator agrees. This clone can stay.
 - Upgrades refresh the bundled license from the new release (`upgrade-offline-release.sh`).
 - OAuth, email, finops-staff, honeytokens, and monitoring stay off unless asked. Do not enable unattended auto-act or closed-loop.
 - Release README wins only on compose file names.
+- Path A does not require `finhub-install-bundle.sh`.
 
 ## Report back
 
-- Release version from the manifest, workdir, `WL_REPO`.
-- Which contract commands ran, in order. Name any that were missing.
+- Delivery shape (**Path A** or **Path B**), release version, `DEPLOY_ROOT`, `WL_REPO`.
+- Which contract commands ran, in order. For Path A, do **not** list install-bundle as missing. Name any Path A script that was missing.
 - Human checklist: present or still waiting. Names only.
 - `apply-whitelabel.sh`: admin URL, password file path and mode if it wrote one. Never the password.
 - `finhub-verify`: Core Pass / Core Fail / other Pass / other N/A, and whether the gate passed.
