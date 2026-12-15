@@ -29,11 +29,11 @@
 
 | 能力 | 私有化默认姿态 | 需要外部账户？ | 详见 |
 |------|----------------|----------------|------|
-| 身份、会话、租户，以及平台 / 租户 / 审核角色 | 随发布包堆栈开启 | 供应商许可证 | [治理](#治理身份与审计) |
+| 身份、会话、租户，以及平台 / 租户 / 审核角色 | 随发布包堆栈开启 | 发布包许可证（随包内置或供应商签发） | [治理](#治理身份与审计) |
 | 流式对话 | 开启 | 真实推理需要 `LLM_API_KEY` | [冒烟清单](./smoke-checklist.zh-CN.md) |
 | 人设包 | 一次替换之后开启 | 否 | [人设包](./persona-pack-pin.zh-CN.md) |
-| 产品名与登录主文案 | 由种子 PUT 写入 | 否 | [管理端与本仓库](./admin-and-whitelabel.zh-CN.md) |
-| Logo | 管理端上传 | 否 | 同上 |
+| 产品名、登录主文案、表单文案 | 由 `apply-whitelabel.sh` 写入；重复执行保留管理端修改 | 否 | [管理端与本仓库](./admin-and-whitelabel.zh-CN.md) |
+| Logo | 由 `apply-whitelabel.sh` 从 `branding/assets/` 上传；管理端替换后保留 | 否 | 同上 |
 | 预置技能目录同步 | 管理端操作 | 发布包中的目录 URL | 同上 |
 | 安装前技能检查、人工审核、FinSkills Hub | 产品路径 | 否 | [技能](#技能模板与工具) |
 | 一次写入的对话记录 | 开启 | 否 | [治理](#治理身份与审计) |
@@ -59,6 +59,10 @@
 | 事件通知渠道 | 关闭 | 是 | [通知](./operations/finops-notifications.zh-CN.md) |
 | FinGuard 动作网关 | 你部署后再接入 | FinGuard 自己的安装 | [相邻产品](#相邻产品) |
 | 网站嵌入小组件 | 托管伴侣，不在本仓库 | embed.finaios.ai | [渠道](#渠道oauth-与人机校验) |
+
+## 声明部署启用了什么
+
+本页列出可以打开的能力。[`deploy/enabled-capabilities.json`](../deploy/enabled-capabilities.json) 记录**本次**部署承诺的能力，用 [acceptance.zh-CN.md](./acceptance.zh-CN.md) 里的验收 ID 表示。打开某项控制仍按本页对应章节操作。发布包的 `./scripts/finhub-verify.sh` 会读取该声明：声明了的 「可选」或「看本版」行必须达到 Pass，未声明的保持 N/A，未知 ID 会让运行失败。
 
 ## 各层怎么摆
 
@@ -91,9 +95,9 @@ FinHub 决定谁可以使用哪些智能体和工具，在何种任务授权与�
 - **模型目录。** 目录在你自己的数据库里。你可以切换或混用提供方，包括自建模型，而不必挪动治理或审计。共享推理服务给平台上的智能体用。FinDesk 可以用同一批模型。
 - **一次写入记录。** 与平台智能体的每段对话都追加到数据库拒绝修改、拒绝删除的存储。摘要和记忆从这份记录派生。
 - **配额。** 并发和每分钟请求可以按进程、按用户封顶。迭代次数、token 预算和费用的租户默认值来自配置。用户级覆盖来自身份服务。
-- **白标。** 本仓库播种 `product_name` 和 `login_hero`，挂载品牌资源，并固定人设包。上线后的 Logo、文案和预置技能同步在管理端完成。见 [admin-and-whitelabel.zh-CN.md](./admin-and-whitelabel.zh-CN.md) 与 [customize.zh-CN.md](./customize.zh-CN.md)。
+- **白标。** 本仓库播种产品文案和 Logo，挂载品牌资源，固定人设包，并声明启用的能力。上线后的 Logo、文案和预置技能同步在管理端完成；重新应用本仓库会保留这些修改。见 [admin-and-whitelabel.zh-CN.md](./admin-and-whitelabel.zh-CN.md) 与 [customize.zh-CN.md](./customize.zh-CN.md)。
 
-仅供应商提供的字段：`DEPLOYMENT_LICENSE_KEY` 与 `DEPLOYMENT_LICENSE_CIPHER`。本模板不会生成它们。许可证缺失或无效时，identity-service 拒绝启动。
+许可证字段：`DEPLOYMENT_LICENSE_KEY` 与 `DEPLOYMENT_LICENSE_CIPHER`。默认发布包在 `.env.example`（Helm 为 `values-license.bundled.yaml`）里内置一份有期限的许可证；供应商签发的正式许可证可直接替换。本模板不会生成它们。许可证缺失、过期或无效时，identity-service 拒绝启动。
 
 ## 技能、模板与工具
 

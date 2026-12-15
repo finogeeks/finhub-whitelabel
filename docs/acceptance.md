@@ -12,6 +12,8 @@ Tick **Pass** only when the "Pass when" column is true on your build. **Default*
 | Opt-in | Shipped, and off until you turn that channel, provider, or service on. |
 | This release | Confirm against your release notes. If the screen is absent, write "not in this build" and continue. Do not fail the Core rows for that. |
 
+List the Opt-in and This release IDs a deploy turns on in [`deploy/enabled-capabilities.json`](../deploy/enabled-capabilities.json). Those rows must then reach Pass; the rest of the non-Core rows are N/A.
+
 Product tour: [platform.md](./platform.md). Operator switches: [capability catalog](./capabilities.md). Honeytoken steps: [honeytokens](./operations/honeytokens.md).
 
 ## Words that are easy to mix up
