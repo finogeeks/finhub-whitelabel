@@ -1,12 +1,11 @@
 ---
 name: finhub-deploy
 description: >-
-  Customer FinHub install from an offline release. Default (Path A): unpack
-  pack-release tarball, cd deploy/, then init-env → gen-secrets → preflight
-  (no LLM_API_KEY stop) → load-images → fleet.sh up -d → doctor →
-  apply-whitelabel → finhub-verify. Path B (optional): signed
-  finhub-install-bundle.sh when manifest/minisig/trusted-keys exist.
-  Does not deploy finai-os-site or finaios-embed.
+  Customer FinHub install from the pack-release tarball named in
+  docs/agent-setup.md. Unpack, cd deploy/, then init-env → gen-secrets →
+  preflight (no LLM_API_KEY stop) → load-images → fleet.sh up -d → doctor →
+  apply-whitelabel → finhub-verify. Does not deploy finai-os-site or
+  finaios-embed. Does not use a signed install-bundle.
 ---
 # FinHub white-label deploy
 
@@ -16,14 +15,9 @@ Use the name **chatkit** only when a path, service, or image in the release stil
 
 Operator map: [`AGENTS.md`](../../AGENTS.md), [`docs/operations/install.md`](../../docs/operations/install.md), [`docs/agent-deploy-runbook.md`](../../docs/agent-deploy-runbook.md), [`docs/acceptance.md`](../../docs/acceptance.md), [`docs/agent-setup.md`](../../docs/agent-setup.md).
 
-## Delivery shapes
+## Delivery
 
-| Shape | What the customer has | Workdir | `finhub-install-bundle.sh` |
-|-------|----------------------|---------|----------------------------|
-| **A (default)** | Pack-release tarball / extracted `chatkit-offline-release-*-linux-<arch>/` with `deploy/` | `$PACKAGE_ROOT/deploy` | **Not required** (absent by design) |
-| **B (signed)** | Manifest + `.minisig` + bundle tar + `trusted-keys` | Extracted `deploy/` after install-bundle | Required |
-
-COS / community downloads are almost always **Path A**. Do not stop or invent Path B inputs when those four files are missing.
+One shape. The tarball URL, unpack directory, and white-label clone path are in [`docs/agent-setup.md`](../../docs/agent-setup.md). Do not ask the customer for them. Workdir is `$PACKAGE_ROOT/deploy` inside `chatkit-offline-release-*-linux-amd64/`. `finhub-install-bundle.sh` is not part of this install. If it is missing, continue.
 
 ## Command contract
 
@@ -33,9 +27,7 @@ Run every command below from **`DEPLOY_ROOT`** (the `deploy/` directory). The on
 ./scripts/fleet.sh up -d
 ```
 
-### Path A (default)
-
-1. Unpack if needed; set `DEPLOY_ROOT` to `…/chatkit-offline-release-…/deploy`
+1. Download and unpack using the URL in [`docs/agent-setup.md`](../../docs/agent-setup.md) unless that `deploy/` tree is already on disk. Set `DEPLOY_ROOT` to `…/chatkit-offline-release-…/deploy`
 2. `./scripts/init-env.sh`
 3. `./scripts/gen-secrets.sh`
 4. Confirm bundled `DEPLOYMENT_LICENSE_*` are present; `LLM_API_KEY` may stay empty
@@ -46,12 +38,7 @@ Run every command below from **`DEPLOY_ROOT`** (the `deploy/` directory). The on
 9. `./scripts/apply-whitelabel.sh "$WL_REPO"`
 10. [`skills/finhub-verify/SKILL.md`](../finhub-verify/SKILL.md)
 
-### Path B (only when signed inputs exist)
-
-1. `./scripts/release/finhub-install-bundle.sh` — manifest, bundle, arch, trusted keys (optional `--load-images`)
-2. Then Path A from `init-env.sh` onward (skip `load-images.sh` if already loaded)
-
-If a **required** script for the chosen path is missing, stop and report the missing name. On Path A, missing `finhub-install-bundle.sh` is **not** a failure. Do not replace a missing Path A script with `docker compose up`, a hand-written `.env`, or a skipped preflight.
+If `init-env.sh`, `gen-secrets.sh`, `preflight-env.sh`, `load-images.sh`, `fleet.sh`, `doctor.sh`, or `apply-whitelabel.sh` is missing, stop and report that name. A missing `finhub-install-bundle.sh` is not a failure. Do not replace a missing script with `docker compose up`, a hand-written `.env`, or a skipped preflight.
 
 The unpacked release README / `OFFLINE-INSTALL.md` wins **only** on compose file names. If it names a file other than the one you expected, use that name and report the difference.
 
@@ -61,8 +48,7 @@ finai-os-site (finaios.ai) and finaios-embed (embed.finaios.ai) are Finogeeks' h
 
 | Provided by | Contents |
 |-------------|----------|
-| **Offline release (Path A)** | `deploy/scripts/{init-env,gen-secrets,preflight-env,load-images,fleet,doctor,apply-whitelabel}.sh`, images, compose/Helm, `.env.example`, often `deploy/bin/bun` |
-| **Signed install (Path B)** | Plus manifest / minisig / trusted-keys and a host that ships `scripts/release/finhub-install-bundle.sh` |
+| **Offline release** | `deploy/scripts/{init-env,gen-secrets,preflight-env,load-images,fleet,doctor,apply-whitelabel}.sh`, images, compose/Helm, `.env.example`, often `deploy/bin/bun` |
 | **This repo** | Branding, persona pack, compose/Helm overlays, this skill, [`finhub-verify`](../finhub-verify/SKILL.md) |
 
 ## Phase 0 — This fork
@@ -75,19 +61,7 @@ finai-os-site (finaios.ai) and finaios-embed (embed.finaios.ai) are Finogeeks' h
 
 ### 1. Entry
 
-**Path A:** `cd "$DEPLOY_ROOT"` — skip install-bundle.
-
-**Path B only:**
-
-```bash
-./scripts/release/finhub-install-bundle.sh \
-  --manifest <manifest> \
-  --bundle <bundle> \
-  --arch amd64 \
-  --trusted-keys <trusted-keys>
-```
-
-`--arch` is `amd64` or `arm64`, and must match the host. `<trusted-keys>` is the vendor trust file. Do not point it at keys shipped inside the bundle you are installing. Record the version from the manifest. Do not print signature material.
+`cd "$DEPLOY_ROOT"`. The built-in tarball is linux-amd64. Record the version from the package directory name.
 
 ### 2. Initialize and generate secrets
 
@@ -171,8 +145,8 @@ Default off. Enable only when the operator asks. The compose file name comes fro
 
 | Symptom | What to do |
 |---------|------------|
-| Missing `finhub-install-bundle.sh` on a pack-release tree | Use **Path A**. Not an error. |
-| A Path A contract script is missing | Stop. Report the name. Do not improvise a shorter sequence. |
+| Missing `finhub-install-bundle.sh` | Not an error. Continue from `deploy/`. |
+| A contract script under `deploy/scripts/` is missing | Stop. Report the name. Do not improvise a shorter sequence. |
 | `preflight-env.sh` lists names | Fill those names. Run `./scripts/preflight-env.sh` again. Do not start the fleet. |
 | License rejected | Use the bundled pair from the release `.env.example`. Never substitute random hex. If that fails, ask for a newer complete release. |
 | LLM errors or empty replies | Set `LLM_API_KEY` in `.env` or configure model `api_key` in Admin; `LLM_BASE_URL` when required. A mock or lab model is not a production model. |
@@ -201,12 +175,12 @@ Add a volume wipe only when the operator agrees. This clone can stay.
 - Upgrades refresh the bundled license from the new release (`upgrade-offline-release.sh`).
 - OAuth, email, finops-staff, honeytokens, and monitoring stay off unless asked. Do not enable unattended auto-act or closed-loop.
 - Release README wins only on compose file names.
-- Path A does not require `finhub-install-bundle.sh`.
+- Do not require `finhub-install-bundle.sh`.
 
 ## Report back
 
-- Delivery shape (**Path A** or **Path B**), release version, `DEPLOY_ROOT`, `WL_REPO`.
-- Which contract commands ran, in order. For Path A, do **not** list install-bundle as missing. Name any Path A script that was missing.
+- Release version, tarball URL, `DEPLOY_ROOT`, `WL_REPO`.
+- Which contract commands ran, in order. Do not list install-bundle as missing. Name any `deploy/scripts` file that was missing.
 - Human checklist: present or still waiting. Names only.
 - `apply-whitelabel.sh`: admin URL, password file path and mode if it wrote one. Never the password.
 - `finhub-verify`: Core Pass / Core Fail / other Pass / other N/A, and whether the gate passed.

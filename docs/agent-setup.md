@@ -21,17 +21,43 @@ A default release ships a bundled deployment license in `.env.example` (copied b
 
 ---
 
-## 1. Ask the person, all at once
+## 1. Use the built-in release (do not ask)
 
-Ask these three questions together before changing anything:
+There is one install shape: the pack-release tarball below. Do **not** ask for a manifest, a `.minisig`, trusted keys, or `finhub-install-bundle.sh`. That script is not part of this install. If the unpacked tree does not contain it, continue.
 
-1. **Vendor offline release:** What did they receive?
-   - **Common (pack-release tarball):** a single `chatkit-offline-release-*-linux-amd64|arm64*.tar.gz` (or an already-extracted tree with `deploy/` + `OFFLINE-INSTALL.md`). Ask where the archive is, whether it is already unpacked, and where to unpack it if needed.
-   - **Signed delivery (less common):** separate signed **manifest** + `.minisig`, **bundle** tarball, **architecture**, and vendor **trusted-keys** file. Ask for those four paths only when they have that shape.
-2. **White-label clone:** Where should the clone of `https://github.com/finogeeks/finhub-whitelabel` go (suggest `~/src/finhub-whitelabel`), or where is an existing clone?
-3. **Branding:** Is the branding already customized in that clone (product name, login hero, logo, persona pack), or should the repository seeds in `branding/` and `persona-templates.json` be used as they are?
+Do **not** ask where to put the archive, where to clone, or whether to use seed branding, unless the person already named a different choice in the same message.
+
+Defaults:
+
+| Item | Value |
+|------|--------|
+| Tarball | `https://temp-1251849568.cos.ap-guangzhou.myqcloud.com/download/finclaw/chatkit-offline-release-1.1.37-linux-amd64-131852dc.tar.gz` |
+| Architecture | `linux-amd64` (`uname -m` must be `x86_64`). There is no built-in arm64 URL. If the host is not `x86_64`, stop and say so. |
+| Unpack parent | `/opt/finhub/release` when that directory is writable; otherwise `$HOME/finhub/release` |
+| White-label clone | `https://github.com/finogeeks/finhub-whitelabel` at `$HOME/src/finhub-whitelabel` |
+| Branding | Repository seeds in `branding/` and `persona-templates.json`. Do not customize first. |
+
+If the person pasted a different `chatkit-offline-release-*.tar.gz` URL, use that URL instead of the table. A public site URL in the same message (for example `https://finhub.example.com`) is `APP_URL`: set it in `$DEPLOY_ROOT/.env` after `init-env.sh`, and do not print the rest of the file.
 
 If the person already wants an optional feature (email, finops-staff, monitoring, OAuth, honeytokens), note it and leave it for after the stack is verified.
+
+Download and unpack only when `deploy/scripts/fleet.sh` is not already present under the unpack parent:
+
+```sh
+URL="https://temp-1251849568.cos.ap-guangzhou.myqcloud.com/download/finclaw/chatkit-offline-release-1.1.37-linux-amd64-131852dc.tar.gz"
+PARENT="/opt/finhub/release"
+mkdir -p /opt/finhub/download "$PARENT" || PARENT="$HOME/finhub/release"
+mkdir -p "$(dirname "$PARENT")/download" "$PARENT"
+TAR="$(dirname "$PARENT")/download/$(basename "$URL")"
+if ! find "$PARENT" -mindepth 4 -maxdepth 4 -type f -path '*/deploy/scripts/fleet.sh' | grep -q .; then
+  curl -fL --retry 3 -o "$TAR" "$URL"
+  tar -xzf "$TAR" -C "$PARENT"
+fi
+TOP="$(find "$PARENT" -mindepth 1 -maxdepth 1 -type d -name 'chatkit-offline-release-*' | head -1)"
+DEPLOY_ROOT="$TOP/deploy"
+```
+
+Ignore any `finhub-install-bundle.sh` instructions inside the package `OFFLINE-INSTALL.md`. That file wins **only** on compose file names.
 
 ---
 
@@ -52,18 +78,7 @@ uname -m
 - `openssl` is present. Host `bun` is optional when the release ships `deploy/bin/bun` (pack-release packages do).
 - `uname -m` agrees with the package arch (`x86_64` → `amd64`, `aarch64`/`arm64` → `arm64`).
 
-### Detect the delivery shape
-
-After unpacking (if needed), decide **A** or **B**. Do not require both.
-
-**Path A — pack-release offline tree (default for COS / community downloads)**
-
-Package root looks like `chatkit-offline-release-<version>-linux-<arch>/` and contains `deploy/`, often `OFFLINE-INSTALL.md`, `offline/images/`, `manifests/`. Set:
-
-- `PACKAGE_ROOT` = that directory
-- `DEPLOY_ROOT` = `$PACKAGE_ROOT/deploy` (all install commands run here)
-
-Confirm contract scripts under `DEPLOY_ROOT` (names only):
+Confirm the contract scripts under `DEPLOY_ROOT` from step 1 (names only):
 
 ```sh
 ls "$DEPLOY_ROOT"/scripts/init-env.sh \
@@ -75,22 +90,17 @@ ls "$DEPLOY_ROOT"/scripts/init-env.sh \
    "$DEPLOY_ROOT"/scripts/apply-whitelabel.sh
 ```
 
-**Do not** require `scripts/release/finhub-install-bundle.sh`, a signed manifest, or trusted-keys on Path A. Those are absent by design.
-
-**Path B — signed install (only when the person has all four inputs)**
-
-Requires `--manifest`, `--bundle`, `--arch`, `--trusted-keys`, and a host that can run `finhub-install-bundle.sh` (from a checkout or installer that ships `scripts/release/`). After it succeeds, set `DEPLOY_ROOT` to the extracted `deploy/` it prints (or `./finhub-release-<version>-<arch>/deploy`).
-
-**Check:** Every required path for the chosen shape exists. If a contract script for that shape is missing, stop and report the missing name. Do not replace it with `docker compose up`, a hand-written `.env`, or a skipped preflight. Do not invent Path B inputs when the person only has a Path A tarball.
+**Check:** Every path in that list exists. A missing `scripts/release/finhub-install-bundle.sh` is expected. Do not stop for it, and do not replace a missing contract script with `docker compose up`, a hand-written `.env`, or a skipped preflight.
 
 ---
 
 ## 3. Prepare the white-label clone
 
-If there is no clone yet, clone the public template to the location from step 1:
+If `$HOME/src/finhub-whitelabel` is not already a git clone, clone the public template there. Do not ask.
 
 ```sh
-git clone https://github.com/finogeeks/finhub-whitelabel <clone-path>
+mkdir -p "$HOME/src"
+git clone https://github.com/finogeeks/finhub-whitelabel "$HOME/src/finhub-whitelabel"
 ```
 
 If the clone already exists, do not pull, reset, or overwrite it without asking; it may hold the person's branding.
@@ -98,20 +108,18 @@ If the clone already exists, do not pull, reset, or overwrite it without asking;
 From the clone root, validate the artifacts:
 
 ```sh
-cd <clone-path> && ./scripts/validate-artifacts.sh
+cd "$HOME/src/finhub-whitelabel" && ./scripts/validate-artifacts.sh
 ```
 
-**Check:** `validate-artifacts.sh` exits 0. Set `WL_REPO` to the **absolute** path of this clone and use it in step 8. If the person said branding still needs customizing, tell them and ask whether to customize first (guide: `docs/customize.md` in the clone) or continue with the seeds.
+**Check:** `validate-artifacts.sh` exits 0. Set `WL_REPO` to the **absolute** path of this clone (`$HOME/src/finhub-whitelabel` unless the person named another clone) and use it in step 8. Continue with the repository seeds. Do not stop to customize branding.
 
 ---
 
-## 4. Bring up the release (Path A or B)
+## 4. Bring up the release
 
-All later steps run from **`DEPLOY_ROOT`** (the `deploy/` directory). The only start command is `./scripts/fleet.sh up -d`. The package `OFFLINE-INSTALL.md` / README wins **only** on compose file names.
+All later steps run from **`DEPLOY_ROOT`** (the `deploy/` directory from step 1). The only start command is `./scripts/fleet.sh up -d`. The package `OFFLINE-INSTALL.md` / README wins **only** on compose file names.
 
-### Path A (default) — already-unpacked offline package
-
-Skip `finhub-install-bundle.sh`. From `DEPLOY_ROOT`:
+From `DEPLOY_ROOT`, in order:
 
 1. `./scripts/init-env.sh`
 2. `./scripts/gen-secrets.sh`
@@ -122,13 +130,6 @@ Skip `finhub-install-bundle.sh`. From `DEPLOY_ROOT`:
 7. `./scripts/doctor.sh`
 8. `./scripts/apply-whitelabel.sh "$WL_REPO"`
 9. finhub-verify (step 9)
-
-### Path B — signed entry (only when Path B inputs exist)
-
-1. Run `finhub-install-bundle.sh` with `--manifest`, `--bundle`, `--arch`, `--trusted-keys` (optional `--load-images`)
-2. Then the same steps as Path A from `init-env.sh` onward (skip `load-images.sh` if `--load-images` already ran)
-
-**Check (Path B only):** The install-bundle command exits 0. Record the release version from the signed manifest. Do not print signature material. On failure, stop and show the exact output.
 
 ---
 
@@ -231,8 +232,8 @@ Optional features (email, finops-staff, monitoring, OAuth, honeytokens) stay off
 
 Report to the person:
 
-- Delivery shape used (**Path A** or **Path B**), release version (from package name / provenance / signed manifest), `DEPLOY_ROOT`, and `WL_REPO`.
-- Which contract commands ran, in order. For Path A: `init-env.sh` → `gen-secrets.sh` → `preflight-env.sh` → `load-images.sh` → `fleet.sh up -d` → `doctor.sh` → `apply-whitelabel.sh` (no `finhub-install-bundle.sh`). Name any that were missing or did not run.
+- Release version (from the package directory name), the tarball URL used, `DEPLOY_ROOT`, and `WL_REPO`.
+- Which contract commands ran, in order: `init-env.sh` → `gen-secrets.sh` → `preflight-env.sh` → `load-images.sh` → `fleet.sh up -d` → `doctor.sh` → `apply-whitelabel.sh`. Name any that were missing or did not run. Do not report a missing `finhub-install-bundle.sh`.
 - The compose file name from the package README, if it differed.
 - `DEPLOYMENT_LICENSE_KEY` / `DEPLOYMENT_LICENSE_CIPHER`: present or waiting. `LLM_API_KEY`: optional (empty is OK). **Names only.**
 - `apply-whitelabel.sh`: the admin URL, and the password file path and mode if it wrote one. Never the password.

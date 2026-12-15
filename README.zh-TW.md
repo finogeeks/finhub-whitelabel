@@ -238,7 +238,7 @@ FinHub 便於在本地自訂。產品名、登入主文案、Logo 與人設包�
 
 **程式開發 AI 代理** — 從 [`AGENTS.md`](./AGENTS.md) 開始（技能順序、tarball 相依、密鑰規則），然後載入 [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md)。供人閱讀的部署流程：[`docs/agent-deploy-runbook.zh-TW.md`](./docs/agent-deploy-runbook.zh-TW.md)。
 
-1. **前置條件** — Docker Engine + Compose v2；供應商提供的 manifest、bundle、架構與受信金鑰，供 `./scripts/release/finhub-install-bundle.sh` 使用；`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER` 在預設發佈套件中隨套件內建。`LLM_API_KEY` 安裝時可選。本儲存庫不產生這些值。
+1. **前置條件** — Docker Engine + Compose v2。linux-amd64 tarball 位址在 [`docs/agent-setup.md`](./docs/agent-setup.md)。`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER` 在預設發佈套件中隨套件內建。`LLM_API_KEY` 安裝時可選。本儲存庫不產生這些值。
 2. **克隆** — `git clone https://github.com/finogeeks/finhub-whitelabel`（或將本儲存庫用作 GitHub 範本）。
 3. **自訂** — 參閱 [`docs/customize.zh-TW.md`](./docs/customize.zh-TW.md)。
    - 產品文案 + 認證介面 → [`branding/platform-settings.json`](./branding/platform-settings.json)
@@ -246,17 +246,7 @@ FinHub 便於在本地自訂。產品名、登入主文案、Logo 與人設包�
    - 人設入門包 → [`persona-templates.json`](./persona-templates.json)
    - 主機 / TLS → [`deploy/compose/`](./deploy/compose/) 或 [`deploy/helm/`](./deploy/helm/)
 4. **驗證與預覽** — `./scripts/validate-artifacts.sh`（無需網路）；選用品牌預覽見 [`skills/finhub-brand/SKILL.md`](./skills/finhub-brand/SKILL.md)。
-5. **公開入口** — 在已解壓的發佈目錄中（manifest、bundle、arch、trusted keys）：
-
-   ```bash
-   ./scripts/release/finhub-install-bundle.sh \
-     --manifest <manifest> \
-     --bundle <bundle> \
-     --arch amd64 \
-     --trusted-keys <trusted-keys>
-   ```
-
-   `--arch` 為 `amd64` 或 `arm64`。受信金鑰來自供應商，不從 bundle 內部取出。
+5. **解壓** — 按 [`docs/agent-setup.md`](./docs/agent-setup.md) 下載 tarball，進入其中的 `deploy/`。不要尋找 `finhub-install-bundle.sh`。
 6. **啟動** — 唯一啟動指令是 `./scripts/fleet.sh up -d`，順序為 `init-env.sh`、`gen-secrets.sh`、`preflight-env.sh`、`load-images.sh`。確認隨套件 `DEPLOYMENT_LICENSE_*`；`LLM_API_KEY` 可留空。見 [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md)。
 7. **品牌** — `./scripts/doctor.sh` 乾淨之後：`./scripts/apply-whitelabel.sh "$WL_REPO"`（品牌掛載、人設同步、管理員引導、platform-settings PUT、Logo 上傳）。
 8. **驗收** — [`skills/finhub-verify/SKILL.md`](./skills/finhub-verify/SKILL.md) 按 Pass / Fail / N/A 給 [`docs/acceptance.zh-TW.md`](./docs/acceptance.zh-TW.md) 的每一列核心打分。
@@ -333,7 +323,7 @@ artifacts/
 - 不在上游 `chatkit-web` 或 `chatkit-middleware` 映像內的 FinHub 命名修補
 - 部署設定中無必需的 `finhub.finaios.ai` 主機預設值
 - 無應用程式原始碼 — 僅種子、掛載與部署覆寫層
-- 無離線映像與捆綁腳本（`finhub-install-bundle.sh`、`init-env.sh`、`gen-secrets.sh`、`preflight-env.sh`、`load-images.sh`、`fleet.sh`、`doctor.sh`、`apply-whitelabel.sh`）— 見供應商發佈套件與 [`AGENTS.md`](./AGENTS.md)
+- 無離線映像與安裝腳本（`init-env.sh`、`gen-secrets.sh`、`preflight-env.sh`、`load-images.sh`、`fleet.sh`、`doctor.sh`、`apply-whitelabel.sh`）— 見供應商發佈套件與 [`AGENTS.md`](./AGENTS.md)
 
 ## Finogeeks 線上邊緣服務
 
@@ -341,4 +331,4 @@ finai-os-site（[finaios.ai](https://finaios.ai/zh-hant/products/finhub/) 上的
 
 ## 支援路徑
 
-在此自訂製品 → 在已解壓的發佈目錄執行 `./scripts/release/finhub-install-bundle.sh` → [`docs/operations/install.zh-TW.md`](./docs/operations/install.zh-TW.md) 中的啟動順序 → `./scripts/apply-whitelabel.sh` → [`skills/finhub-verify`](./skills/finhub-verify/SKILL.md)。選用 finops-staff 預設關閉（[`docs/operations/finops-staff.zh-TW.md`](./docs/operations/finops-staff.zh-TW.md)）。除非明確要求，OAuth 保持關閉（[`deploy/oauth-provider.env.example`](./deploy/oauth-provider.env.example)）。
+在此自訂製品 → 按 [`docs/agent-setup.md`](./docs/agent-setup.md) 解壓 tarball → [`docs/operations/install.zh-TW.md`](./docs/operations/install.zh-TW.md) 中的啟動順序 → `./scripts/apply-whitelabel.sh` → [`skills/finhub-verify`](./skills/finhub-verify/SKILL.md)。選用 finops-staff 預設關閉（[`docs/operations/finops-staff.zh-TW.md`](./docs/operations/finops-staff.zh-TW.md)）。除非明確要求，OAuth 保持關閉（[`deploy/oauth-provider.env.example`](./deploy/oauth-provider.env.example)）。

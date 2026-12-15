@@ -10,30 +10,13 @@ Scripts below ship in the FinHub offline release. This repo does not implement t
 - Deployment license (`DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`): a default release bundles one in `.env.example`.
 - `LLM_API_KEY` optional at install (Admin or `.env` later for real inference; mock is fine to bring the stack up)
 
-## Delivery shapes
+## Package
 
-| Shape | What you have | Workdir | `finhub-install-bundle.sh` |
-|-------|---------------|---------|----------------------------|
-| **A (default)** | Pack-release / COS tarball extracted to `chatkit-offline-release-*-linux-<arch>/` | `deploy/` | Not required (absent by design) |
-| **B (signed)** | Manifest + `.minisig` + bundle + `trusted-keys` | `deploy/` after install-bundle | Required |
-
-## Public entry (Path B only)
-
-Only when the operator has the signed four inputs, from a checkout that ships the script:
-
-```bash
-./scripts/release/finhub-install-bundle.sh \
-  --manifest <manifest> \
-  --bundle <bundle> \
-  --arch amd64 \
-  --trusted-keys <trusted-keys>
-```
-
-`--arch` is `amd64` or `arm64`. The trusted keys file is vendor-supplied. Do not take it from the bundle you are installing. Skip this entire section on Path A.
+Download and unpack the tarball named in [`docs/agent-setup.md`](../agent-setup.md). It is linux-amd64. Work inside the extracted **`deploy/`**. Do not look for `finhub-install-bundle.sh`.
 
 ## Bootstrap sequence
 
-There is one sequence after you are inside **`deploy/`** (Path A unpack, or Path B after install-bundle).
+There is one sequence after you are inside **`deploy/`**.
 
 ```bash
 ./scripts/init-env.sh

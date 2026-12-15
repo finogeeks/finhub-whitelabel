@@ -232,7 +232,7 @@ Honeytoken 配置在发布包文件 `config/services.yaml`。白标覆盖层不�
 
 | 范围 | 姿态 | 手册 |
 |------|------|------|
-| 安装 | `finhub-install-bundle.sh` → `init-env` → `gen-secrets` → `preflight` → `load-images` → `fleet.sh up -d` → `doctor` → `apply-whitelabel.sh` | [install.zh-CN.md](./operations/install.zh-CN.md) |
+| 安装 | [agent-setup.md](./agent-setup.md) 中的 tarball → `init-env` → `gen-secrets` → `preflight` → `load-images` → `fleet.sh up -d` → `doctor` → `apply-whitelabel.sh` | [install.zh-CN.md](./operations/install.zh-CN.md) |
 | 监控 | 路径 A 复用已有 Prometheus。路径 B 自行部署。两者都可选。 | [monitoring.zh-CN.md](./operations/monitoring.zh-CN.md) |
 | finops-staff | 关闭。若启用：未经安全确认前保持 `readonly`。自动处置关闭。闭环关闭。 | [finops-staff.zh-CN.md](./operations/finops-staff.zh-CN.md) |
 | 通知 | 设置渠道 URL 之前关闭。严重级别下限默认 `warning`。 | [finops-notifications.zh-CN.md](./operations/finops-notifications.zh-CN.md) |

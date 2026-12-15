@@ -7,7 +7,7 @@ English-first runbooks for install, optional monitoring, finops-staff, and day-2
 | [Acceptance table](../acceptance.md) | Check-off list for a white-label deploy (en / zh-CN / zh-TW) |
 | [Platform tour](../platform.md) | Customer-facing feature list, including Docker and Kubernetes (en / zh-CN / zh-TW) |
 | [Capability catalog](../capabilities.md) | What FinHub supports, and which controls stay off (en / zh-CN / zh-TW) |
-| [Install](./install.md) | `finhub-install-bundle.sh` → `init-env.sh` → `gen-secrets.sh` → license and `LLM_API_KEY` → `preflight-env.sh` → `load-images.sh` → `fleet.sh up -d` → `doctor.sh` → `apply-whitelabel.sh` |
+| [Install](./install.md) | tarball in [agent-setup.md](../agent-setup.md) → `init-env.sh` → `gen-secrets.sh` → license (`LLM_API_KEY` optional) → `preflight-env.sh` → `load-images.sh` → `fleet.sh up -d` → `doctor.sh` → `apply-whitelabel.sh` |
 | [Environment reference](./env-reference.md) | Auto-generated vs operator-supplied `.env` keys |
 | [Monitoring](./monitoring.md) | Optional Prometheus / Alertmanager / Grafana; reuse (A) or deploy (B) |
 | [FinOps staff](./finops-staff.md) | Optional supervised self-heal (off by default) |

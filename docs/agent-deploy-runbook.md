@@ -20,19 +20,9 @@ Optional later: Identity OAuth, finops-staff, **Reloop email channel**, **honeyt
 
 ## Phase A — Release runtime (`deploy/`)
 
-**Path A (default):** unpack the pack-release tarball; workdir is `…/chatkit-offline-release-…/deploy`. Do **not** require `finhub-install-bundle.sh`.
+Download and unpack the tarball in [`docs/agent-setup.md`](./agent-setup.md). Workdir is `…/chatkit-offline-release-…/deploy`. Do **not** require `finhub-install-bundle.sh`.
 
-**Path B (optional):** only when the operator has manifest + bundle + arch + trusted-keys:
-
-```bash
-./scripts/release/finhub-install-bundle.sh \
-  --manifest <manifest> \
-  --bundle <bundle> \
-  --arch amd64 \
-  --trusted-keys <trusted-keys>
-```
-
-Then, from `deploy/`, the only start sequence. Confirm bundled `DEPLOYMENT_LICENSE_*`; `LLM_API_KEY` may stay empty. Do not skip preflight.
+From `deploy/`, the only start sequence. Confirm bundled `DEPLOYMENT_LICENSE_*`; `LLM_API_KEY` may stay empty. Do not skip preflight.
 
 ```bash
 ./scripts/init-env.sh
@@ -69,8 +59,7 @@ Optional Reloop agent mail; **disabled** by default. Self-host Reloop; register 
 
 ## Agent checklist (copy)
 
-- [ ] Delivery shape: Path A (`deploy/` only) or Path B (signed install-bundle first)
-- [ ] Path B only: `./scripts/release/finhub-install-bundle.sh` with manifest, bundle, arch, and trusted keys
+- [ ] Tarball from [`docs/agent-setup.md`](./agent-setup.md) unpacked; workdir is `deploy/`
 - [ ] `init-env.sh` → `gen-secrets.sh` (idempotent; `.env` mode 600)
 - [ ] `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER` present in `.env` (bundled by the release; never generated)
 - [ ] `LLM_API_KEY` optional (empty OK at install)
