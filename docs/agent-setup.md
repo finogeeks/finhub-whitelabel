@@ -31,7 +31,7 @@ Defaults:
 
 | Item | Value |
 |------|--------|
-| Tarball | `https://temp-1251849568.cos.ap-guangzhou.myqcloud.com/download/finclaw/chatkit-offline-release-1.1.37-linux-amd64-131852dc.tar.gz` |
+| Tarball | `https://temp-1251849568.cos.ap-guangzhou.myqcloud.com/download/finclaw/chatkit-offline-release-1.1.37-linux-amd64-02c63229.tar.gz` |
 | Architecture | `linux-amd64` (`uname -m` must be `x86_64`). There is no built-in arm64 URL. If the host is not `x86_64`, stop and say so. |
 | Unpack parent | `/opt/finhub/release` when that directory is writable; otherwise `$HOME/finhub/release` |
 | White-label clone | `https://github.com/finogeeks/finhub-whitelabel` at `$HOME/src/finhub-whitelabel` |
@@ -44,7 +44,7 @@ If the person already wants an optional feature (email, finops-staff, monitoring
 Download and unpack only when `deploy/scripts/fleet.sh` is not already present under the unpack parent:
 
 ```sh
-URL="https://temp-1251849568.cos.ap-guangzhou.myqcloud.com/download/finclaw/chatkit-offline-release-1.1.37-linux-amd64-131852dc.tar.gz"
+URL="https://temp-1251849568.cos.ap-guangzhou.myqcloud.com/download/finclaw/chatkit-offline-release-1.1.37-linux-amd64-02c63229.tar.gz"
 PARENT="/opt/finhub/release"
 mkdir -p /opt/finhub/download "$PARENT" || PARENT="$HOME/finhub/release"
 mkdir -p "$(dirname "$PARENT")/download" "$PARENT"
