@@ -17,9 +17,11 @@ Operator map: [`AGENTS.md`](../../AGENTS.md), [`docs/operations/install.md`](../
 
 ## Delivery
 
-One shape. The tarball URL, unpack directory, and white-label clone path are in [`docs/agent-setup.md`](../../docs/agent-setup.md). Do not ask the customer for them. Workdir is `$PACKAGE_ROOT/deploy` inside `chatkit-offline-release-*-linux-amd64/`. `finhub-install-bundle.sh` is not part of this install. If it is missing, continue.
+One shape. The tarball URL and unpack directory are in [`docs/agent-setup.md`](../../docs/agent-setup.md). Do not ask for those. Before cloning or applying white-label, ask where the `finhub-whitelabel` clone should live (suggest `$HOME/src/finhub-whitelabel`) and whether to use the repository seeds or branding already in that clone. Wait for both answers unless that message already gave them. Workdir is `$PACKAGE_ROOT/deploy` inside `chatkit-offline-release-*-linux-amd64/`. `finhub-install-bundle.sh` is not part of this install. If it is missing, continue.
 
 ## Command contract
+
+Ask for the clone path and the branding choice before `git clone` or `apply-whitelabel.sh`. The tarball URL and unpack directory stay the built-in values; do not ask for them.
 
 Run every command below from **`DEPLOY_ROOT`** (the `deploy/` directory). The only start command is:
 
@@ -53,9 +55,10 @@ finai-os-site (finaios.ai) and finaios-embed (embed.finaios.ai) are Finogeeks' h
 
 ## Phase 0 — This fork
 
-1. `./scripts/validate-artifacts.sh` from this repo root (exit 0).
-2. Optional static preview: [`skills/finhub-brand/SKILL.md`](../finhub-brand/SKILL.md).
-3. `WL_REPO` = absolute path of this clone.
+1. Ask for the clone path and the branding choice in [`docs/agent-setup.md`](../../docs/agent-setup.md). Do not clone or apply until both answers are in. Do not ask for the tarball URL or the unpack directory.
+2. `./scripts/validate-artifacts.sh` from this repo root (exit 0).
+3. Optional static preview: [`skills/finhub-brand/SKILL.md`](../finhub-brand/SKILL.md).
+4. `WL_REPO` = absolute path of the clone they named. If they said branding still needs customizing, stop and point at [`docs/customize.md`](../../docs/customize.md) before `apply-whitelabel.sh`. Use the repository seeds only when they choose them.
 
 ## Phase 1 — Bundle and fleet
 
@@ -176,6 +179,7 @@ Add a volume wipe only when the operator agrees. This clone can stay.
 - OAuth, email, finops-staff, honeytokens, and monitoring stay off unless asked. Do not enable unattended auto-act or closed-loop.
 - Release README wins only on compose file names.
 - Do not require `finhub-install-bundle.sh`.
+- Do not ask for the tarball URL or the unpack directory. Do ask for the white-label clone path and whether to use seed branding before cloning or applying.
 
 ## Report back
 

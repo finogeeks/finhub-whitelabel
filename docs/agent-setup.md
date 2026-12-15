@@ -21,21 +21,24 @@ A default release ships a bundled deployment license in `.env.example` (copied b
 
 ---
 
-## 1. Use the built-in release (do not ask)
+## 1. Use the built-in release, then ask where to clone and which branding
 
-There is one install shape: the pack-release tarball below. Do **not** ask for a manifest, a `.minisig`, trusted keys, or `finhub-install-bundle.sh`. That script is not part of this install. If the unpacked tree does not contain it, continue.
+There is one install shape: the pack-release tarball below. Do **not** ask for a manifest, a `.minisig`, trusted keys, `finhub-install-bundle.sh`, or where to put the archive. That script is not part of this install. If the unpacked tree does not contain it, continue.
 
-Do **not** ask where to put the archive, where to clone, or whether to use seed branding, unless the person already named a different choice in the same message.
+Before you clone or apply branding, ask these two questions together and wait, unless the person already answered both in the same message:
 
-Defaults:
+1. **White-label clone:** Where should the clone of `https://github.com/finogeeks/finhub-whitelabel` go (suggest `$HOME/src/finhub-whitelabel`), or where is an existing clone?
+2. **Branding:** Is the branding already customized in that clone (product name, login hero, logo, persona pack), or should the repository seeds in `branding/` and `persona-templates.json` be used as they are?
+
+Do not clone, and do not run `apply-whitelabel.sh`, until both answers are in. Downloading and unpacking the built-in tarball does not wait on these answers.
 
 | Item | Value |
 |------|--------|
 | Tarball | `https://temp-1251849568.cos.ap-guangzhou.myqcloud.com/download/finclaw/chatkit-offline-release-1.1.37-linux-amd64-02c63229.tar.gz` |
 | Architecture | `linux-amd64` (`uname -m` must be `x86_64`). There is no built-in arm64 URL. If the host is not `x86_64`, stop and say so. |
 | Unpack parent | `/opt/finhub/release` when that directory is writable; otherwise `$HOME/finhub/release` |
-| White-label clone | `https://github.com/finogeeks/finhub-whitelabel` at `$HOME/src/finhub-whitelabel` |
-| Branding | Repository seeds in `branding/` and `persona-templates.json`. Do not customize first. |
+| White-label clone | The path from question 1. Suggest `$HOME/src/finhub-whitelabel` only as the suggestion inside that question. |
+| Branding | The choice from question 2. Use the repository seeds only when they say so. |
 
 If the person pasted a different `chatkit-offline-release-*.tar.gz` URL, use that URL instead of the table. A public site URL in the same message (for example `https://finhub.example.com`) is `APP_URL`: set it in `$DEPLOY_ROOT/.env` after `init-env.sh`, and do not print the rest of the file.
 
@@ -96,11 +99,11 @@ ls "$DEPLOY_ROOT"/scripts/init-env.sh \
 
 ## 3. Prepare the white-label clone
 
-If `$HOME/src/finhub-whitelabel` is not already a git clone, clone the public template there. Do not ask.
+Use the clone path from step 1. If that path is not already a git clone:
 
 ```sh
-mkdir -p "$HOME/src"
-git clone https://github.com/finogeeks/finhub-whitelabel "$HOME/src/finhub-whitelabel"
+mkdir -p "$(dirname "$WL_REPO")"
+git clone https://github.com/finogeeks/finhub-whitelabel "$WL_REPO"
 ```
 
 If the clone already exists, do not pull, reset, or overwrite it without asking; it may hold the person's branding.
@@ -108,10 +111,10 @@ If the clone already exists, do not pull, reset, or overwrite it without asking;
 From the clone root, validate the artifacts:
 
 ```sh
-cd "$HOME/src/finhub-whitelabel" && ./scripts/validate-artifacts.sh
+cd "$WL_REPO" && ./scripts/validate-artifacts.sh
 ```
 
-**Check:** `validate-artifacts.sh` exits 0. Set `WL_REPO` to the **absolute** path of this clone (`$HOME/src/finhub-whitelabel` unless the person named another clone) and use it in step 8. Continue with the repository seeds. Do not stop to customize branding.
+**Check:** `validate-artifacts.sh` exits 0. Set `WL_REPO` to the **absolute** path of this clone and use it in step 8. If they said the branding still needs customizing, stop and ask whether to customize first (guide: `docs/customize.md` in the clone) or continue with the seeds. If they chose the seeds, continue with `branding/` and `persona-templates.json` as they are. Do not apply a different brand than the one they chose.
 
 ---
 
