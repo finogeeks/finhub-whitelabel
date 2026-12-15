@@ -8,7 +8,7 @@
 
 - Docker + Compose v2、`openssl`、`bun`
 - 部署授權（`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`）：預設發佈套件在 `.env.example` 中內建一份。
-- 生產環境需設定 LLM 端點與 `LLM_API_KEY`（開發用 mock LLM 不能承載真實使用者）
+- `LLM_API_KEY` 安裝時可選（之後在管理端或 `.env` 設定真實推論；起棧可用 mock）
 
 ## 公開入口
 
@@ -37,21 +37,19 @@
 
 2. **`gen-secrets.sh`** — 透過 `env-secrets-cli.ts` 冪等寫入機器金鑰；**不回顯取值**；`.env` 設為 `600`。需要 `bun`。
 
-**在下列各項寫入 `.env` 之前停下。** 不要編造。任一項為空就不要繼續。
+確認隨套件授權已在。`LLM_API_KEY` 可留空。
 
 - `DEPLOYMENT_LICENSE_KEY`（發佈套件內建授權時已填好）
 - `DEPLOYMENT_LICENSE_CIPHER`（同上）
-- `LLM_API_KEY`
+- `LLM_API_KEY`（可選）
 
-若 `.env.example` 將 `LLM_BASE_URL` 標為必填，它也在同一清單上。發佈範例裡的 `APP_URL` 仍是預留字時，改成你的主機名。
-
-只從這裡繼續：
+發佈範例裡的 `APP_URL` 仍是預留字時，改成你的主機名。繼續：
 
 ```bash
 ./scripts/preflight-env.sh
 ```
 
-仍有預留字或授權缺失時，預檢只列出**變數名稱**。失敗則停下。
+仍有預留字或授權缺失時，預檢只列出**變數名稱**；**不要求** `LLM_API_KEY`。失敗則停下。
 
 ```bash
 ./scripts/load-images.sh

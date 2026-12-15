@@ -8,7 +8,7 @@ Scripts below ship in the FinHub offline release. This repo does not implement t
 
 - Docker + Compose v2, `openssl`, `bun`
 - Deployment license (`DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`): a default release bundles one in `.env.example`.
-- LLM endpoint and `LLM_API_KEY` for production (dev mock LLM is not sufficient for real users)
+- `LLM_API_KEY` optional at install (Admin or `.env` later for real inference; mock is fine to bring the stack up)
 
 ## Public entry
 
@@ -37,21 +37,19 @@ There is one sequence. Run it from the unpacked release root.
 
 2. **`gen-secrets.sh`** — Idempotent machine secrets via `env-secrets-cli.ts`; **never prints values**; sets `.env` mode `600`. Requires `bun`.
 
-**Stop until these are present in `.env`.** Do not invent them. Do not continue while any line is empty.
+Confirm the bundled license is present. `LLM_API_KEY` may stay empty.
 
 - `DEPLOYMENT_LICENSE_KEY` (already set when the release bundles a license)
 - `DEPLOYMENT_LICENSE_CIPHER` (same)
-- `LLM_API_KEY`
+- `LLM_API_KEY` (optional)
 
-If `.env.example` marks `LLM_BASE_URL` required, it is on the same list. Set `APP_URL` for your hostname when the release example still has a placeholder.
-
-Resume only here:
+Set `APP_URL` for your hostname when the release example still has a placeholder. Continue:
 
 ```bash
 ./scripts/preflight-env.sh
 ```
 
-Preflight lists **variable names only** when a placeholder or the license is still missing. If it fails, stop.
+Preflight lists **variable names only** when a placeholder or the license is still missing. It does **not** require `LLM_API_KEY`. If it fails, stop.
 
 ```bash
 ./scripts/load-images.sh

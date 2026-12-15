@@ -2,8 +2,8 @@
 name: finhub-deploy
 description: >-
   Customer FinHub install from an unpacked offline release: finhub-install-bundle.sh,
-  then init-env, gen-secrets, a hard stop for the license and LLM key, preflight,
-  load-images, fleet.sh up -d, doctor.sh, apply-whitelabel.sh, then finhub-verify.
+  then init-env, gen-secrets, preflight (no LLM_API_KEY stop), load-images,
+  fleet.sh up -d, doctor.sh, apply-whitelabel.sh, then finhub-verify.
   Does not deploy finai-os-site or finaios-embed.
 ---
 # FinHub white-label deploy
@@ -27,8 +27,8 @@ Order, with no shorter sequence and no substitute:
 1. `./scripts/release/finhub-install-bundle.sh` — manifest, bundle, arch, trusted keys
 2. `./scripts/init-env.sh`
 3. `./scripts/gen-secrets.sh`
-4. Human: `LLM_API_KEY` — **stop** until it is present in `.env` (confirm license lines came from the release)
-5. `./scripts/preflight-env.sh` — the only resume command
+4. Confirm bundled `DEPLOYMENT_LICENSE_*` are present; `LLM_API_KEY` may stay empty
+5. `./scripts/preflight-env.sh`
 6. `./scripts/load-images.sh`
 7. `./scripts/fleet.sh up -d`
 8. `./scripts/doctor.sh`
@@ -77,23 +77,21 @@ finai-os-site (finaios.ai) and finaios-embed (embed.finaios.ai) are Finogeeks' h
 
 `init-env.sh` creates `.env` from `.env.example` when `.env` is missing. `gen-secrets.sh` fills generated secrets, does not overwrite non-empty values, does not print values, and sets `.env` mode `600`. It does **not** mint `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, or `LLM_API_KEY`.
 
-### 3. Stop — human checklist
+### 3. Confirm license, then preflight
 
-Stop the deploy until every line is present in `.env`. Do not invent values. Do not continue.
+Confirm license lines are present (bundled). `LLM_API_KEY` is optional — do not stop for it.
 
 - [ ] `DEPLOYMENT_LICENSE_KEY` (bundled in a default release)
 - [ ] `DEPLOYMENT_LICENSE_CIPHER` (same)
-- [ ] `LLM_API_KEY`
+- [ ] `LLM_API_KEY` (optional; Admin or `.env` later for real inference)
 
-If `.env.example` marks `LLM_BASE_URL` required, add it to this same checklist.
-
-Tell the operator those names and nothing else. When they confirm the values are in `.env`, resume **only** with:
+Continue with:
 
 ```bash
 ./scripts/preflight-env.sh
 ```
 
-Preflight lists variable **names** when something is still empty. If it fails, stop again. Do not start the fleet.
+Preflight lists variable **names** when something is still empty; it does **not** require `LLM_API_KEY`. If it fails, stop. Do not start the fleet.
 
 ### 4. Images and the only start command
 
@@ -155,7 +153,7 @@ Default off. Enable only when the operator asks. The compose file name comes fro
 | A script in the command contract is missing | Stop. Report the name. Do not improvise a shorter sequence. |
 | `preflight-env.sh` lists names | Fill those names. Run `./scripts/preflight-env.sh` again. Do not start the fleet. |
 | License rejected | Use the bundled pair from the release `.env.example`. Never substitute random hex. If that fails, ask for a newer complete release. |
-| LLM errors or empty replies | `LLM_API_KEY` set; `LLM_BASE_URL` when the release requires it. A mock or lab model is not a production model. |
+| LLM errors or empty replies | Set `LLM_API_KEY` in `.env` or configure model `api_key` in Admin; `LLM_BASE_URL` when required. A mock or lab model is not a production model. |
 | Branding still upstream | Re-run `./scripts/apply-whitelabel.sh "$WL_REPO"` only when doctor is clean. Do not PUT by hand. If it reports kept Admin edits, the operator decides whether to pass `--force-platform-settings`. |
 | Persona picker shows the full catalog | The apply script's persona sync did not apply. Read its log. Do not compose-merge a second overlay by hand. |
 
@@ -171,8 +169,8 @@ Add a volume wipe only when the operator agrees. This clone can stay.
 
 ## Hard rules
 
-- Do not invent `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, or `LLM_API_KEY`.
-- The human checklist is a stop. Resume at `./scripts/preflight-env.sh` only.
+- Do not invent `DEPLOYMENT_LICENSE_KEY` or `DEPLOYMENT_LICENSE_CIPHER`. Do not invent `LLM_API_KEY`; leave empty unless the operator supplies one.
+- No install stop for `LLM_API_KEY`. Run `./scripts/preflight-env.sh` after gen-secrets.
 - Do not skip preflight.
 - `./scripts/fleet.sh up -d` is the only start command.
 - White-label is `./scripts/apply-whitelabel.sh "$WL_REPO"` after doctor is clean, then `finhub-verify`. Re-run it after every upgrade; it keeps copy and logo edited in Admin.

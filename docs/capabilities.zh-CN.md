@@ -30,7 +30,7 @@
 | 能力 | 私有化默认姿态 | 需要外部账户？ | 详见 |
 |------|----------------|----------------|------|
 | 身份、会话、租户，以及平台 / 租户 / 审核角色 | 随发布包堆栈开启 | 发布包许可证（随包内置） | [治理](#治理身份与审计) |
-| 流式对话 | 开启 | 真实推理需要 `LLM_API_KEY` | [冒烟清单](./smoke-checklist.zh-CN.md) |
+| 流式对话 | 开启 | 真实推理：管理端模型密钥或 `LLM_API_KEY` | [冒烟清单](./smoke-checklist.zh-CN.md) |
 | 人设包 | 一次替换之后开启 | 否 | [人设包](./persona-pack-pin.zh-CN.md) |
 | 产品名、登录主文案、表单文案 | 由 `apply-whitelabel.sh` 写入；重复执行保留管理端修改 | 否 | [管理端与本仓库](./admin-and-whitelabel.zh-CN.md) |
 | Logo | 由 `apply-whitelabel.sh` 从 `branding/assets/` 上传；管理端替换后保留 | 否 | 同上 |
@@ -232,7 +232,7 @@ Honeytoken 配置在发布包文件 `config/services.yaml`。白标覆盖层不�
 
 | 范围 | 姿态 | 手册 |
 |------|------|------|
-| 安装 | `finhub-install-bundle.sh` → `init-env` → `gen-secrets` → 许可证与 `LLM_API_KEY` → `preflight` → `load-images` → `fleet.sh up -d` → `doctor` → `apply-whitelabel.sh` | [install.zh-CN.md](./operations/install.zh-CN.md) |
+| 安装 | `finhub-install-bundle.sh` → `init-env` → `gen-secrets` → `preflight` → `load-images` → `fleet.sh up -d` → `doctor` → `apply-whitelabel.sh` | [install.zh-CN.md](./operations/install.zh-CN.md) |
 | 监控 | 路径 A 复用已有 Prometheus。路径 B 自行部署。两者都可选。 | [monitoring.zh-CN.md](./operations/monitoring.zh-CN.md) |
 | finops-staff | 关闭。若启用：未经安全确认前保持 `readonly`。自动处置关闭。闭环关闭。 | [finops-staff.zh-CN.md](./operations/finops-staff.zh-CN.md) |
 | 通知 | 设置渠道 URL 之前关闭。严重级别下限默认 `warning`。 | [finops-notifications.zh-CN.md](./operations/finops-notifications.zh-CN.md) |

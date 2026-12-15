@@ -62,4 +62,4 @@ The shipped setting is `enabled: false` with `tenants: {}`. An empty tenant list
 
 ## Cold-path bar (product)
 
-A new customer or agent should reach branded login chrome and a pruned persona pack **without editing chatkit source**, given: the unpacked release, this repo path, the release license (bundled), and the `LLM_API_KEY` they supply.
+A new customer or agent should reach branded login chrome and a pruned persona pack **without editing chatkit source**, given: the unpacked release, this repo path, the release license (bundled). `LLM_API_KEY` is optional at install.

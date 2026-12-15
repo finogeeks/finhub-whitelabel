@@ -75,10 +75,10 @@ docker volume ls | grep chatkit   # inspect before prune
 | preflight failures | Run `./scripts/preflight-env.sh` — output lists **names** only |
 | Placeholder secrets | Re-run `gen-secrets.sh` |
 | Claws stuck `starting` | `doctor.sh`; tune `CLAW_FLEET_MANAGER_*` timeouts in `.env` per release |
-| LLM errors | `LLM_API_KEY`, `LLM_BASE_URL`, model name |
+| LLM errors | Admin model `api_key` or `LLM_API_KEY`, `LLM_BASE_URL`, model name |
 | finops webhook 401 | `FINOPS_STAFF_ALERT_WEBHOOK_TOKEN` matches Alertmanager bearer |
 | Notification missing | Channel listed in `FINOPS_STAFF_NOTIFY_CHANNELS` but URL empty → startup warning; or alert `severity` below `FINOPS_STAFF_NOTIFY_MIN_SEVERITY` (default `warning`) — diagnose succeeds, notify skipped |
-| Preflight did not pass | Fill `LLM_API_KEY` and confirm the release bundled `DEPLOYMENT_LICENSE_*`, then run `./scripts/preflight-env.sh`. Do not start the fleet while it fails. |
+| Preflight did not pass | Confirm the release bundled `DEPLOYMENT_LICENSE_*`, then run `./scripts/preflight-env.sh`. `LLM_API_KEY` is not required by preflight. Do not start the fleet while it fails. |
 
 When finops-staff is enabled, verify posture with `GET http://<host>:26116/internal/doctor` (authenticated per release docs). Expect `auto_act_disabled: true` and `closed_loop_enabled: false` on customer stacks, plus notify channel lists matching your `.env`.
 
