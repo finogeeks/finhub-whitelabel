@@ -64,7 +64,7 @@ Missing or invalid license → identity-service refuses to start.
 
 | Variable | Secret | Preflight |
 |----------|--------|-----------|
-| `LLM_API_KEY` | Yes | Optional empty (set for real inference) |
+| `LLM_API_KEY` | No | Optional (Admin model keys or `.env` for real inference; empty OK at install) |
 | `CHATKIT_REGISTRY`, `CHATKIT_VERSION` | No | Image pull tags |
 | `APP_URL`, cookie domains | No | Public browser URL |
 | `ADMIN_EMAILS` | No | Bootstrap admins |

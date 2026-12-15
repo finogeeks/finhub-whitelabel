@@ -8,7 +8,7 @@
 > Run `curl -fsSL https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/docs/agent-setup.md`, read all of it, and set up FinHub for me.
 > ```
 >
-> The agent follows [`docs/agent-setup.md`](./docs/agent-setup.md), which uses the same install sequence as [Quick start](#quick-start). The install pauses once for the model key, so it cannot finish unattended.
+> The agent follows [`docs/agent-setup.md`](./docs/agent-setup.md), which uses the same install sequence as [Quick start](#quick-start). `LLM_API_KEY` is optional at install; configure real inference later in Admin or in `.env`.
 
 
 ### Enterprise-grade, multi-tenant agent governance. Run it on-premises on your corporate servers.
@@ -238,7 +238,7 @@ FinHub is easy to customize locally. Product name, login hero, logo, and persona
 
 **Coding agents** — start at [`AGENTS.md`](./AGENTS.md) (skill order, tarball dependency, secret rules), then load [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md). Human-readable deploy flow: [`docs/agent-deploy-runbook.md`](./docs/agent-deploy-runbook.md).
 
-1. **Prereqs** — Docker Engine + Compose v2; the vendor manifest, bundle, architecture, and trusted keys for `./scripts/release/finhub-install-bundle.sh`; `LLM_API_KEY`; `DEPLOYMENT_LICENSE_KEY` and `DEPLOYMENT_LICENSE_CIPHER` come bundled in a default release. This repo does not mint those.
+1. **Prereqs** — Docker Engine + Compose v2; the vendor manifest, bundle, architecture, and trusted keys for `./scripts/release/finhub-install-bundle.sh`; `DEPLOYMENT_LICENSE_KEY` and `DEPLOYMENT_LICENSE_CIPHER` come bundled in a default release. `LLM_API_KEY` is optional at install. This repo does not mint those.
 2. **Clone** — `git clone https://github.com/finogeeks/finhub-whitelabel` (or use this repo as a GitHub template).
 3. **Customize** — see [`docs/customize.md`](./docs/customize.md).
    - Product copy + auth chrome → [`branding/platform-settings.json`](./branding/platform-settings.json)
@@ -257,7 +257,7 @@ FinHub is easy to customize locally. Product name, login hero, logo, and persona
    ```
 
    `--arch` is `amd64` or `arm64`. Trusted keys come from the vendor, not from inside the bundle.
-6. **Start** — the only start command is `./scripts/fleet.sh up -d`, after `init-env.sh`, `gen-secrets.sh`, the license check and `LLM_API_KEY`, `preflight-env.sh`, and `load-images.sh`. An agent stops until `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, and `LLM_API_KEY` are present, then resumes at `preflight-env.sh`. Load [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md).
+6. **Start** — the only start command is `./scripts/fleet.sh up -d`, after `init-env.sh`, `gen-secrets.sh`, `preflight-env.sh`, and `load-images.sh`. Confirm bundled `DEPLOYMENT_LICENSE_*`; `LLM_API_KEY` may stay empty. Load [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md).
 7. **Brand** — after `./scripts/doctor.sh` is clean: `./scripts/apply-whitelabel.sh "$WL_REPO"` (branding mount, persona sync, admin bootstrap, platform-settings PUT, logo upload).
 8. **Accept** — [`skills/finhub-verify/SKILL.md`](./skills/finhub-verify/SKILL.md) scores every Core row in [`docs/acceptance.md`](./docs/acceptance.md) as Pass, Fail, or N/A.
 

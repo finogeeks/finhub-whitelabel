@@ -8,7 +8,7 @@
 > 运行 `curl -fsSL https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/docs/agent-setup.md`，完整阅读全部内容，然后为我安装 FinHub。
 > ```
 >
-> 智能体会按 [`docs/agent-setup.md`](./docs/agent-setup.md)（英文）操作，安装顺序与[快速开始](#快速开始)相同。安装过程中会停下来一次，等待模型密钥，因此无法在无人参与的情况下完成。
+> 智能体会按 [`docs/agent-setup.md`](./docs/agent-setup.md)（英文）操作，安装顺序与[快速开始](#快速开始)相同。安装时不必填写 `LLM_API_KEY`；真实推理可之后在管理端或 `.env` 配置。
 
 
 ### 企业级多租户智能体治理平台。适合在企业自己的服务器上本地部署。
@@ -238,7 +238,7 @@ FinHub 便于在本地定制。产品名、登录主文案、Logo 与人设包�
 
 **编码智能体** — 从 [`AGENTS.md`](./AGENTS.md) 开始（技能顺序、tarball 依赖、密钥规则），然后加载 [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md)。供人阅读的部署流程：[`docs/agent-deploy-runbook.zh-CN.md`](./docs/agent-deploy-runbook.zh-CN.md)。
 
-1. **前置条件** — Docker Engine + Compose v2；供应商提供的 manifest、bundle、架构与受信密钥，供 `./scripts/release/finhub-install-bundle.sh` 使用；`LLM_API_KEY`；`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER` 在默认发布包中随包内置。本仓库不生成这些值。
+1. **前置条件** — Docker Engine + Compose v2；供应商提供的 manifest、bundle、架构与受信密钥，供 `./scripts/release/finhub-install-bundle.sh` 使用；`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER` 在默认发布包中随包内置。`LLM_API_KEY` 安装时可选。本仓库不生成这些值。
 2. **克隆** — `git clone https://github.com/finogeeks/finhub-whitelabel`（或将本仓库用作 GitHub 模板）。
 3. **定制** — 参阅 [`docs/customize.zh-CN.md`](./docs/customize.zh-CN.md)。
    - 产品文案 + 认证界面 → [`branding/platform-settings.json`](./branding/platform-settings.json)
@@ -257,7 +257,7 @@ FinHub 便于在本地定制。产品名、登录主文案、Logo 与人设包�
    ```
 
    `--arch` 为 `amd64` 或 `arm64`。受信密钥来自供应商，不从 bundle 内部取出。
-6. **启动** — 唯一启动命令是 `./scripts/fleet.sh up -d`，顺序为 `init-env.sh`、`gen-secrets.sh`、许可证检查与 `LLM_API_KEY`、`preflight-env.sh`、`load-images.sh`。智能体在 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`、`LLM_API_KEY` 齐备前停下，然后从 `preflight-env.sh` 继续。见 [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md)。
+6. **启动** — 唯一启动命令是 `./scripts/fleet.sh up -d`，顺序为 `init-env.sh`、`gen-secrets.sh`、`preflight-env.sh`、`load-images.sh`。确认随包 `DEPLOYMENT_LICENSE_*`；`LLM_API_KEY` 可留空。见 [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md)。
 7. **品牌** — `./scripts/doctor.sh` 干净之后：`./scripts/apply-whitelabel.sh "$WL_REPO"`（品牌挂载、人设同步、管理员引导、platform-settings PUT、Logo 上传）。
 8. **验收** — [`skills/finhub-verify/SKILL.md`](./skills/finhub-verify/SKILL.md) 按 Pass / Fail / N/A 给 [`docs/acceptance.zh-CN.md`](./docs/acceptance.zh-CN.md) 的每一行核心打分。
 

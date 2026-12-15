@@ -8,7 +8,7 @@
 
 - Docker + Compose v2、`openssl`、`bun`
 - 部署许可证（`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`）：默认发布包在 `.env.example` 中内置一份。
-- 生产环境需配置 LLM 端点与 `LLM_API_KEY`（开发用 mock LLM 不能承载真实用户）
+- `LLM_API_KEY` 安装时可选（之后在管理端或 `.env` 配置真实推理；起栈可用 mock）
 
 ## 公开入口
 
@@ -37,21 +37,19 @@
 
 2. **`gen-secrets.sh`** — 通过 `env-secrets-cli.ts` 幂等写入机器密钥；**不回显取值**；`.env` 设为 `600`。需要 `bun`。
 
-**在下列各项写入 `.env` 之前停下。** 不要编造。任一项为空就不要继续。
+确认随包许可证已在。`LLM_API_KEY` 可留空。
 
 - `DEPLOYMENT_LICENSE_KEY`（发布包内置许可证时已填好）
 - `DEPLOYMENT_LICENSE_CIPHER`（同上）
-- `LLM_API_KEY`
+- `LLM_API_KEY`（可选）
 
-若 `.env.example` 将 `LLM_BASE_URL` 标为必填，它也在同一清单上。发布示例里的 `APP_URL` 仍是占位符时，改成你的主机名。
-
-只从这里继续：
+发布示例里的 `APP_URL` 仍是占位符时，改成你的主机名。继续：
 
 ```bash
 ./scripts/preflight-env.sh
 ```
 
-仍有占位符或许可证缺失时，预检只列出**变量名**。失败则停下。
+仍有占位符或许可证缺失时，预检只列出**变量名**；**不要求** `LLM_API_KEY`。失败则停下。
 
 ```bash
 ./scripts/load-images.sh

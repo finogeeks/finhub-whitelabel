@@ -11,7 +11,7 @@ End-to-end path for operators and coding agents: bring up a **licensed** FinHub 
 | Host | Docker Engine + Compose v2 (or Kubernetes + Helm per release) |
 | Tooling on host | `openssl`, `bun` (bundled in some offline packages) |
 | Deployment license | `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`: bundled in a default release `.env.example`. Never mint. |
-| LLM | `LLM_API_KEY` and provider settings for production inference |
+| LLM | `LLM_API_KEY` optional at install; set in Admin or `.env` for production inference |
 | White-label fork | Clone [`finogeeks/finhub-whitelabel`](https://github.com/finogeeks/finhub-whitelabel); run `./scripts/validate-artifacts.sh` |
 
 On-prem: leave **Turnstile** (`TURNSTILE_*`) unset unless internet-facing signup needs Cloudflare Turnstile. See [Environment reference](./operations/env-reference.md).
@@ -30,12 +30,11 @@ Public entry (manifest, bundle, arch, trusted keys):
   --trusted-keys <trusted-keys>
 ```
 
-Then the only start sequence. Stop after `gen-secrets.sh` until `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, and `LLM_API_KEY` are in `.env`. Resume at `preflight-env.sh`. Do not skip preflight.
+Then the only start sequence. Confirm bundled `DEPLOYMENT_LICENSE_*`; `LLM_API_KEY` may stay empty. Do not skip preflight.
 
 ```bash
 ./scripts/init-env.sh
 ./scripts/gen-secrets.sh
-# stop: DEPLOYMENT_LICENSE_KEY, DEPLOYMENT_LICENSE_CIPHER, LLM_API_KEY
 ./scripts/preflight-env.sh
 ./scripts/load-images.sh
 ./scripts/fleet.sh up -d
@@ -70,8 +69,9 @@ Optional Reloop agent mail; **disabled** by default. Self-host Reloop; register 
 
 - [ ] `./scripts/release/finhub-install-bundle.sh` with manifest, bundle, arch, and trusted keys
 - [ ] `init-env.sh` → `gen-secrets.sh` (idempotent; `.env` mode 600)
-- [ ] `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, and `LLM_API_KEY` present in `.env` (license bundled by the release; `LLM_API_KEY` from the operator; never generated)
-- [ ] Stopped until those three were present, then resumed at `preflight-env.sh`
+- [ ] `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER` present in `.env` (bundled by the release; never generated)
+- [ ] `LLM_API_KEY` optional (empty OK at install)
+- [ ] Ran `preflight-env.sh` without an LLM stop
 - [ ] `load-images.sh`, then `./scripts/fleet.sh up -d`; `doctor.sh` clean
 - [ ] `./scripts/apply-whitelabel.sh "$WL_REPO"`
 - [ ] `finhub-verify`: every Core row Pass

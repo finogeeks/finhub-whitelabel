@@ -11,7 +11,7 @@
 | 主机 | Docker Engine + Compose v2（或按发布包使用 Kubernetes + Helm） |
 | 主机工具 | `openssl`、`bun`（部分离线包已内置） |
 | 部署许可证 | `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`：默认发布包的 `.env.example` 已内置。不可自行生成。 |
-| LLM | 生产推理需配置 `LLM_API_KEY` 及提供商相关项 |
+| LLM | `LLM_API_KEY` 安装时可选；真实推理在管理端或 `.env` 配置 |
 | 白标 fork | 克隆 [`finogeeks/finhub-whitelabel`](https://github.com/finogeeks/finhub-whitelabel)；执行 `./scripts/validate-artifacts.sh` |
 
 本地部署：除非公网注册需要 Cloudflare Turnstile，否则**不要**设置 `TURNSTILE_*`。见[环境变量参考](./operations/env-reference.zh-CN.md)。
@@ -30,12 +30,11 @@
   --trusted-keys <trusted-keys>
 ```
 
-然后是唯一启动顺序。`gen-secrets.sh` 之后停下，直到 `.env` 中有 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER` 和 `LLM_API_KEY`。从 `preflight-env.sh` 继续。不要跳过预检。
+然后是唯一启动顺序。确认随包 `DEPLOYMENT_LICENSE_*`；`LLM_API_KEY` 可留空。不要跳过预检。
 
 ```bash
 ./scripts/init-env.sh
 ./scripts/gen-secrets.sh
-# 停下：DEPLOYMENT_LICENSE_KEY、DEPLOYMENT_LICENSE_CIPHER、LLM_API_KEY
 ./scripts/preflight-env.sh
 ./scripts/load-images.sh
 ./scripts/fleet.sh up -d
@@ -70,8 +69,9 @@
 
 - [ ] `./scripts/release/finhub-install-bundle.sh`（manifest、bundle、arch、trusted keys）
 - [ ] `init-env.sh` → `gen-secrets.sh`（幂等；`.env` 权限 600）
-- [ ] `.env` 中已有 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`（发布包内置）与运维填写的 `LLM_API_KEY`（均非脚本生成）
-- [ ] 这三项齐备前停下，然后从 `preflight-env.sh` 继续
+- [ ] `.env` 中已有 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`（发布包内置；非脚本生成）
+- [ ] `LLM_API_KEY` 可选（安装时可空）
+- [ ] 已跑 `preflight-env.sh`，无 LLM 停顿
 - [ ] `load-images.sh`，然后 `./scripts/fleet.sh up -d`；`doctor.sh` 干净
 - [ ] `./scripts/apply-whitelabel.sh "$WL_REPO"`
 - [ ] `finhub-verify`：每一行核心为 Pass

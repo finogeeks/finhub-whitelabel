@@ -64,7 +64,7 @@
 
 | 變數 | 機密 | 預檢 |
 |----------|--------|-----------|
-| `LLM_API_KEY` | 是 | 允許為空（真實推論需填寫） |
+| `LLM_API_KEY` | 否 | 可選（管理端模型金鑰或 `.env`；安裝時可空） |
 | `CHATKIT_REGISTRY`、`CHATKIT_VERSION` | 否 | 拉取映像 |
 | `APP_URL`、Cookie 網域 | 否 | 瀏覽器公網 URL |
 | `ADMIN_EMAILS` | 否 | 初始管理員 |

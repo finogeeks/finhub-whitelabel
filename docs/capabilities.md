@@ -30,7 +30,7 @@ Leave these off unless the operator asks, because each one needs an account or s
 | Capability | Default on-prem posture | Outside account? | Detail |
 |------------|-------------------------|------------------|--------|
 | Identity, sessions, tenants, platform / tenant / reviewer roles | On with the release stack | Release license (bundled) | [Governance](#governance-identity-and-audit) |
-| Streamed chat | On | `LLM_API_KEY` for real inference | [Smoke checklist](./smoke-checklist.md) |
+| Streamed chat | On | Real inference: Admin model key or `LLM_API_KEY` | [Smoke checklist](./smoke-checklist.md) |
 | Persona pack | On after the one-shot replace | No | [Persona pack](./persona-pack-pin.md) |
 | Product name, login hero, form copy | Written by `apply-whitelabel.sh`; Admin edits are kept on re-run | No | [Admin vs this repo](./admin-and-whitelabel.md) |
 | Logo | Uploaded by `apply-whitelabel.sh` from `branding/assets/`; an Admin replacement is kept | No | Same |
@@ -232,7 +232,7 @@ Slack in this template is a **finops-staff incident webhook**, not an agent conv
 
 | Area | Posture | Runbook |
 |------|---------|---------|
-| Install | `finhub-install-bundle.sh` → `init-env` → `gen-secrets` → license and `LLM_API_KEY` → `preflight` → `load-images` → `fleet.sh up -d` → `doctor` → `apply-whitelabel.sh` | [install.md](./operations/install.md) |
+| Install | `finhub-install-bundle.sh` → `init-env` → `gen-secrets` → `preflight` → `load-images` → `fleet.sh up -d` → `doctor` → `apply-whitelabel.sh` | [install.md](./operations/install.md) |
 | Monitoring | Path A reuses your Prometheus. Path B deploys one. Both optional. | [monitoring.md](./operations/monitoring.md) |
 | finops-staff | Off. If enabled: `readonly` unless security has signed off on `supervised`. Auto-act off. Closed-loop off. | [finops-staff.md](./operations/finops-staff.md) |
 | Notify | Off until a channel URL is set. Severity floor defaults to `warning`. | [finops-notifications.md](./operations/finops-notifications.md) |
