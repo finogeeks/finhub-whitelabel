@@ -7,7 +7,7 @@ Scripts below ship in the FinHub offline release. This repo does not implement t
 ## Prerequisites
 
 - Docker + Compose v2, `openssl`, `bun`
-- Supplier-issued deployment license (`DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`)
+- Deployment license (`DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`): a default release bundles one in `.env.example`, and `init-env.sh` prints its customer label, expiry, and seats. Otherwise the supplier issues it.
 - LLM endpoint and `LLM_API_KEY` for production (dev mock LLM is not sufficient for real users)
 
 ## Public entry
@@ -33,14 +33,14 @@ There is one sequence. Run it from the unpacked release root.
 ./scripts/gen-secrets.sh
 ```
 
-1. **`init-env.sh`** — Creates `.env` from `.env.example` if missing; ensures Hermes/FinSAFE fleet defaults; generates **JWT key PEMs** under `services/platform/identity-service/keys/` and writes `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` / `IDP_PUBLIC_KEY` into `.env`; ensures A2A delegation key when missing; warns if license lines are empty.
+1. **`init-env.sh`** — Creates `.env` from `.env.example` if missing; ensures Hermes/FinSAFE fleet defaults; generates **JWT key PEMs** under `services/platform/identity-service/keys/` and writes `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` / `IDP_PUBLIC_KEY` into `.env`; ensures A2A delegation key when missing; reports the bundled license, or warns when the license lines are empty.
 
 2. **`gen-secrets.sh`** — Idempotent machine secrets via `env-secrets-cli.ts`; **never prints values**; sets `.env` mode `600`. Requires `bun`.
 
 **Stop until these are present in `.env`.** Do not invent them. Do not continue while any line is empty.
 
-- `DEPLOYMENT_LICENSE_KEY`
-- `DEPLOYMENT_LICENSE_CIPHER`
+- `DEPLOYMENT_LICENSE_KEY` (already set when the release bundles a license)
+- `DEPLOYMENT_LICENSE_CIPHER` (same)
 - `LLM_API_KEY`
 
 If `.env.example` marks `LLM_BASE_URL` required, it is on the same list. Set `APP_URL` for your hostname when the release example still has a placeholder.

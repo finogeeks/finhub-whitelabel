@@ -55,8 +55,8 @@ Stdout after gen-secrets may list `Optional finops filled: …` (**names only**)
 
 | Variable | Secret | Notes |
 |----------|--------|-------|
-| `DEPLOYMENT_LICENSE_KEY` | Yes | **Supplier only** — never generated |
-| `DEPLOYMENT_LICENSE_CIPHER` | Yes | **Supplier only** — never generated |
+| `DEPLOYMENT_LICENSE_KEY` | Yes | Bundled in a default release (`# deployment-license-source=bundled` comment above it), or supplier-issued — never generated |
+| `DEPLOYMENT_LICENSE_CIPHER` | Yes | Same source as the key — never generated |
 
 Missing or invalid license → identity-service refuses to start.
 
@@ -133,6 +133,6 @@ Example overlays: [`deploy/helm/values-finops-staff-auth.example.yaml`](../../de
 ## JWT and license
 
 - **JWT keys** — Files on disk + `.env`; rotate via re-run init/fleet key sync procedures in release docs.
-- **License** — Contact vendor for renewal; this package does not ship a license generator.
+- **License** — A bundled license expires (90 days after packing by default); ask the vendor for a renewal or a newer release. Paste a supplier-issued pair over the bundled lines; `upgrade-offline-release.sh` keeps it (`--keep-license` / `--replace-license` override). This package does not ship a license generator.
 
 Full stub list: `.env.example` section 11 (finops) in your release tree.

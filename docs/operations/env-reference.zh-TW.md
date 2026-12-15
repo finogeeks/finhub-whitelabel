@@ -55,8 +55,8 @@
 
 | 變數 | 機密 | 說明 |
 |----------|--------|-------|
-| `DEPLOYMENT_LICENSE_KEY` | 是 | **僅供應商** — 不產生 |
-| `DEPLOYMENT_LICENSE_CIPHER` | 是 | **僅供應商** — 不產生 |
+| `DEPLOYMENT_LICENSE_KEY` | 是 | 預設發佈套件內建（上方有 `# deployment-license-source=bundled` 註解），或供應商簽發 — 不產生 |
+| `DEPLOYMENT_LICENSE_CIPHER` | 是 | 與 KEY 同源 — 不產生 |
 
 授權缺失或無效 → identity-service 拒絕啟動。
 
@@ -133,6 +133,6 @@ Compose 覆寫（`${FINOPS_STAFF_AUTO_ACT_DISABLED:-true}` / `${FINOPS_STAFF_CLO
 ## JWT 與授權
 
 - **JWT** — 磁碟 PEM + `.env`；輪替見發佈套件說明。
-- **授權** — 續約聯絡供應商；本套件不提供授權產生器。
+- **授權** — 隨套件授權有期限（預設打包後 90 天）；續約請聯絡供應商或換用新發佈套件。供應商簽發的正式授權直接覆蓋隨套件的兩行，`upgrade-offline-release.sh` 升級時會保留（可用 `--keep-license` / `--replace-license` 指定）。本套件不提供授權產生器。
 
 完整存根列表：發佈樹 `.env.example` 第 11 節（finops）。

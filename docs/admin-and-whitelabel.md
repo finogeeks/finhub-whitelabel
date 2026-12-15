@@ -2,18 +2,26 @@
 
 # Admin console vs this white-label repo
 
-FinHub already lets an admin change logo and wording, and pull preset skills, from the admin UI. This repo does not replace those screens. It seeds **persona templates** and a **first-install copy** of two branding fields. The two paths share a store only for that copy.
+FinHub already lets an admin change logo and wording, and pull preset skills, from the admin UI. This repo does not replace those screens. It seeds **persona templates**, the **product copy**, and the **logo**. Copy and logo share one store with the admin screens, so `apply-whitelabel.sh` decides on each run which side owns them.
 
-Checked against identity-service `PUT /admin/config/platform-settings` and skill-service `POST /admin/skills/sync-preset`.
+Checked against identity-service `GET/PUT /admin/config/platform-settings`, `POST /admin/config/platform-settings/logo`, and skill-service `POST /admin/skills/sync-preset`.
+
+## Three layers
+
+| Layer | Where it lives | Who changes it | Survives a re-apply or upgrade |
+| --- | --- | --- | --- |
+| **L0 — release** | Offline release: images, compose/Helm, `.env.example` (with the bundled license), `config/services.yaml` | Vendor | Replaced by the next release. Secrets and a supplier-issued license in `.env` are kept. |
+| **L1 — this repo** | `branding/`, `persona-templates.json`, `deploy/` overlays, `deploy/enabled-capabilities.json` | Your fork, in Git | Re-run `./scripts/apply-whitelabel.sh "$WL_REPO"` after every upgrade or repo change. |
+| **L2 — admin console** | identity `platform_settings`, tenants, skills, models | Operators, at runtime | Kept. A re-apply does not overwrite copy or logo edited in Admin. |
 
 ## What does not collide
 
 | Admin action | Store | This repo |
 | --- | --- | --- |
 | **Sync preset skills** (skill catalog) | skill-service catalog volume + platform skill rows | Does not mount a catalog, does not call sync-preset, does not hide skills |
-| **Persona pack** pin + one-shot `replace_platform` | Platform persona templates (`tenantId` null) only | `persona-templates.json` |
-| **Upload / remove logo** | `platform_settings.logo_url` → `/platform-uploads/...` | Seed JSON `logo_url` is **not** written by the settings PUT |
-| **Edit product name and login hero** | Same `platform_settings` row | Seed PUT **writes these two fields** and overwrites later admin edits |
+| **Persona pack** pin + `replace_platform` | Platform persona templates (`tenantId` null) only | `persona-templates.json`. Each apply replaces the platform templates with the pack; tenant and user personas are not touched. |
+| **Upload / remove logo** | `platform_settings.logo_url` → `/platform-uploads/...` | Uploaded from `branding/assets/` by the apply script; see the rule below |
+| **Edit product name, login hero, form copy** | Same `platform_settings` row | Written by the apply script; see the rule below |
 
 Preset-skill sync and a white-label deploy can run in either order. Repeating skill sync does not reset branding or the persona pack. The persona prune does not install, hide, or delete skills.
 
@@ -25,30 +33,37 @@ Offline catalogs: the admin button downloads the release `catalog_seed` URL (or 
 
 Runtime source of truth is identity `site_config` key `platform_settings`, edited under **Admin → Platform settings**.
 
-`PUT /admin/config/platform-settings` accepts only:
-
-- `product_name.zh` / `product_name.en`
-- `login_hero.title` and `login_hero.subtitle` (zh/en)
-
-The handler keeps the current `logo_url`. Browser titles are derived from the Chinese product name (`{name}管理后台`, `{name}智能助手`). They are not a separate admin field.
-
-These keys stay in [`branding/platform-settings.json`](../branding/platform-settings.json) for `./scripts/validate-artifacts.sh` and the static login preview. The live PUT **drops** them:
+The apply script sends these keys from [`branding/platform-settings.json`](../branding/platform-settings.json):
 
 | Seed key | Live effect |
 | --- | --- |
-| `product_name`, `login_hero` | Written. A later seed PUT replaces admin-saved copy. |
-| `logo_url` | Ignored. Login mark changes only after **upload logo** or **remove logo**. |
-| `document_titles` | Ignored. Titles follow the Chinese product name. |
-| `auth_login`, `auth_register`, `family_line`, `auth_show_marquee` | Ignored. Login uses `login_hero`, not these form/footer keys. |
+| `product_name`, `login_hero` | Written (required). |
+| `auth_login`, `auth_register`, `family_line`, `auth_show_marquee` | Written when present. Empty strings clear a line. |
+| `logo_url` | Not sent. Its file name picks which image in `branding/assets/` is uploaded; otherwise the first image is used. |
+| `document_titles` | Not sent. Browser titles follow the Chinese product name. |
 
-Mounting [`branding/assets/`](../branding/assets/) at `/static/branding` does not by itself set the login logo. On first install, `./scripts/apply-whitelabel.sh "$WL_REPO"` uploads the mark through the admin logo API after `doctor.sh` is clean. Later changes use **Admin → Platform settings**. Re-running the settings PUT does not clear an uploaded logo.
+### Who wins on a re-run
+
+The apply script stores what it last wrote in `.finhub-whitelabel-state.json` in the release root, then compares three values for the copy and, separately, for the logo:
+
+| Live value compared with the last apply | Result |
+| --- | --- |
+| Same (nobody edited that field in Admin) | That field takes the Git seed, so repo changes reach the deploy. Other fields are decided on their own. The logo is re-uploaded only when the image file changed and the apply record still has our file fingerprint. |
+| Different (edited in Admin) | That field keeps the Admin value; the script names the kept fields. Untouched fields can still take the seed. |
+| No record yet | Copy is written when the platform still has the default name or already matches the seed. The logo is uploaded when none is set. Otherwise the live value is kept. |
+
+Flags:
+
+- `--force-platform-settings` — write the Git seed and upload the logo even over Admin edits.
+- `--preserve-platform-settings` — do not PUT copy or upload the logo; record a baseline only for fields that already match the seed, so a later auto run has a safe last value. Personas and overlays still apply.
 
 [`branding/theme-tokens.json`](../branding/theme-tokens.json) stays a design reference (`_consumed_by_chatkit: false`).
 
 ## How to operate
 
-1. **First install** — after `doctor.sh` is clean, `./scripts/apply-whitelabel.sh "$WL_REPO"` mounts branding, syncs personas, bootstraps the admin, PUTs product name and login hero, and uploads the logo. Do not do those as separate steps.
-2. **Day-2 copy or logo** — use **Platform settings**. Do not re-run the seed PUT unless you intend to replace the admin copy with the Git file.
-3. **Git as source of copy** — edit `product_name` and `login_hero`, PUT again, and accept that the admin text is replaced. Re-upload the logo only if you removed it in the UI.
-4. **Preset skills** — use **Sync preset skills** whenever the catalog pin should refresh. Do not expect `persona-templates.json` to change the skill market.
-5. **Personas** — keep the pin and the one-shot replace in [`persona-pack-pin.md`](./persona-pack-pin.md). That picker is not the skill catalog.
+1. **First install** — after `doctor.sh` is clean, `./scripts/apply-whitelabel.sh "$WL_REPO"` mounts branding, syncs personas, bootstraps the admin, writes the copy, and uploads the logo. Do not do those as separate steps.
+2. **Day-2 copy or logo** — use **Platform settings**. Later re-applies keep those edits.
+3. **Git as source of copy** — edit the seed and re-run the apply script. If an operator edited the same fields in Admin, the script keeps them and says so; re-run with `--force-platform-settings` once you decide Git wins.
+4. **Upgrade** — run the release upgrade script, then `./scripts/apply-whitelabel.sh "$WL_REPO"` again. L2 edits stay.
+5. **Preset skills** — use **Sync preset skills** whenever the catalog pin should refresh. Do not expect `persona-templates.json` to change the skill market.
+6. **Personas** — keep the pin and the replace in [`persona-pack-pin.md`](./persona-pack-pin.md). That picker is not the skill catalog.

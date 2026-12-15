@@ -10,7 +10,7 @@
 |------|------|
 | 主机 | Docker Engine + Compose v2（或按发布包使用 Kubernetes + Helm） |
 | 主机工具 | `openssl`、`bun`（部分离线包已内置） |
-| 供应商许可证 | `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`（粘贴到 `.env`，不可自行生成） |
+| 部署许可证 | `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`：默认发布包的 `.env.example` 已内置；否则由供应商签发并粘贴到 `.env`。不可自行生成。 |
 | LLM | 生产推理需配置 `LLM_API_KEY` 及提供商相关项 |
 | 白标 fork | 克隆 [`finogeeks/finhub-whitelabel`](https://github.com/finogeeks/finhub-whitelabel)；执行 `./scripts/validate-artifacts.sh` |
 
@@ -70,7 +70,7 @@
 
 - [ ] `./scripts/release/finhub-install-bundle.sh`（manifest、bundle、arch、trusted keys）
 - [ ] `init-env.sh` → `gen-secrets.sh`（幂等；`.env` 权限 600）
-- [ ] 运维填写 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`、`LLM_API_KEY`（非脚本生成）
+- [ ] `.env` 中已有 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`（发布包内置或运维粘贴）与运维填写的 `LLM_API_KEY`（均非脚本生成）
 - [ ] 这三项齐备前停下，然后从 `preflight-env.sh` 继续
 - [ ] `load-images.sh`，然后 `./scripts/fleet.sh up -d`；`doctor.sh` 干净
 - [ ] `./scripts/apply-whitelabel.sh "$WL_REPO"`

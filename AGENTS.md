@@ -36,12 +36,13 @@ Optional branding validation: [`skills/finhub-brand/SKILL.md`](./skills/finhub-b
 ## Hard rules (public repo)
 
 - **Never** commit or echo real secrets, license material, private hostnames, or internal repository URLs.
-- **Never** invent `DEPLOYMENT_LICENSE_KEY` / `DEPLOYMENT_LICENSE_CIPHER` — supplier only.
+- **Never** invent `DEPLOYMENT_LICENSE_KEY` / `DEPLOYMENT_LICENSE_CIPHER`. A default release ships a bundled pair in `.env.example` (marked by a `# deployment-license-source=bundled` comment); otherwise the supplier issues it. A supplier-issued pair replaces the bundled one, and upgrades keep it.
 - On-prem default: **zero external dependencies** (no Slack, no Turnstile) unless the operator opts in.
 - `finops-staff` is optional; stopping it does **not** stop chat. Compose and Helm both default **auto-act off** and **closed-loop off** (`FINOPS_STAFF_AUTO_ACT_DISABLED=true`, `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`) unless overridden; do not enable unattended auto-act or closed-loop for customers.
 - Bootstrap/finops env semantics in this repo were verified at offline-release git `cb3e6418` (no private repo links in customer docs).
 - Command names in this repo are the customer contract: `./scripts/release/finhub-install-bundle.sh`, then `init-env.sh`, `gen-secrets.sh`, the human license and `LLM_API_KEY`, `preflight-env.sh`, `load-images.sh`, `./scripts/fleet.sh up -d`, `doctor.sh`, `./scripts/apply-whitelabel.sh "$WL_REPO"`, then [`skills/finhub-verify`](./skills/finhub-verify/SKILL.md). The unpacked release README wins **only** on compose file names. Report that file name when it differs. Do not follow a shorter start sequence.
 - Do not skip preflight. A stopped install resumes only at `./scripts/preflight-env.sh`, and only after `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, and `LLM_API_KEY` are present. Never invent those values.
+- Re-running `./scripts/apply-whitelabel.sh` keeps copy and logo edited in the admin console. Pass `--force-platform-settings` only when the operator asks for the Git seed to win.
 - finai-os-site and finaios-embed are Finogeeks' hosted edge. Do not fold them into this on-prem path.
 
 ## Report back
