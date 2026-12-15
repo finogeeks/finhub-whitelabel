@@ -31,7 +31,7 @@ A white-label deploy is complete when every Core row is Pass and every other row
 
 ## Rows a command can decide
 
-Use the gateway and AG-UI base URLs from the unpacked release README. Do not guess a second port. Use the admin session `apply-whitelabel.sh` established. Never paste a password or bearer into the report; name the command.
+Use the gateway and AG-UI base URLs from the unpacked release README for health, login, and chat. Admin Bearer calls (tenant list, deployment down/up) use identity: `FINHUB_VERIFY_ADMIN_BASE`, or `http://127.0.0.1:26101` when the gateway is `localhost:26100`. Gateway `/admin/*` accepts the browser cookie, so a bearer against the gateway returns 401. `./scripts/finhub-verify.sh` does this split. Never paste a password or bearer into the report; name the command. User registration in that scorer sends `privacy_policy_accepted: true`. U-14 and A-15 stay manual until a screenshot shows the "Pass when" cell (model key, edge login). A-04 and RT-07 Fail when chat still returns HTTP 200 after the tenant runtime is stopped.
 
 | IDs | Decided by | Pass when |
 |-----|------------|-----------|

@@ -6,13 +6,20 @@ Scripts below ship in the FinHub offline release. This repo does not implement t
 
 ## Prerequisites
 
-- Docker + Compose v2, `openssl`, `bun`
+- Docker + Compose v2, `openssl`; host `bun` optional when the package ships `deploy/bin/bun`
 - Deployment license (`DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`): a default release bundles one in `.env.example`.
 - `LLM_API_KEY` optional at install (Admin or `.env` later for real inference; mock is fine to bring the stack up)
 
-## Public entry
+## Delivery shapes
 
-From the unpacked release root, with the vendor manifest, bundle, architecture, and trusted keys:
+| Shape | What you have | Workdir | `finhub-install-bundle.sh` |
+|-------|---------------|---------|----------------------------|
+| **A (default)** | Pack-release / COS tarball extracted to `chatkit-offline-release-*-linux-<arch>/` | `deploy/` | Not required (absent by design) |
+| **B (signed)** | Manifest + `.minisig` + bundle + `trusted-keys` | `deploy/` after install-bundle | Required |
+
+## Public entry (Path B only)
+
+Only when the operator has the signed four inputs, from a checkout that ships the script:
 
 ```bash
 ./scripts/release/finhub-install-bundle.sh \
@@ -22,11 +29,11 @@ From the unpacked release root, with the vendor manifest, bundle, architecture, 
   --trusted-keys <trusted-keys>
 ```
 
-`--arch` is `amd64` or `arm64`. The trusted keys file is vendor-supplied. Do not take it from the bundle you are installing.
+`--arch` is `amd64` or `arm64`. The trusted keys file is vendor-supplied. Do not take it from the bundle you are installing. Skip this entire section on Path A.
 
 ## Bootstrap sequence
 
-There is one sequence. Run it from the unpacked release root.
+There is one sequence after you are inside **`deploy/`** (Path A unpack, or Path B after install-bundle).
 
 ```bash
 ./scripts/init-env.sh

@@ -18,9 +18,11 @@ On-prem: leave **Turnstile** (`TURNSTILE_*`) unset unless internet-facing signup
 
 Optional later: Identity OAuth, finops-staff, **Reloop email channel**, **honeytokens**, monitoring (Prometheus stack or reuse), Turnstile, Slack webhooks — all **opt-in**. Monitoring wiring: [`docs/operations/monitoring.md`](./operations/monitoring.md), [`skills/finhub-monitoring/SKILL.md`](../skills/finhub-monitoring/SKILL.md). Email: [`docs/operations/email-channel.md`](./operations/email-channel.md). What the stack supports, including honeytokens and the runtimes behind the adapter: [`docs/capabilities.md`](./capabilities.md). Honeytokens operator path: [`docs/operations/honeytokens.md`](./operations/honeytokens.md), [`skills/finhub-honeytokens-setup/SKILL.md`](../skills/finhub-honeytokens-setup/SKILL.md), [`skills/finhub-honeytokens-verify/SKILL.md`](../skills/finhub-honeytokens-verify/SKILL.md).
 
-## Phase A — Release runtime (unpacked release root)
+## Phase A — Release runtime (`deploy/`)
 
-Public entry (manifest, bundle, arch, trusted keys):
+**Path A (default):** unpack the pack-release tarball; workdir is `…/chatkit-offline-release-…/deploy`. Do **not** require `finhub-install-bundle.sh`.
+
+**Path B (optional):** only when the operator has manifest + bundle + arch + trusted-keys:
 
 ```bash
 ./scripts/release/finhub-install-bundle.sh \
@@ -30,7 +32,7 @@ Public entry (manifest, bundle, arch, trusted keys):
   --trusted-keys <trusted-keys>
 ```
 
-Then the only start sequence. Confirm bundled `DEPLOYMENT_LICENSE_*`; `LLM_API_KEY` may stay empty. Do not skip preflight.
+Then, from `deploy/`, the only start sequence. Confirm bundled `DEPLOYMENT_LICENSE_*`; `LLM_API_KEY` may stay empty. Do not skip preflight.
 
 ```bash
 ./scripts/init-env.sh
@@ -67,7 +69,8 @@ Optional Reloop agent mail; **disabled** by default. Self-host Reloop; register 
 
 ## Agent checklist (copy)
 
-- [ ] `./scripts/release/finhub-install-bundle.sh` with manifest, bundle, arch, and trusted keys
+- [ ] Delivery shape: Path A (`deploy/` only) or Path B (signed install-bundle first)
+- [ ] Path B only: `./scripts/release/finhub-install-bundle.sh` with manifest, bundle, arch, and trusted keys
 - [ ] `init-env.sh` → `gen-secrets.sh` (idempotent; `.env` mode 600)
 - [ ] `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER` present in `.env` (bundled by the release; never generated)
 - [ ] `LLM_API_KEY` optional (empty OK at install)

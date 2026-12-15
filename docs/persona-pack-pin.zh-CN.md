@@ -39,7 +39,7 @@
 /app/bin/sync-platform-persona-templates
 ```
 
-您的 pack 文件必须设置 `"sync_mode": "replace_platform"`。Compose 与 Helm 封装会调用此二进制；服务名与 profile 请遵循发布 README。
+您的 pack 文件必须设置 `"sync_mode": "replace_platform"`。每个模板的 `avatar_url` 必须是非空字符串（同步 schema 拒绝 `""`）。Compose 与 Helm 封装会调用此二进制；服务名与 profile 请遵循发布 README。`docker compose run … -- args` 会替换服务 command，因此 dry-run 必须同时带上 `--config /pack/persona-pack.json --prune --dry-run`。`apply-whitelabel.sh` 会这样做。
 
 这次修剪不会同步或删除预置技能。**管理端 → 同步预置技能**是 skill-service 的 `POST /admin/skills/sync-preset`。Compose profile 名 `persona-skill` 是人设栈，不是那个按钮。见 [`admin-and-whitelabel.zh-CN.md`](./admin-and-whitelabel.zh-CN.md)。
 
