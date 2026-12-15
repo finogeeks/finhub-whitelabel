@@ -4,7 +4,7 @@
 
 發佈套件提供 `.env.example`。經 `init-env.sh` 複製為 `.env`。**切勿**將真實取值提交到 git 或貼在工單單裡。
 
-圖例：**自動** = `gen-secrets.sh` 或 `init-env.sh` 在預留/空值時填入；**人工** = 維運或供應商；**機密** = 依憑證保管；**選用** = 預檢不要求必填。
+圖例：**自動** = `gen-secrets.sh` 或 `init-env.sh` 在預留/空值時填入；**人工** = 維運；**機密** = 依憑證保管；**選用** = 預檢不要求必填。
 
 ## 引導流程
 
@@ -55,7 +55,7 @@
 
 | 變數 | 機密 | 說明 |
 |----------|--------|-------|
-| `DEPLOYMENT_LICENSE_KEY` | 是 | 預設發佈套件內建（上方有 `# deployment-license-source=bundled` 註解），或供應商簽發 — 不產生 |
+| `DEPLOYMENT_LICENSE_KEY` | 是 | 預設發佈套件內建（上方有 `# deployment-license-source=bundled` 註解）— 不產生 |
 | `DEPLOYMENT_LICENSE_CIPHER` | 是 | 與 KEY 同源 — 不產生 |
 
 授權缺失或無效 → identity-service 拒絕啟動。
@@ -133,6 +133,6 @@ Compose 覆寫（`${FINOPS_STAFF_AUTO_ACT_DISABLED:-true}` / `${FINOPS_STAFF_CLO
 ## JWT 與授權
 
 - **JWT** — 磁碟 PEM + `.env`；輪替見發佈套件說明。
-- **授權** — 預設發佈套件在 `.env.example` 中內建一對。若供應商另行簽發，直接覆蓋這兩行；`upgrade-offline-release.sh` 升級時會保留（可用 `--keep-license` / `--replace-license` 指定）。本套件不提供授權產生器。
+- **授權** — 預設發佈套件在 `.env.example` 中內建一對。升級時隨新發佈套件刷新。本套件不提供授權產生器。
 
 完整存根列表：發佈樹 `.env.example` 第 11 節（finops）。

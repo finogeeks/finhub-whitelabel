@@ -50,7 +50,7 @@ Platform observability (Prometheus, Alertmanager) is optional and release-specif
 | `USER_SECRETS_KEK` | Use `USER_SECRETS_KEK_PREVIOUS` + version fields when release supports re-encryption |
 | JWT PEM | Regenerate via init-env procedures; forces re-login |
 | finops webhook tokens | Rotate in `.env`, `gen-secrets.sh` only if placeholder; restart finops-staff |
-| Deployment license | Paste the vendor-issued pair over `DEPLOYMENT_LICENSE_*` only. Upgrades keep it; a bundled license is refreshed from the new release (`--keep-license` / `--replace-license` on `upgrade-offline-release.sh`) |
+| Deployment license | A bundled license is refreshed from the new release on upgrade (`upgrade-offline-release.sh`) |
 
 `gen-secrets.sh` **does not overwrite** non-placeholder operator values.
 
@@ -67,8 +67,6 @@ Platform observability (Prometheus, Alertmanager) is optional and release-specif
 docker volume ls | grep chatkit   # inspect before prune
 ```
 
-Document license return/decommission per your vendor contract.
-
 ## Troubleshooting
 
 | Symptom | Checks |
@@ -80,7 +78,7 @@ Document license return/decommission per your vendor contract.
 | LLM errors | `LLM_API_KEY`, `LLM_BASE_URL`, model name |
 | finops webhook 401 | `FINOPS_STAFF_ALERT_WEBHOOK_TOKEN` matches Alertmanager bearer |
 | Notification missing | Channel listed in `FINOPS_STAFF_NOTIFY_CHANNELS` but URL empty → startup warning; or alert `severity` below `FINOPS_STAFF_NOTIFY_MIN_SEVERITY` (default `warning`) — diagnose succeeds, notify skipped |
-| Preflight did not pass | Fill `LLM_API_KEY` and, when the release bundles none, the supplier license, then run `./scripts/preflight-env.sh`. Do not start the fleet while it fails. |
+| Preflight did not pass | Fill `LLM_API_KEY` and confirm the release bundled `DEPLOYMENT_LICENSE_*`, then run `./scripts/preflight-env.sh`. Do not start the fleet while it fails. |
 
 When finops-staff is enabled, verify posture with `GET http://<host>:26116/internal/doctor` (authenticated per release docs). Expect `auto_act_disabled: true` and `closed_loop_enabled: false` on customer stacks, plus notify channel lists matching your `.env`.
 

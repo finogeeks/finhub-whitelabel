@@ -29,7 +29,7 @@
 
 | 能力 | 私有化默认姿态 | 需要外部账户？ | 详见 |
 |------|----------------|----------------|------|
-| 身份、会话、租户，以及平台 / 租户 / 审核角色 | 随发布包堆栈开启 | 发布包许可证（随包内置或供应商签发） | [治理](#治理身份与审计) |
+| 身份、会话、租户，以及平台 / 租户 / 审核角色 | 随发布包堆栈开启 | 发布包许可证（随包内置） | [治理](#治理身份与审计) |
 | 流式对话 | 开启 | 真实推理需要 `LLM_API_KEY` | [冒烟清单](./smoke-checklist.zh-CN.md) |
 | 人设包 | 一次替换之后开启 | 否 | [人设包](./persona-pack-pin.zh-CN.md) |
 | 产品名、登录主文案、表单文案 | 由 `apply-whitelabel.sh` 写入；重复执行保留管理端修改 | 否 | [管理端与本仓库](./admin-and-whitelabel.zh-CN.md) |
@@ -97,7 +97,7 @@ FinHub 决定谁可以使用哪些智能体和工具，在何种任务授权与�
 - **配额。** 并发和每分钟请求可以按进程、按用户封顶。迭代次数、token 预算和费用的租户默认值来自配置。用户级覆盖来自身份服务。
 - **白标。** 本仓库播种产品文案和 Logo，挂载品牌资源，固定人设包，并声明启用的能力。上线后的 Logo、文案和预置技能同步在管理端完成；重新应用本仓库会保留这些修改。见 [admin-and-whitelabel.zh-CN.md](./admin-and-whitelabel.zh-CN.md) 与 [customize.zh-CN.md](./customize.zh-CN.md)。
 
-许可证字段：`DEPLOYMENT_LICENSE_KEY` 与 `DEPLOYMENT_LICENSE_CIPHER`。默认发布包在 `.env.example`（Helm 为 `values-license.bundled.yaml`）里内置一份；供应商签发的正式许可证可直接替换。本模板不会生成它们。许可证缺失或无效时，identity-service 拒绝启动。
+许可证字段：`DEPLOYMENT_LICENSE_KEY` 与 `DEPLOYMENT_LICENSE_CIPHER`。默认发布包在 `.env.example`（Helm 为 `values-license.bundled.yaml`）里内置一份。本模板不会生成它们。许可证缺失或无效时，identity-service 拒绝启动。
 
 ## 技能、模板与工具
 

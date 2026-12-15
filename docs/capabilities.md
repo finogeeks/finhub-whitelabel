@@ -29,7 +29,7 @@ Leave these off unless the operator asks, because each one needs an account or s
 
 | Capability | Default on-prem posture | Outside account? | Detail |
 |------------|-------------------------|------------------|--------|
-| Identity, sessions, tenants, platform / tenant / reviewer roles | On with the release stack | Release license (bundled or supplier-issued) | [Governance](#governance-identity-and-audit) |
+| Identity, sessions, tenants, platform / tenant / reviewer roles | On with the release stack | Release license (bundled) | [Governance](#governance-identity-and-audit) |
 | Streamed chat | On | `LLM_API_KEY` for real inference | [Smoke checklist](./smoke-checklist.md) |
 | Persona pack | On after the one-shot replace | No | [Persona pack](./persona-pack-pin.md) |
 | Product name, login hero, form copy | Written by `apply-whitelabel.sh`; Admin edits are kept on re-run | No | [Admin vs this repo](./admin-and-whitelabel.md) |
@@ -97,7 +97,7 @@ FinHub decides who may use which agents and tools, under what mandates and appro
 - **Quotas.** Concurrency and requests per minute can be capped per process and per user. Per-tenant defaults for iterations, token budget, and cost are configuration. Per-user overrides come from identity.
 - **White-label.** This repo seeds the product copy and logo, mounts branding assets, pins a persona pack, and declares enabled capabilities. Day-2 logo, copy, and preset-skill sync stay in the admin console; re-applying the repo keeps those edits. See [admin-and-whitelabel.md](./admin-and-whitelabel.md) and [customize.md](./customize.md).
 
-License fields: `DEPLOYMENT_LICENSE_KEY` and `DEPLOYMENT_LICENSE_CIPHER`. A default release bundles a pair in `.env.example` (and in `values-license.bundled.yaml` for Helm); a supplier-issued pair replaces it. This template never generates them. Missing or invalid license material stops identity-service.
+License fields: `DEPLOYMENT_LICENSE_KEY` and `DEPLOYMENT_LICENSE_CIPHER`. A default release bundles a pair in `.env.example` (and in `values-license.bundled.yaml` for Helm). This template never generates them. Missing or invalid license material stops identity-service.
 
 ## Skills, templates, and tools
 

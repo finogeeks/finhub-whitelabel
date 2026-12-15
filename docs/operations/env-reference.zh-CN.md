@@ -4,7 +4,7 @@
 
 发布包提供 `.env.example`。经 `init-env.sh` 复制为 `.env`。**切勿**将真实取值提交到 git 或贴在工单里。
 
-图例：**自动** = `gen-secrets.sh` 或 `init-env.sh` 在占位/空值时填充；**人工** = 运维或供应商；**机密** = 按凭据保管；**可选** = 预检不要求必填。
+图例：**自动** = `gen-secrets.sh` 或 `init-env.sh` 在占位/空值时填充；**人工** = 运维；**机密** = 按凭据保管；**可选** = 预检不要求必填。
 
 ## 引导流程
 
@@ -55,7 +55,7 @@
 
 | 变量 | 机密 | 说明 |
 |----------|--------|-------|
-| `DEPLOYMENT_LICENSE_KEY` | 是 | 默认发布包内置（上方有 `# deployment-license-source=bundled` 注释），或供应商签发 — 不生成 |
+| `DEPLOYMENT_LICENSE_KEY` | 是 | 默认发布包内置（上方有 `# deployment-license-source=bundled` 注释）— 不生成 |
 | `DEPLOYMENT_LICENSE_CIPHER` | 是 | 与 KEY 同源 — 不生成 |
 
 许可证缺失或无效 → identity-service 拒绝启动。
@@ -133,6 +133,6 @@ Compose 覆盖（`${FINOPS_STAFF_AUTO_ACT_DISABLED:-true}` / `${FINOPS_STAFF_CLO
 ## JWT 与许可证
 
 - **JWT** — 磁盘 PEM + `.env`；轮换见发布包说明。
-- **许可证** — 默认发布包在 `.env.example` 中内置一对。若供应商另行签发，直接覆盖这两行；`upgrade-offline-release.sh` 升级时会保留（可用 `--keep-license` / `--replace-license` 指定）。本包不提供许可证生成器。
+- **许可证** — 默认发布包在 `.env.example` 中内置一对。升级时随新发布包刷新。本包不提供许可证生成器。
 
 完整存根列表：发布树 `.env.example` 第 11 节（finops）。

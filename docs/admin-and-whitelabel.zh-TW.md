@@ -10,7 +10,7 @@ FinHub 管理端已經可以改 Logo、文案，並拉取預置技能。本儲�
 
 | 層 | 內容在哪 | 誰來改 | 重新套用或升級後是否保留 |
 | --- | --- | --- | --- |
-| **L0 — 發佈套件** | 離線發佈套件：映像、compose/Helm、`.env.example`（含隨套件授權）、`config/services.yaml` | 供應商 | 由下一個發佈套件取代。`.env` 裡的金鑰和供應商簽發的授權會保留。 |
+| **L0 — 發佈套件** | 離線發佈套件：映像、compose/Helm、`.env.example`（含隨套件授權）、`config/services.yaml` | 供應商 | 由下一個發佈套件取代。`.env` 裡的金鑰會保留；隨套件授權隨新發佈套件刷新。 |
 | **L1 — 本儲存庫** | `branding/`、`persona-templates.json`、`deploy/` 覆寫層、`deploy/enabled-capabilities.json` | 你們的 fork，用 Git 管理 | 每次升級或儲存庫改動後，重新執行 `./scripts/apply-whitelabel.sh "$WL_REPO"`。 |
 | **L2 — 管理端** | identity `platform_settings`、租戶、技能、模型 | 維運，在執行時修改 | 保留。重新套用不會覆蓋在管理端改過的文案或 Logo。 |
 
