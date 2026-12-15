@@ -4,12 +4,14 @@
 
 典型 v1 部署的**種子**改動在**本儲存庫**完成 — 無需 fork chatkit-web 或 chatkit-middleware。堆疊起來之後，日常的 Logo、文案和預置技能在 FinHub 管理端修改。邊界見 [`admin-and-whitelabel.zh-TW.md`](./admin-and-whitelabel.zh-TW.md)。
 
+客製分三層。**L0** 是供應商發佈套件（映像、compose/Helm、含隨套件授權的 `.env.example`）。**L1** 是本儲存庫，用 Git 管理，透過 `./scripts/apply-whitelabel.sh "$WL_REPO"` 套用；每次升級或儲存庫改動後重新執行。**L2** 是維運在管理端做的修改；重新套用 L1 會保留這些修改。詳見[三層客製](./admin-and-whitelabel.zh-TW.md#三層客製)。
+
 ## 1. 產品名稱與登入主文案
 
 編輯 [`branding/platform-settings.json`](../branding/platform-settings.json)：
 
-- `product_name`、`login_hero` — 線上設定 PUT 唯一會儲存的欄位。之後再跑種子 PUT，會覆蓋**管理端 → 平台設定**裡儲存的同名欄位。
-- `auth_login`、`auth_register`、`family_line`、`auth_show_marquee`、`document_titles`、`logo_url` — 仍參與本儲存庫驗證和靜態預覽。線上 PUT 會丟掉這些鍵。瀏覽器標題跟著中文產品名走。
+- `product_name`、`login_hero`（必填），以及 `auth_login`、`auth_register`、`family_line`、`auth_show_marquee`（存在時）— 由套用指令寫入。重複執行時，只有沒人在**管理端 → 平台設定**改過的欄位才會再次寫入；要讓 Git 為準，加 `--force-platform-settings`。
+- `document_titles`、`logo_url` — 只用於本儲存庫驗證和靜態預覽，不傳送。瀏覽器標題跟著中文產品名走。`logo_url` 裡的檔名決定上傳 `branding/assets/` 裡的哪張圖。
 
 編輯後執行 `./scripts/validate-artifacts.sh`。
 
@@ -17,7 +19,7 @@
 
 替換 [`branding/assets/`](../branding/assets/) 下的檔案，供本機預覽（方標、字標、favicon、OG）。
 
-執行中的登入標是在**管理端 → 平台設定**上傳的檔案（`/platform-uploads/...`）。掛載 `branding/assets/` 不會寫入 `logo_url`。再次執行種子 PUT 不會清掉已上傳的 Logo。
+執行中的登入標是透過管理端 Logo 介面上傳的檔案（`/platform-uploads/...`）。套用指令在首次安裝時上傳，圖檔變了會再上傳；維運在管理端換過 Logo 時則不動。僅掛載 `branding/assets/` 不會寫入 `logo_url`。
 
 ## 3. 人設入門包
 
@@ -50,7 +52,11 @@
 
 預設 FinHub 白標路徑**不**需要 OAuth。
 
-## 7. 部署
+## 7. 宣告啟用的能力
+
+在 [`deploy/enabled-capabilities.json`](../deploy/enabled-capabilities.json) 列出本部署開啟的 「選用」和「看本版」驗收 ID，例如 `{"version": 1, "enabled": ["MR-03"]}`。ID 取自 [`acceptance.zh-TW.md`](./acceptance.zh-TW.md)；每項怎麼開啟見 [`capabilities.zh-TW.md`](./capabilities.zh-TW.md)。這個檔案本身不會開啟任何功能。`apply-whitelabel.sh` 會列出它，發佈套件的 `./scripts/finhub-verify.sh` 會要求每個宣告的列都達到 Pass；未宣告的列維持 N/A。
+
+## 8. 部署
 
 向您的 **AI 代理** 提供：
 

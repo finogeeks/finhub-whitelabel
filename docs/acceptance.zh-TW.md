@@ -12,6 +12,8 @@
 | 選用 | 已經交付，但要等你打開該渠道、提供方或服務。 |
 | 看本版 | 對照你的發佈說明。介面不在時寫「本組建沒有」，然後繼續。不要因此把核心列判失敗。 |
 
+把部署開啟的選用和「看本版」ID 列在 [`deploy/enabled-capabilities.json`](../deploy/enabled-capabilities.json)。這些列必須達到 Pass；其餘非 Core 列記 N/A。
+
 產品導覽：[platform.zh-TW.md](./platform.zh-TW.md)。維運開關：[功能目錄](./capabilities.zh-TW.md)。Honeytoken 步驟：[honeytokens.zh-TW.md](./operations/honeytokens.zh-TW.md)。
 
 ## 容易混在一起的詞

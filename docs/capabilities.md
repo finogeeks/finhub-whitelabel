@@ -29,11 +29,11 @@ Leave these off unless the operator asks, because each one needs an account or s
 
 | Capability | Default on-prem posture | Outside account? | Detail |
 |------------|-------------------------|------------------|--------|
-| Identity, sessions, tenants, platform / tenant / reviewer roles | On with the release stack | Supplier license | [Governance](#governance-identity-and-audit) |
+| Identity, sessions, tenants, platform / tenant / reviewer roles | On with the release stack | Release license (bundled or supplier-issued) | [Governance](#governance-identity-and-audit) |
 | Streamed chat | On | `LLM_API_KEY` for real inference | [Smoke checklist](./smoke-checklist.md) |
 | Persona pack | On after the one-shot replace | No | [Persona pack](./persona-pack-pin.md) |
-| Product name and login hero | Written by the seed PUT | No | [Admin vs this repo](./admin-and-whitelabel.md) |
-| Logo | Admin upload | No | Same |
+| Product name, login hero, form copy | Written by `apply-whitelabel.sh`; Admin edits are kept on re-run | No | [Admin vs this repo](./admin-and-whitelabel.md) |
+| Logo | Uploaded by `apply-whitelabel.sh` from `branding/assets/`; an Admin replacement is kept | No | Same |
 | Preset skill catalog sync | Admin action | Release catalog URL | Same |
 | Skill check before install, human review, FinSkills Hub | Product path | No | [Skills](#skills-templates-and-tools) |
 | Write-once conversation record | On | No | [Governance](#governance-identity-and-audit) |
@@ -59,6 +59,10 @@ Leave these off unless the operator asks, because each one needs an account or s
 | Incident notify channels | Off | Yes | [Notifications](./operations/finops-notifications.md) |
 | FinGuard action gateway | Wire when you deploy it | FinGuard's own install | [Adjacent products](#adjacent-products) |
 | Website embed widget | Hosted companion, not this repo | embed.finaios.ai | [Channels](#channels-oauth-and-bot-checks) |
+
+## Declaring what a deploy enables
+
+This page lists what can be turned on. [`deploy/enabled-capabilities.json`](../deploy/enabled-capabilities.json) records what **this** deploy promises, as acceptance IDs from [acceptance.md](./acceptance.md). Turning a control on is still the step in its section here. The release `./scripts/finhub-verify.sh` reads the declaration: a declared Opt-in or "this release" row must reach Pass, an undeclared one stays N/A, and an unknown ID fails the run.
 
 ## Where the pieces sit
 
@@ -91,9 +95,9 @@ FinHub decides who may use which agents and tools, under what mandates and appro
 - **Model catalogue.** The catalogue lives in your database. You can switch or mix providers, including models you host, without moving governance or audit. A shared inference service serves the platform's agents. FinDesk can use the same models.
 - **Write-once record.** Every conversation with the platform's agents is appended to a store the database will not edit or delete. Summaries and memory are derived from that record.
 - **Quotas.** Concurrency and requests per minute can be capped per process and per user. Per-tenant defaults for iterations, token budget, and cost are configuration. Per-user overrides come from identity.
-- **White-label.** This repo seeds `product_name` and `login_hero`, mounts branding assets, and pins a persona pack. Day-2 logo, copy, and preset-skill sync stay in the admin console. See [admin-and-whitelabel.md](./admin-and-whitelabel.md) and [customize.md](./customize.md).
+- **White-label.** This repo seeds the product copy and logo, mounts branding assets, pins a persona pack, and declares enabled capabilities. Day-2 logo, copy, and preset-skill sync stay in the admin console; re-applying the repo keeps those edits. See [admin-and-whitelabel.md](./admin-and-whitelabel.md) and [customize.md](./customize.md).
 
-Supplier-only fields: `DEPLOYMENT_LICENSE_KEY` and `DEPLOYMENT_LICENSE_CIPHER`. This template never generates them. Missing or invalid license material stops identity-service.
+License fields: `DEPLOYMENT_LICENSE_KEY` and `DEPLOYMENT_LICENSE_CIPHER`. A default release bundles a time-limited pair in `.env.example` (and in `values-license.bundled.yaml` for Helm); a supplier-issued pair replaces it. This template never generates them. Missing, expired, or invalid license material stops identity-service.
 
 ## Skills, templates, and tools
 

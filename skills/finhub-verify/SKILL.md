@@ -24,8 +24,8 @@ Write one row per acceptance ID into the release workdir as `finhub-verify-repor
 `Result` is only **Pass**, **Fail**, or **N/A**.
 
 - **Pass** — the "Pass when" cell happened.
-- **N/A** — the row is Opt-in or This release, and this install did not enable it (or the release notes say it is not in this build). A Core row is never N/A.
-- **Fail** — the row is Core, or you enabled it, and the "Pass when" cell did not happen. An unchecked Core row is Fail, not a blank and not N/A.
+- **N/A** — the row is Opt-in or This release, and `deploy/enabled-capabilities.json` does not list it (or the release notes say it is not in this build). A Core row is never N/A.
+- **Fail** — the row is Core, or the declaration lists it, and the "Pass when" cell did not happen. An unchecked Core row is Fail, not a blank and not N/A.
 
 A white-label deploy is complete when every Core row is Pass and every other row is Pass or N/A. That is the rule on the acceptance page. Do not close the deploy on `doctor.sh` alone.
 
@@ -70,8 +70,8 @@ Core IDs, in table order:
 
 `U-01` `U-02` `U-03` `U-04` `U-05` `U-06` `U-07` `U-09` `U-10` `U-11` `U-12` `U-13` `U-14` `U-15` `U-17` `U-19` `U-20` `A-01` `A-02` `A-03` `A-04` `A-05` `A-06` `A-07` `A-08` `A-09` `A-10` `A-11` `A-13` `A-14` `A-15` `AA-01` `AA-02` `AA-04` `AA-05` `AA-06` `AA-07` `AA-08` `OL-01` `OL-02` `OL-03` `OL-04` `OL-05` `OL-06` `OL-07` `MB-01` `SK-01` `SK-02` `SK-03` `SK-04` `MR-01` `MR-02` `MR-04` `MR-05` `CH-01` `CH-02` `RT-01` `RT-06` `RT-07` `RT-08` `RT-09` `RT-10` `RT-11` `RT-13` `DP-01` `DP-03` `DP-04` `DP-05`
 
-Opt-in and This release IDs (`U-08` `U-16` `U-18` `A-12` `A-16` `A-17` `SA-01`–`SA-06` `AA-03` `MB-02` `MB-03` `MB-04` `SK-05` `SK-06` `SK-07` `MR-03` `CH-03`–`CH-07` `RT-02` `RT-03` `RT-04` `RT-05` `RT-12` `DP-02` `DP-06` `DP-07` `DP-08` `DP-09`) are **N/A** unless this install turned that capability on. DP-02 (Kubernetes) is N/A on this Compose path. Hermes, Codex, and dsh (RT-02–RT-04) are N/A unless a tenant was placed on that runtime. Do not clone those adapter repositories from this skill.
+Opt-in and This release IDs (`U-08` `U-16` `U-18` `A-12` `A-16` `A-17` `SA-01`–`SA-06` `AA-03` `MB-02` `MB-03` `MB-04` `SK-05` `SK-06` `SK-07` `MR-03` `CH-03`–`CH-07` `RT-02` `RT-03` `RT-04` `RT-05` `RT-12` `DP-02` `DP-06` `DP-07` `DP-08` `DP-09`) are **N/A** unless `$WL_REPO/deploy/enabled-capabilities.json` lists them. A listed ID must reach Pass from the "Pass when" cell, or the result is Fail; the release `./scripts/finhub-verify.sh` marks those rows for manual scoring and keeps the gate open until they are recorded. Do not enable a capability during verification to make a row pass, and do not add an ID to the file after the fact. DP-02 (Kubernetes) is N/A on this Compose path. Hermes, Codex, and dsh (RT-02–RT-04) are N/A unless a tenant was placed on that runtime. Do not clone those adapter repositories from this skill.
 
 ## Report back
 
-Counts only: Core Pass, Core Fail, other Pass, other N/A. List Fail IDs. Say whether the white-label gate passed. Names only for any credential the checks used.
+Counts only: Core Pass, Core Fail, declared Pass / declared total, other N/A. List Fail IDs. Say whether the white-label gate passed. Names only for any credential the checks used.

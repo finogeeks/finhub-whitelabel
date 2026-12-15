@@ -7,7 +7,7 @@
 ## 前置條件
 
 - Docker + Compose v2、`openssl`、`bun`
-- 供應商發放的部署授權（`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`）
+- 部署授權（`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`）：預設發佈套件在 `.env.example` 中內建一份，`init-env.sh` 會顯示其客戶標籤、到期時間和席位；否則由供應商簽發。
 - 生產環境需設定 LLM 端點與 `LLM_API_KEY`（開發用 mock LLM 不能承載真實使用者）
 
 ## 公開入口
@@ -33,14 +33,14 @@
 ./scripts/gen-secrets.sh
 ```
 
-1. **`init-env.sh`** — 若無 `.env` 則從 `.env.example` 建立；補齊 Hermes/FinSAFE 艦隊預設值；在 `services/platform/identity-service/keys/` 產生 **JWT PEM** 並寫入 `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` / `IDP_PUBLIC_KEY`；缺失時產生 A2A 委派金鑰；授權為空時提示。
+1. **`init-env.sh`** — 若無 `.env` 則從 `.env.example` 建立；補齊 Hermes/FinSAFE 艦隊預設值；在 `services/platform/identity-service/keys/` 產生 **JWT PEM** 並寫入 `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` / `IDP_PUBLIC_KEY`；缺失時產生 A2A 委派金鑰；顯示隨套件授權，或在授權為空時提示。
 
 2. **`gen-secrets.sh`** — 透過 `env-secrets-cli.ts` 冪等寫入機器金鑰；**不回顯取值**；`.env` 設為 `600`。需要 `bun`。
 
 **在下列各項寫入 `.env` 之前停下。** 不要編造。任一項為空就不要繼續。
 
-- `DEPLOYMENT_LICENSE_KEY`
-- `DEPLOYMENT_LICENSE_CIPHER`
+- `DEPLOYMENT_LICENSE_KEY`（發佈套件內建授權時已填好）
+- `DEPLOYMENT_LICENSE_CIPHER`（同上）
 - `LLM_API_KEY`
 
 若 `.env.example` 將 `LLM_BASE_URL` 標為必填，它也在同一清單上。發佈範例裡的 `APP_URL` 仍是預留字時，改成你的主機名。

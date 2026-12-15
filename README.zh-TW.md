@@ -238,7 +238,7 @@ FinHub 便於在本地自訂。產品名、登入主文案、Logo 與人設包�
 
 **程式開發 AI 代理** — 從 [`AGENTS.md`](./AGENTS.md) 開始（技能順序、tarball 相依、密鑰規則），然後載入 [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md)。供人閱讀的部署流程：[`docs/agent-deploy-runbook.zh-TW.md`](./docs/agent-deploy-runbook.zh-TW.md)。
 
-1. **前置條件** — Docker Engine + Compose v2；供應商提供的 manifest、bundle、架構與受信金鑰，供 `./scripts/release/finhub-install-bundle.sh` 使用；供應商 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER` 與 `LLM_API_KEY`。本儲存庫不產生這些值。
+1. **前置條件** — Docker Engine + Compose v2；供應商提供的 manifest、bundle、架構與受信金鑰，供 `./scripts/release/finhub-install-bundle.sh` 使用；`LLM_API_KEY`；`DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER` 在預設發佈套件中隨套件內建，否則由供應商提供。本儲存庫不產生這些值。
 2. **克隆** — `git clone https://github.com/finogeeks/finhub-whitelabel`（或將本儲存庫用作 GitHub 範本）。
 3. **自訂** — 參閱 [`docs/customize.zh-TW.md`](./docs/customize.zh-TW.md)。
    - 產品文案 + 認證介面 → [`branding/platform-settings.json`](./branding/platform-settings.json)
@@ -257,7 +257,7 @@ FinHub 便於在本地自訂。產品名、登入主文案、Logo 與人設包�
    ```
 
    `--arch` 為 `amd64` 或 `arm64`。受信金鑰來自供應商，不從 bundle 內部取出。
-6. **啟動** — 唯一啟動指令是 `./scripts/fleet.sh up -d`，順序為 `init-env.sh`、`gen-secrets.sh`、供應商授權與 `LLM_API_KEY`、`preflight-env.sh`、`load-images.sh`。AI 代理在 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`、`LLM_API_KEY` 齊備前停下，然後從 `preflight-env.sh` 繼續。見 [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md)。
+6. **啟動** — 唯一啟動指令是 `./scripts/fleet.sh up -d`，順序為 `init-env.sh`、`gen-secrets.sh`、授權檢查與 `LLM_API_KEY`、`preflight-env.sh`、`load-images.sh`。AI 代理在 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`、`LLM_API_KEY` 齊備前停下，然後從 `preflight-env.sh` 繼續。見 [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md)。
 7. **品牌** — `./scripts/doctor.sh` 乾淨之後：`./scripts/apply-whitelabel.sh "$WL_REPO"`（品牌掛載、人設同步、管理員引導、platform-settings PUT、Logo 上傳）。
 8. **驗收** — [`skills/finhub-verify/SKILL.md`](./skills/finhub-verify/SKILL.md) 按 Pass / Fail / N/A 給 [`docs/acceptance.zh-TW.md`](./docs/acceptance.zh-TW.md) 的每一列核心打分。
 
@@ -322,7 +322,7 @@ artifacts/
 
 ## 管理端與本儲存庫
 
-白標部署之後，管理端仍可改 Logo、文案，並使用**同步預置技能**。種子 PUT 只寫入產品名和登入主文案，不會替換技能目錄，也不會清掉已上傳的 Logo。見 [`docs/admin-and-whitelabel.zh-TW.md`](./docs/admin-and-whitelabel.zh-TW.md)。
+白標部署之後，管理端仍可改 Logo、文案，並使用**同步預置技能**。`apply-whitelabel.sh` 寫入產品文案和 Logo，重複執行時保留管理端的修改，且從不改動技能目錄。見 [`docs/admin-and-whitelabel.zh-TW.md`](./docs/admin-and-whitelabel.zh-TW.md)。
 
 ## Pack 同步（摘要）
 

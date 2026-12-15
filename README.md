@@ -238,7 +238,7 @@ FinHub is easy to customize locally. Product name, login hero, logo, and persona
 
 **Coding agents** — start at [`AGENTS.md`](./AGENTS.md) (skill order, tarball dependency, secret rules), then load [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md). Human-readable deploy flow: [`docs/agent-deploy-runbook.md`](./docs/agent-deploy-runbook.md).
 
-1. **Prereqs** — Docker Engine + Compose v2; the vendor manifest, bundle, architecture, and trusted keys for `./scripts/release/finhub-install-bundle.sh`; supplier `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, and `LLM_API_KEY`. This repo does not mint those.
+1. **Prereqs** — Docker Engine + Compose v2; the vendor manifest, bundle, architecture, and trusted keys for `./scripts/release/finhub-install-bundle.sh`; `LLM_API_KEY`; `DEPLOYMENT_LICENSE_KEY` and `DEPLOYMENT_LICENSE_CIPHER` come bundled in a default release, or from the supplier. This repo does not mint those.
 2. **Clone** — `git clone https://github.com/finogeeks/finhub-whitelabel` (or use this repo as a GitHub template).
 3. **Customize** — see [`docs/customize.md`](./docs/customize.md).
    - Product copy + auth chrome → [`branding/platform-settings.json`](./branding/platform-settings.json)
@@ -257,7 +257,7 @@ FinHub is easy to customize locally. Product name, login hero, logo, and persona
    ```
 
    `--arch` is `amd64` or `arm64`. Trusted keys come from the vendor, not from inside the bundle.
-6. **Start** — the only start command is `./scripts/fleet.sh up -d`, after `init-env.sh`, `gen-secrets.sh`, the supplier license and `LLM_API_KEY`, `preflight-env.sh`, and `load-images.sh`. An agent stops until `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, and `LLM_API_KEY` are present, then resumes at `preflight-env.sh`. Load [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md).
+6. **Start** — the only start command is `./scripts/fleet.sh up -d`, after `init-env.sh`, `gen-secrets.sh`, the license check and `LLM_API_KEY`, `preflight-env.sh`, and `load-images.sh`. An agent stops until `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER`, and `LLM_API_KEY` are present, then resumes at `preflight-env.sh`. Load [`skills/finhub-deploy/SKILL.md`](./skills/finhub-deploy/SKILL.md).
 7. **Brand** — after `./scripts/doctor.sh` is clean: `./scripts/apply-whitelabel.sh "$WL_REPO"` (branding mount, persona sync, admin bootstrap, platform-settings PUT, logo upload).
 8. **Accept** — [`skills/finhub-verify/SKILL.md`](./skills/finhub-verify/SKILL.md) scores every Core row in [`docs/acceptance.md`](./docs/acceptance.md) as Pass, Fail, or N/A.
 
@@ -322,7 +322,7 @@ A finished FinHub skin is live at [finhub.finaios.ai](https://finhub.finaios.ai)
 
 ## Admin UI and this repo
 
-Logo, product copy, and **Sync preset skills** stay available in the FinHub admin console after a white-label deploy. The seed PUT writes only product name and login hero; it does not replace the skill catalog or an uploaded logo. See [`docs/admin-and-whitelabel.md`](./docs/admin-and-whitelabel.md).
+Logo, product copy, and **Sync preset skills** stay available in the FinHub admin console after a white-label deploy. `apply-whitelabel.sh` writes the product copy and logo, keeps later Admin edits on re-run, and never touches the skill catalog. See [`docs/admin-and-whitelabel.md`](./docs/admin-and-whitelabel.md).
 
 ## Pack sync (summary)
 

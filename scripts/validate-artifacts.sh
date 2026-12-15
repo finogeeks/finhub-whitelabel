@@ -18,6 +18,8 @@ REQUIRED=(
   deploy/compose/docker-compose.whitelabel.override.yml
   deploy/helm/values-whitelabel.yaml
   deploy/oauth-provider.env.example
+  deploy/enabled-capabilities.json
+  docs/acceptance.md
   docs/persona-pack-pin.md
   docs/customize.md
   docs/smoke-checklist.md
@@ -53,7 +55,31 @@ templates = pack.get("templates") or []
 assert templates, "persona-templates.json: templates must be non-empty"
 defaults = [t for t in templates if t.get("is_default")]
 assert len(defaults) == 1, "persona-templates.json: exactly one is_default template"
-print("JSON OK:", "branding/platform-settings.json", "persona-templates.json", "branding/theme-tokens.json")
+# capability declaration: every ID must be a non-Core row of docs/acceptance.md
+import re
+caps_path = root / "deploy/enabled-capabilities.json"
+try:
+    caps = json.loads(caps_path.read_text())
+except Exception as e:
+    print(f"INVALID JSON: deploy/enabled-capabilities.json: {e}", file=sys.stderr)
+    sys.exit(1)
+enabled = caps.get("enabled") if isinstance(caps, dict) else None
+if caps.get("version") != 1 or not isinstance(enabled, list) or not all(isinstance(i, str) for i in enabled):
+    print('deploy/enabled-capabilities.json: expected {"version": 1, "enabled": [IDs]}', file=sys.stderr)
+    sys.exit(1)
+row_defaults = {}
+for line in (root / "docs/acceptance.md").read_text().splitlines():
+    m = re.match(r"^\| ([A-Z]+-\d+) \|", line)
+    if m:
+        row_defaults[m.group(1)] = line.rstrip().rstrip("|").rsplit("|", 1)[-1].strip()
+for cap in enabled:
+    if cap not in row_defaults:
+        print(f"deploy/enabled-capabilities.json: unknown acceptance ID {cap}", file=sys.stderr)
+        sys.exit(1)
+    if row_defaults[cap] == "Core":
+        print(f"deploy/enabled-capabilities.json: {cap} is Core (always required); list only Opt-in or This release IDs", file=sys.stderr)
+        sys.exit(1)
+print("JSON OK:", "branding/platform-settings.json", "persona-templates.json", "branding/theme-tokens.json", "deploy/enabled-capabilities.json")
 PY
 else
   echo "WARN: python3 not found; skipping JSON parse" >&2

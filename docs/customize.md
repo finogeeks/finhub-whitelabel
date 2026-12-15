@@ -4,12 +4,14 @@
 
 All customer-facing **seed** changes for a typical v1 deploy live **in this repository** — no chatkit-web or chatkit-middleware forks required. After the stack is up, day-2 logo, wording, and preset skills are changed in the FinHub admin console. Boundaries: [`admin-and-whitelabel.md`](./admin-and-whitelabel.md).
 
+Customization has three layers. **L0** is the vendor release (images, compose/Helm, `.env.example` with the bundled license). **L1** is this repo, versioned in Git and applied with `./scripts/apply-whitelabel.sh "$WL_REPO"`; re-run it after every upgrade or repo change. **L2** is what operators change in the admin console; re-applying L1 keeps those edits. Details: [Three layers](./admin-and-whitelabel.md#three-layers).
+
 ## 1. Product name and login hero
 
 Edit [`branding/platform-settings.json`](../branding/platform-settings.json):
 
-- `product_name`, `login_hero` — the only fields the live settings PUT stores. A later seed PUT overwrites the same fields saved in **Admin → Platform settings**.
-- `auth_login`, `auth_register`, `family_line`, `auth_show_marquee`, `document_titles`, `logo_url` — kept for this repo's validator and static preview. The live PUT drops them. Browser titles follow the Chinese product name.
+- `product_name`, `login_hero` (required), and `auth_login`, `auth_register`, `family_line`, `auth_show_marquee` (when present) — written by the apply script. A re-run writes them again only where nobody edited the same fields in **Admin → Platform settings**; use `--force-platform-settings` to make Git win.
+- `document_titles`, `logo_url` — kept for this repo's validator and static preview, not sent. Browser titles follow the Chinese product name. The file name in `logo_url` picks which image in `branding/assets/` is uploaded.
 
 Run `./scripts/validate-artifacts.sh` after edits.
 
@@ -17,7 +19,7 @@ Run `./scripts/validate-artifacts.sh` after edits.
 
 Replace files under [`branding/assets/`](../branding/assets/) for the local preview (mark, wordmark, favicon, OG).
 
-The running login mark is the file uploaded in **Admin → Platform settings** (`/platform-uploads/...`). Mounting `branding/assets/` does not set `logo_url`. Re-running the seed PUT does not clear an uploaded logo.
+The running login mark is the file uploaded through the admin logo API (`/platform-uploads/...`). The apply script uploads it on first install and again when the image file changes, unless an operator replaced the logo in Admin. Mounting `branding/assets/` alone does not set `logo_url`.
 
 ## 3. Persona starter pack
 
@@ -50,7 +52,11 @@ Only if you need Identity as an OAuth provider for embed or third-party RPs:
 
 Default FinHub white-label path does **not** require OAuth.
 
-## 7. Deploy
+## 7. Declare enabled capabilities
+
+List the Opt-in and "this release" acceptance IDs this deploy turns on in [`deploy/enabled-capabilities.json`](../deploy/enabled-capabilities.json), for example `{"version": 1, "enabled": ["MR-03"]}`. IDs come from [`acceptance.md`](./acceptance.md); how to turn each one on is in [`capabilities.md`](./capabilities.md). The file does not switch anything on by itself. `apply-whitelabel.sh` lists it, and the release `./scripts/finhub-verify.sh` then requires each declared row to reach Pass; undeclared rows stay N/A.
+
+## 8. Deploy
 
 Give your agent:
 

@@ -12,6 +12,8 @@
 | 可选 | 已经交付，但要等你打开该渠道、提供方或服务。 |
 | 看本版 | 对照你的发布说明。界面不在时写「本构建没有」，然后继续。不要因此把核心行判失败。 |
 
+把部署打开的「可选」和「看本版」ID 列在 [`deploy/enabled-capabilities.json`](../deploy/enabled-capabilities.json)。这些行必须达到 Pass；其余非核心行记 N/A。
+
 产品导览：[platform.zh-CN.md](./platform.zh-CN.md)。运维开关：[功能目录](./capabilities.zh-CN.md)。Honeytoken 步骤：[honeytokens.zh-CN.md](./operations/honeytokens.zh-CN.md)。
 
 ## 容易混在一起的词

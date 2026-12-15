@@ -4,12 +4,14 @@
 
 典型 v1 部署的**种子**改动在**本仓库**完成 — 无需 fork chatkit-web 或 chatkit-middleware。堆栈起来之后，日常的 Logo、文案和预置技能在 FinHub 管理端修改。边界见 [`admin-and-whitelabel.zh-CN.md`](./admin-and-whitelabel.zh-CN.md)。
 
+定制分三层。**L0** 是供应商发布包（镜像、compose/Helm、含随包 license 的 `.env.example`）。**L1** 是本仓库，用 Git 管理，通过 `./scripts/apply-whitelabel.sh "$WL_REPO"` 应用；每次升级或仓库改动后重新执行。**L2** 是运维在管理端做的修改；重新应用 L1 会保留这些修改。详见[三层定制](./admin-and-whitelabel.zh-CN.md#三层定制)。
+
 ## 1. 产品名称与登录主文案
 
 编辑 [`branding/platform-settings.json`](../branding/platform-settings.json)：
 
-- `product_name`、`login_hero` — 线上设置 PUT 唯一会保存的字段。之后再跑种子 PUT，会覆盖**管理端 → 平台设置**里保存的同名字段。
-- `auth_login`、`auth_register`、`family_line`、`auth_show_marquee`、`document_titles`、`logo_url` — 仍参与本仓库校验和静态预览。线上 PUT 会丢掉这些键。浏览器标题跟着中文产品名走。
+- `product_name`、`login_hero`（必填），以及 `auth_login`、`auth_register`、`family_line`、`auth_show_marquee`（存在时）— 由应用脚本写入。重复执行时，只有没人在**管理端 → 平台设置**改过的字段才会再次写入；要让 Git 为准，加 `--force-platform-settings`。
+- `document_titles`、`logo_url` — 只用于本仓库校验和静态预览，不发送。浏览器标题跟着中文产品名走。`logo_url` 里的文件名决定上传 `branding/assets/` 里的哪张图。
 
 编辑后运行 `./scripts/validate-artifacts.sh`。
 
@@ -17,7 +19,7 @@
 
 替换 [`branding/assets/`](../branding/assets/) 下的文件，供本地预览（方标、字标、favicon、OG）。
 
-运行中的登录标是在**管理端 → 平台设置**上传的文件（`/platform-uploads/...`）。挂载 `branding/assets/` 不会写入 `logo_url`。再次执行种子 PUT 不会清掉已上传的 Logo。
+运行中的登录标是通过管理端 Logo 接口上传的文件（`/platform-uploads/...`）。应用脚本在首次安装时上传，图片文件变了会再上传；运维在管理端换过 Logo 时则不动。仅挂载 `branding/assets/` 不会写入 `logo_url`。
 
 ## 3. 人设入门包
 
@@ -50,7 +52,11 @@
 
 默认 FinHub 白标路径**不**需要 OAuth。
 
-## 7. 部署
+## 7. 声明启用的能力
+
+在 [`deploy/enabled-capabilities.json`](../deploy/enabled-capabilities.json) 列出本部署打开的 「可选」和「看本版」验收 ID，例如 `{"version": 1, "enabled": ["MR-03"]}`。ID 取自 [`acceptance.zh-CN.md`](./acceptance.zh-CN.md)；每项怎么打开见 [`capabilities.zh-CN.md`](./capabilities.zh-CN.md)。这个文件本身不会打开任何功能。`apply-whitelabel.sh` 会列出它，发布包的 `./scripts/finhub-verify.sh` 会要求每个声明的行都达到 Pass；未声明的行保持 N/A。
+
+## 8. 部署
 
 向您的 **AI 代理** 提供：
 

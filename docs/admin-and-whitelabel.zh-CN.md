@@ -2,18 +2,26 @@
 
 # 管理端与白标仓库的边界
 
-FinHub 管理端已经可以改 Logo、文案，并拉取预置技能。本仓库不替代这些页面。它只种子**人设模板**，以及品牌里**两个字段的首次文案**。只有这份额文案和界面写的是同一条配置。
+FinHub 管理端已经可以改 Logo、文案，并拉取预置技能。本仓库不取代这些页面。它种子**人设模板**、**产品文案**和 **Logo**。文案和 Logo 与管理端写的是同一条设置，所以 `apply-whitelabel.sh` 每次运行都会判断这两项归哪一方。
 
-对照实现：identity-service `PUT /admin/config/platform-settings`，skill-service `POST /admin/skills/sync-preset`。
+对照实现：identity-service `GET/PUT /admin/config/platform-settings`、`POST /admin/config/platform-settings/logo`，skill-service `POST /admin/skills/sync-preset`。
+
+## 三层定制
+
+| 层 | 内容在哪 | 谁来改 | 重新应用或升级后是否保留 |
+| --- | --- | --- | --- |
+| **L0 — 发布包** | 离线发布包：镜像、compose/Helm、`.env.example`（含随包 license）、`config/services.yaml` | 供应商 | 由下一个发布包替换。`.env` 里的密钥和供应商签发的 license 会保留。 |
+| **L1 — 本仓库** | `branding/`、`persona-templates.json`、`deploy/` 覆盖层、`deploy/enabled-capabilities.json` | 你们的 fork，用 Git 管理 | 每次升级或仓库改动后，重新执行 `./scripts/apply-whitelabel.sh "$WL_REPO"`。 |
+| **L2 — 管理端** | identity `platform_settings`、租户、技能、模型 | 运维，在运行时修改 | 保留。重新应用不会覆盖在管理端改过的文案或 Logo。 |
 
 ## 不会互相覆盖的部分
 
 | 管理端操作 | 写入位置 | 本仓库 |
 | --- | --- | --- |
 | **同步预置技能**（技能目录） | skill-service 的 catalog 卷和平台技能行 | 不挂 catalog，不调用 sync-preset，也不隐藏技能 |
-| **人设包**固定 + 一次性 `replace_platform` | 仅平台人设模板（`tenantId` 为空） | `persona-templates.json` |
-| **上传 / 移除 Logo** | `platform_settings.logo_url`，路径为 `/platform-uploads/...` | 设置 PUT **不会**写入种子里的 `logo_url` |
-| **改产品名和登录主文案** | 同一条 `platform_settings` | 种子 PUT **会写入这两项**，并覆盖之后在界面里保存的文案 |
+| **人设包**固定 + `replace_platform` | 仅平台人设模板（`tenantId` 为空） | `persona-templates.json`。每次应用都会用人设包替换平台模板；租户和用户自建的人设不受影响。 |
+| **上传 / 移除 Logo** | `platform_settings.logo_url`，路径为 `/platform-uploads/...` | 由应用脚本从 `branding/assets/` 上传，规则见下 |
+| **改产品名、登录主文案、表单文案** | 同一条 `platform_settings` | 由应用脚本写入，规则见下 |
 
 预置技能同步和白标部署谁先谁后都可以。再次同步技能不会重置品牌或人设包。人设修剪不会安装、隐藏或删除技能。
 
@@ -21,34 +29,41 @@ Compose profile 名 `persona-skill` 是发布包里的**人设**栈，不是 `PO
 
 离线目录：管理端按钮下载的是发布包里的 `catalog_seed` 地址（或你们的内网镜像）。这是网络和发布包的事，本仓库不改这个 URL。
 
-## 品牌：一条配置，两个写入方
+## 品牌：一条设置，两个写入方
 
 运行时以 identity 的 `site_config` 键 `platform_settings` 为准，在**管理端 → 平台设置**里修改。
 
-`PUT /admin/config/platform-settings` 只接受：
-
-- `product_name.zh` / `product_name.en`
-- `login_hero.title` 与 `login_hero.subtitle`（中英）
-
-处理时保留当前的 `logo_url`。浏览器标题由**中文产品名**派生（`{名称}管理后台`、`{名称}智能助手`），管理端没有单独的标题字段。
-
-下列键仍留在 [`branding/platform-settings.json`](../branding/platform-settings.json) 里，给 `./scripts/validate-artifacts.sh` 和静态登录预览用。线上 PUT **会丢掉**它们：
+应用脚本从 [`branding/platform-settings.json`](../branding/platform-settings.json) 发送这些键：
 
 | 种子字段 | 线上效果 |
 | --- | --- |
-| `product_name`、`login_hero` | 会写入。之后再跑种子 PUT，会换成 Git 里的文案。 |
-| `logo_url` | 忽略。登录标只在**上传 Logo** 或**移除 Logo** 之后改变。 |
-| `document_titles` | 忽略。标题跟着中文产品名走。 |
-| `auth_login`、`auth_register`、`family_line`、`auth_show_marquee` | 忽略。登录页用的是 `login_hero`，不用这些表单标题和页脚。 |
+| `product_name`、`login_hero` | 写入（必填）。 |
+| `auth_login`、`auth_register`、`family_line`、`auth_show_marquee` | 存在时写入。空字符串表示清空该行。 |
+| `logo_url` | 不发送。其中的文件名决定上传 `branding/assets/` 里的哪张图；找不到时用第一张图。 |
+| `document_titles` | 不发送。浏览器标题跟着中文产品名走。 |
 
-把 [`branding/assets/`](../branding/assets/) 挂到 `/static/branding` 本身不会改登录 Logo。首次安装在 `doctor.sh` 干净之后，由 `./scripts/apply-whitelabel.sh "$WL_REPO"` 通过管理端 Logo API 上传。之后的改动用**管理端 → 平台设置**。再次执行设置 PUT 不会清掉已上传的 Logo。
+### 重复执行时谁说了算
+
+应用脚本把上次写入的值记在发布根目录的 `.finhub-whitelabel-state.json`，然后对文案和 Logo 分别比较三方的值：
+
+| 线上值与上次应用相比 | 结果 |
+| --- | --- |
+| 相同（没人在管理端改过该字段） | 该字段写入 Git 种子，仓库改动因此能到达部署；其它字段各自判断。图片文件变了、且应用记录里仍有我们上传时的指纹，才重新上传 Logo。 |
+| 不同（在管理端改过该字段） | 该字段保留管理端的值，脚本会列出保留了哪些字段；未改过的字段仍可写入种子。 |
+| 还没有记录 | 平台仍是默认名称、或已经等于种子时写入文案。未设置 Logo 时上传 Logo。其余情况保留线上值。 |
+
+参数：
+
+- `--force-platform-settings` — 即使管理端改过，也写入 Git 种子并上传 Logo。
+- `--preserve-platform-settings` — 不 PUT 文案、不上传 Logo；只给已经等于种子的字段记下基线，方便之后默认模式安全比较。人设和覆盖层照常应用。
 
 [`branding/theme-tokens.json`](../branding/theme-tokens.json) 仍只是设计参照（`_consumed_by_chatkit: false`）。
 
 ## 建议怎么用
 
-1. **首次安装** — `doctor.sh` 干净之后，`./scripts/apply-whitelabel.sh "$WL_REPO"` 挂载品牌、同步人设、引导管理员、PUT 产品名和登录主文案，并上传 Logo。不要拆成单独步骤。
-2. **上线后改文案或 Logo** — 用**平台设置**。除非就是要把界面文案换回 Git 文件，否则不要再跑种子 PUT。
-3. **以 Git 为文案来源** — 改 `product_name` 和 `login_hero` 后再 PUT，并接受管理端文案被替换。只有在界面里移除过 Logo 时才需要重传。
-4. **预置技能** — 目录 pin 要刷新时，用**同步预置技能**。不要指望 `persona-templates.json` 改变技能市场。
-5. **人设** — 固定和一次性 replace 仍按 [`persona-pack-pin.zh-CN.md`](./persona-pack-pin.zh-CN.md)。人设选择器不是技能目录。
+1. **首次安装** — `doctor.sh` 干净之后，`./scripts/apply-whitelabel.sh "$WL_REPO"` 挂载品牌、同步人设、引导管理员、写入文案并上传 Logo。不要拆成单独步骤。
+2. **上线后改文案或 Logo** — 用**平台设置**。之后重新应用会保留这些改动。
+3. **以 Git 为文案来源** — 改种子后重新执行应用脚本。若运维在管理端改过同一字段，脚本会保留并提示；确定以 Git 为准时，用 `--force-platform-settings` 再执行一次。
+4. **升级** — 先执行发布包的升级脚本，再执行一次 `./scripts/apply-whitelabel.sh "$WL_REPO"`。L2 的改动保留。
+5. **预置技能** — 目录 pin 要刷新时，用**同步预置技能**。不要指望 `persona-templates.json` 改变技能市场。
+6. **人设** — 固定和替换仍按 [`persona-pack-pin.zh-CN.md`](./persona-pack-pin.zh-CN.md)。人设选择器不是技能目录。
