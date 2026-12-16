@@ -10,6 +10,14 @@ A default release ships a bundled deployment license in `.env.example` (copied b
 
 **Check you have all of it.** This file has an unnumbered documentation preflight, ten numbered steps (0–9), and its last line is `End of setup file.` If you see fewer steps or no such line, you were given a summary or a truncated copy. Do not start. Fetch the exact file with `curl -fsSL https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/docs/agent-setup.md` and read all of it.
 
+**Required second fetch.** The default tarball URL is **not** in this file. Before step 0 or any download, run:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/docs/tarball.md
+```
+
+That file is a single `https://…tar.gz` line. If this curl fails, or the body is not one `https://` URL ending in `.tar.gz`, stop and tell the person. Do not invent a URL, do not reuse a URL from memory or from an older `agent-setup.md`, and do not read the URL from a clone that you have not just confirmed matches `main`.
+
 ## Rules for you
 
 - Never invent `DEPLOYMENT_LICENSE_KEY` or `DEPLOYMENT_LICENSE_CIPHER`. A default release includes a bundled license pair in `.env.example` (marked `# deployment-license-source=bundled`). Never invent `LLM_API_KEY` either; leave it empty at install unless the person supplies a real key.
@@ -30,11 +38,12 @@ A default release ships a bundled deployment license in `.env.example` (copied b
 
 Do not download, install, or configure anything until you have read and understood the repository documentation that governs this install. This is a prerequisite, not an optional warm-up: the contracts you will rely on (single start command, license/LLM policy, configuration hierarchy, branding precedence, the acceptance gate) are defined across these files. Acting without them produces wrong conclusions and broken white-label deliveries.
 
-Fetch each file with `curl -fsSL https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/<path>`, or read it from an existing clone. Read the edition in the person's language when one exists (`.zh-CN.md` / `.zh-TW.md`); the English edition is the fallback.
+Fetch each file with `curl -fsSL https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/<path>`, or read it from an existing clone. For `docs/tarball.md`, prefer the raw `main` fetch: a clone may be stale, and that one-line file is the moving URL. Read the edition in the person's language when one exists (`.zh-CN.md` / `.zh-TW.md`); the English edition is the fallback.
 
 | Document | Why you must read it before deploying |
 |------|--------|
 | `README.md` | What this repository ships vs what the vendor offline release ships; repo layout. |
+| `docs/tarball.md` | One line: the current default linux-amd64 tarball URL. Fetch it from raw `main`. Do not copy a URL from an older `agent-setup.md` or from a stale clone. |
 | `docs/agent-deploy-runbook.md` | The deployment runbook: the operational sequence and expectations behind the steps in this file. |
 | `docs/platform.md` | Platform architecture: services, gateway, admin API, and where configuration lives (Admin/DB primary; `.env` seeds once at first init). |
 | `docs/admin-and-whitelabel.md` | Admin model and white-label mechanics: what `apply-whitelabel.sh` owns, and the per-field precedence of Admin edits vs Git seeds. |
@@ -45,7 +54,7 @@ Fetch each file with `curl -fsSL https://raw.githubusercontent.com/finogeeks/fin
 
 Precedence: this file remains the install-path contract. If a repository document disagrees with this file about install procedure, this file wins; the unpacked release README / `OFFLINE-INSTALL.md` wins **only** on compose file names; `docs/acceptance.md` and the verify skill win on verification details (step 9).
 
-**Check:** You can state, without re-reading: (1) the only start command, and why Helm and bare `docker compose up` are forbidden; (2) where inference configuration lives, and why editing `.env` after install does not take effect; (3) what `apply-whitelabel.sh` owns vs what Admin edits own; (4) what makes the deploy "done" (the step 9 gate). List any document you could not fetch. If a core document (runbook, platform, admin-and-whitelabel) is missing from both raw fetch and clone, stop and tell the person — do not improvise the contract from memory.
+**Check:** You can state, without re-reading: (1) the only start command, and why Helm and bare `docker compose up` are forbidden; (2) where inference configuration lives, and why editing `.env` after install does not take effect; (3) what `apply-whitelabel.sh` owns vs what Admin edits own; (4) what makes the deploy "done" (the step 9 gate); (5) you fetched `https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/docs/tarball.md` and the current tarball URL is that one line. List any document you could not fetch. If `docs/tarball.md` cannot be fetched from raw `main`, stop. If another core document (runbook, platform, admin-and-whitelabel) is missing from both raw fetch and clone, stop and tell the person — do not improvise the contract from memory.
 
 ---
 
@@ -90,24 +99,32 @@ ss -tln 2>/dev/null | grep -E ':26100|:26101' || true
 
 ## 1. Download and unpack the built-in release
 
-There is one install shape: the pack-release tarball below. Do **not** ask for a manifest, a `.minisig`, trusted keys, `finhub-install-bundle.sh`, or where to put the archive. That script is not part of this install. If the unpacked tree does not contain it, continue.
+There is one install shape: the pack-release tarball named in [`docs/tarball.md`](./tarball.md). Do **not** ask for a manifest, a `.minisig`, trusted keys, `finhub-install-bundle.sh`, or where to put the archive. That script is not part of this install. If the unpacked tree does not contain it, continue.
+
+Re-fetch `docs/tarball.md` from raw `main` in this step even if you already read it in the preflight. Do not reuse a URL remembered from an older `agent-setup.md` or from a clone.
 
 | Item | Value |
 |------|--------|
-| Tarball | `https://temp-1251849568.cos.ap-guangzhou.myqcloud.com/download/finclaw/chatkit-offline-release-1.1.37-linux-amd64-02c63229.tar.gz` |
+| Tarball | The single URL from raw `main` `docs/tarball.md`. If the person pasted a different `chatkit-offline-release-*.tar.gz` URL, that override wins. |
 | Architecture | `linux-amd64` (`uname -m` must be `x86_64`). There is no built-in arm64 URL. If the host is not `x86_64`, stop and say so. |
 | Unpack parent | `/opt/finhub/release` when that directory is writable; otherwise `$HOME/finhub/release` |
 | White-label clone | The path from question 1. |
 | Branding | The choice from question 2. Use the repository seeds only when they say so. |
 
-If the person pasted a different `chatkit-offline-release-*.tar.gz` URL, use that URL instead of the table. If the download URL returns 403/404, the temporary bucket link may have expired: stop and ask the person for a current release URL; do not substitute another package.
+If the download URL returns 403/404, the temporary bucket link may have expired: stop and ask the person for a current release URL; do not substitute another package. Update `docs/tarball.md` on `main` when the vendor publishes a new object.
 
 If the person already wants an optional feature (email, finops-staff, monitoring, OAuth, honeytokens), note it and leave it for after the stack is verified.
 
 Download and unpack only when `deploy/scripts/fleet.sh` is not already present under the unpack parent. The tarball is ~6.3 GiB: run the download where a long transfer survives (background job or a persistent shell), and resume with `curl -C -` if it drops.
 
 ```sh
-URL="https://temp-1251849568.cos.ap-guangzhou.myqcloud.com/download/finclaw/chatkit-offline-release-1.1.37-linux-amd64-02c63229.tar.gz"
+# Default URL is the only line in docs/tarball.md on raw main.
+URL="$(curl -fsSL https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/docs/tarball.md | tr -d '[:space:]')"
+# If the person pasted a different chatkit-offline-release-*.tar.gz URL, replace URL with that value now.
+case "$URL" in
+  https://*.tar.gz) ;;
+  *) echo "ERROR: docs/tarball.md is missing or is not a single https://…tar.gz URL" >&2; exit 1 ;;
+esac
 PARENT="/opt/finhub/release"
 mkdir -p /opt/finhub/download "$PARENT" || PARENT="$HOME/finhub/release"
 mkdir -p "$(dirname "$PARENT")/download" "$PARENT"
@@ -392,6 +409,7 @@ If the person cannot or will not install Docker, stop: this release has no non-D
 | `load-images.sh` fails late with no space left | `df -h /var/lib/docker` | Free or extend the disk to ≥60 GiB free (step 0); re-run `load-images.sh`. |
 | `docker version` server section errors | `systemctl status docker` | Start the daemon (`systemctl enable --now docker`); if it fails to start, show `journalctl -u docker -n 50` to the person. |
 | `/opt/finhub` not writable | step 1 fallback | The script already falls back to `$HOME/finhub/release`; keep `DEPLOY_ROOT` consistent with where it actually unpacked. |
+| `docs/tarball.md` 404 or not a single URL | `curl -fsSL https://raw.githubusercontent.com/finogeeks/finhub-whitelabel/main/docs/tarball.md` | Stop. Do not invent a URL or use a stale clone. Ask for a current release URL only after that fetch fails. |
 | Tarball URL 403/404 | `curl -sI "$URL"` | Temporary bucket link expired; ask the person for a current release URL. Do not substitute another package. |
 | UI shows "load failed" on a slow/cross-border link, but server-side curls are healthy | time a full page load; compare via SSH tunnel | Front-end watchdogs can fire on slow links. Verify through the tunnel before recording a product failure. |
 | Admin API write returns 403 "Access denied" with a valid cookie | request headers | Gateway admin writes require `Origin`/`Referer` matching the admin site (CSRF). Add both headers; this is expected behavior, not an auth failure. |

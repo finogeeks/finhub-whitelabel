@@ -12,7 +12,7 @@ Scripts below ship in the FinHub offline release. This repo does not implement t
 
 ## Package
 
-Download and unpack the tarball named in [`docs/agent-setup.md`](../agent-setup.md). It is linux-amd64. Work inside the extracted **`deploy/`**. Do not look for `finhub-install-bundle.sh`.
+Download and unpack the tarball named in [`docs/tarball.md`](../tarball.md). [`docs/agent-setup.md`](../agent-setup.md) reads that file. It is linux-amd64. Work inside the extracted **`deploy/`**. Do not look for `finhub-install-bundle.sh`.
 
 ## Bootstrap sequence
 

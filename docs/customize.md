@@ -60,7 +60,7 @@ List the Opt-in and "this release" acceptance IDs this deploy turns on in [`depl
 
 Give your agent:
 
-- A different offline tarball URL (the default is already in [`agent-setup.md`](./agent-setup.md))
+- A different offline tarball URL (the default is in [`tarball.md`](./tarball.md))
 - Path to this fork
 - Admin credentials for platform-settings PUT
 

@@ -20,7 +20,7 @@ Optional later: Identity OAuth, finops-staff, **Reloop email channel**, **honeyt
 
 ## Phase A — Release runtime (`deploy/`)
 
-Download and unpack the tarball in [`docs/agent-setup.md`](./agent-setup.md). Workdir is `…/chatkit-offline-release-…/deploy`. Do **not** require `finhub-install-bundle.sh`.
+Download and unpack the tarball in [`docs/tarball.md`](./tarball.md) (procedure: [`docs/agent-setup.md`](./agent-setup.md)). Workdir is `…/chatkit-offline-release-…/deploy`. Do **not** require `finhub-install-bundle.sh`.
 
 From `deploy/`, the only start sequence. Confirm bundled `DEPLOYMENT_LICENSE_*`; `LLM_API_KEY` may stay empty. Do not skip preflight.
 
@@ -59,7 +59,7 @@ Optional Reloop agent mail; **disabled** by default. Self-host Reloop; register 
 
 ## Agent checklist (copy)
 
-- [ ] Tarball from [`docs/agent-setup.md`](./agent-setup.md) unpacked; workdir is `deploy/`
+- [ ] Tarball from raw `main` [`docs/tarball.md`](./tarball.md) unpacked; workdir is `deploy/`
 - [ ] `init-env.sh` → `gen-secrets.sh` (idempotent; `.env` mode 600)
 - [ ] `DEPLOYMENT_LICENSE_KEY`, `DEPLOYMENT_LICENSE_CIPHER` present in `.env` (bundled by the release; never generated)
 - [ ] `LLM_API_KEY` optional (empty OK at install)
