@@ -20,7 +20,7 @@
 
 ## 阶段 A — 发布包运行时（`deploy/`）
 
-下载并解压 [`docs/agent-setup.md`](./agent-setup.md) 中的 tarball。工作目录为 `…/chatkit-offline-release-…/deploy`。**不要**要求 `finhub-install-bundle.sh`。
+下载并解压 [`docs/tarball.md`](./tarball.md) 中的 tarball（步骤见 [`docs/agent-setup.md`](./agent-setup.md)）。工作目录为 `…/chatkit-offline-release-…/deploy`。**不要**要求 `finhub-install-bundle.sh`。
 
 在 `deploy/` 下执行唯一启动顺序。确认随包 `DEPLOYMENT_LICENSE_*`；`LLM_API_KEY` 可留空。不要跳过预检。
 
@@ -59,7 +59,7 @@
 
 ## 代理核对清单
 
-- [ ] 已按 [`docs/agent-setup.md`](./agent-setup.md) 下载并解压；工作目录是 `deploy/`
+- [ ] 已按 raw `main` 的 [`docs/tarball.md`](./tarball.md) 下载并解压；工作目录是 `deploy/`
 - [ ] `init-env.sh` → `gen-secrets.sh`（幂等；`.env` 权限 600）
 - [ ] `.env` 中已有 `DEPLOYMENT_LICENSE_KEY`、`DEPLOYMENT_LICENSE_CIPHER`（发布包内置；非脚本生成）
 - [ ] `LLM_API_KEY` 可选（安装时可空）

@@ -60,7 +60,7 @@
 
 向您的 **AI 代理** 提供：
 
-- 另一份離線發佈 tarball URL（預設位址已寫在 [`agent-setup.md`](./agent-setup.md)）
+- 另一份離線發佈 tarball URL（預設位址在 [`tarball.md`](./tarball.md)）
 - 本 fork 路徑
 - 用於 platform-settings PUT 的管理員憑證
 

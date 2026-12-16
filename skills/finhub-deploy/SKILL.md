@@ -2,7 +2,7 @@
 name: finhub-deploy
 description: >-
   Customer FinHub install from the pack-release tarball named in
-  docs/agent-setup.md. Unpack, cd deploy/, then init-env → gen-secrets →
+  docs/tarball.md. Unpack, cd deploy/, then init-env → gen-secrets →
   preflight (no LLM_API_KEY stop) → load-images → fleet.sh up -d → doctor →
   apply-whitelabel → finhub-verify. Does not deploy finai-os-site or
   finaios-embed. Does not use a signed install-bundle.
@@ -13,15 +13,15 @@ This skill lives in **finogeeks/finhub-whitelabel** (`skills/finhub-deploy/SKILL
 
 Use the name **chatkit** only when a path, service, or image in the release still uses that legacy name.
 
-Operator map: [`AGENTS.md`](../../AGENTS.md), [`docs/operations/install.md`](../../docs/operations/install.md), [`docs/agent-deploy-runbook.md`](../../docs/agent-deploy-runbook.md), [`docs/acceptance.md`](../../docs/acceptance.md), [`docs/agent-setup.md`](../../docs/agent-setup.md).
+Operator map: [`AGENTS.md`](../../AGENTS.md), [`docs/operations/install.md`](../../docs/operations/install.md), [`docs/agent-deploy-runbook.md`](../../docs/agent-deploy-runbook.md), [`docs/acceptance.md`](../../docs/acceptance.md), [`docs/agent-setup.md`](../../docs/agent-setup.md), [`docs/tarball.md`](../../docs/tarball.md).
 
 ## Delivery
 
-One shape. The tarball URL and unpack directory are in [`docs/agent-setup.md`](../../docs/agent-setup.md). Do not ask for those. Before cloning or applying white-label, ask where the `finhub-whitelabel` clone should live (suggest `$HOME/src/finhub-whitelabel`) and whether to use the repository seeds or branding already in that clone. Wait for both answers unless that message already gave them. Workdir is `$PACKAGE_ROOT/deploy` inside `chatkit-offline-release-*-linux-amd64/`. `finhub-install-bundle.sh` is not part of this install. If it is missing, continue.
+One shape. The tarball URL is in [`docs/tarball.md`](../../docs/tarball.md); unpack directory and the rest of the install contract are in [`docs/agent-setup.md`](../../docs/agent-setup.md). Do not ask for those. Before cloning or applying white-label, ask where the `finhub-whitelabel` clone should live (suggest `$HOME/src/finhub-whitelabel`) and whether to use the repository seeds or branding already in that clone. Wait for both answers unless that message already gave them. Workdir is `$PACKAGE_ROOT/deploy` inside `chatkit-offline-release-*-linux-amd64/`. `finhub-install-bundle.sh` is not part of this install. If it is missing, continue.
 
 ## Command contract
 
-Ask for the clone path and the branding choice before `git clone` or `apply-whitelabel.sh`. The tarball URL and unpack directory stay the built-in values; do not ask for them.
+Ask for the clone path and the branding choice before `git clone` or `apply-whitelabel.sh`. The tarball URL stays the value in [`docs/tarball.md`](../../docs/tarball.md); unpack directory stays the built-in path. Do not ask for them.
 
 Run every command below from **`DEPLOY_ROOT`** (the `deploy/` directory). The only start command is:
 
@@ -29,7 +29,7 @@ Run every command below from **`DEPLOY_ROOT`** (the `deploy/` directory). The on
 ./scripts/fleet.sh up -d
 ```
 
-1. Download and unpack using the URL in [`docs/agent-setup.md`](../../docs/agent-setup.md) unless that `deploy/` tree is already on disk. Set `DEPLOY_ROOT` to `…/chatkit-offline-release-…/deploy`
+1. Download and unpack using the URL in [`docs/tarball.md`](../../docs/tarball.md) unless that `deploy/` tree is already on disk. Set `DEPLOY_ROOT` to `…/chatkit-offline-release-…/deploy`
 2. `./scripts/init-env.sh`
 3. `./scripts/gen-secrets.sh`
 4. Confirm bundled `DEPLOYMENT_LICENSE_*` are present; `LLM_API_KEY` may stay empty

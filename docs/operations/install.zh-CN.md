@@ -12,7 +12,7 @@
 
 ## 安装包
 
-下载并解压 [`docs/agent-setup.md`](../agent-setup.md) 中的 tarball。它是 linux-amd64。在解压出的 **`deploy/`** 里工作。不要寻找 `finhub-install-bundle.sh`。
+下载并解压 [`docs/tarball.md`](../tarball.md) 中的 tarball（步骤见 [`docs/agent-setup.md`](../agent-setup.md)）。它是 linux-amd64。在解压出的 **`deploy/`** 里工作。不要寻找 `finhub-install-bundle.sh`。
 
 ## 引导顺序
 
