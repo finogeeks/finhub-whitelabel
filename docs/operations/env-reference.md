@@ -117,7 +117,7 @@ Off by default at the **runtime gate** layer; white-label still deploys the `dur
 | `DURABLE_EXECUTION_REPORT_V1_PILOT` | No | Optional | `0`/`1`; report-v1 pilot |
 | `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | No | Optional | `0`/`1`; OpenLoop publication effect keys |
 | `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | No | Optional | `0`/`1`; OpenLoop durable outbox handoff |
-| `A2A_DELEGATED_TASK_CONTROL` | No | Optional | `0`/`1`; requires `A2A_DELEGATED_TASK_STORE_PATH` when on |
+| `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | No | Optional | `0`/`1`; requires `A2A_DELEGATED_TASK_STORE_PATH` when on |
 | `A2A_DELEGATED_TASK_STORE_PATH` | No | When A2A delegated control on | Persistent file path inside the deployment host |
 | `G5_HOST_TOOL_INVOCATION` | No | Optional | `0`/`1`; host tool facility (read-only status in Admin until wired) |
 | `RESTATE_CRON_CUTOVER_PROTOCOL` | No | Deploy-only | `0`/`1`; cron cutover on claw-fleet-manager — not an Admin runtime toggle |

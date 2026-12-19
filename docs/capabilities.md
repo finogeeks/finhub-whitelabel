@@ -204,7 +204,7 @@ DURABLE_EXECUTION_MANAGED_ADMISSION=0
 DURABLE_EXECUTION_REPORT_V1_PILOT=0
 OPEN_LOOP_PUBLICATION_EFFECT_KEYS=0
 OPEN_LOOP_DURABLE_OUTBOX_HANDOFF=0
-A2A_DELEGATED_TASK_CONTROL=0
+A2A_GATEWAY_DELEGATED_TASK_CONTROL=0
 G5_HOST_TOOL_INVOCATION=0
 RESTATE_CRON_CUTOVER_PROTOCOL=0
 ```
@@ -216,7 +216,7 @@ RESTATE_CRON_CUTOVER_PROTOCOL=0
 | `DURABLE_EXECUTION_REPORT_V1_PILOT` | G3 report-v1 workflow pilot (needs master on) |
 | `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | G4 OpenLoop inbox effect keys |
 | `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | G4 OpenLoop durable outbox handoff |
-| `A2A_DELEGATED_TASK_CONTROL` | G4 A2A delegated task control; set `A2A_DELEGATED_TASK_STORE_PATH` before enabling |
+| `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | G4 A2A delegated task control; set `A2A_DELEGATED_TASK_STORE_PATH` before enabling |
 | `G5_HOST_TOOL_INVOCATION` | G5 host tool invocation (deploy/read-only in Admin until production wiring) |
 | `RESTATE_CRON_CUTOVER_PROTOCOL` | **Deploy-only** cron scheduler cutover on claw-fleet-manager — not a runtime Admin toggle |
 

@@ -117,7 +117,7 @@ connector 上仅 dev：`RELOOP_*`、`EMAIL_CONNECTOR_AGENT_MAILBOX_DOMAIN`、`EM
 | `DURABLE_EXECUTION_REPORT_V1_PILOT` | 否 | 可选 | `0`/`1`；report-v1 试点 |
 | `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | 否 | 可选 | `0`/`1`；OpenLoop publication effect keys |
 | `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | 否 | 可选 | `0`/`1`；OpenLoop durable outbox handoff |
-| `A2A_DELEGATED_TASK_CONTROL` | 否 | 可选 | `0`/`1`；开启时须 `A2A_DELEGATED_TASK_STORE_PATH` |
+| `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | 否 | 可选 | `0`/`1`；开启时须 `A2A_DELEGATED_TASK_STORE_PATH` |
 | `A2A_DELEGATED_TASK_STORE_PATH` | 否 | A2A 委派控制开启时 | 部署主机上的持久化文件路径 |
 | `G5_HOST_TOOL_INVOCATION` | 否 | 可选 | `0`/`1`；host tool（Admin 只读至接线完成） |
 | `RESTATE_CRON_CUTOVER_PROTOCOL` | 否 | 仅部署 | `0`/`1`；claw-fleet-manager cron 切换 — 非 Admin 运行时开关 |
