@@ -201,6 +201,7 @@ SA-01 到 SA-06 按你这份发布包实际有的界面来查。发布说明若�
 | DP-07 | finops-staff | 可选的告警诊断。无人值守修复和闭环节拍保持关闭。停掉它不会停掉对话。 | 服务打开时，一条测试告警被诊断，并且没有修复自己跑起来。保持关闭则 N/A。对话仍然通过 U-03。 | 可选 |
 | DP-08 | 监控 | Prometheus、Alertmanager 和 Grafana，用你们已有的，或另外部署一套。 | 打开采集后，FinClaw 的指标地址能返回数据。保持关闭则 N/A。 | 可选 |
 | DP-09 | 运维通知 | 用 Slack、飞书、邮件、钉钉、企业微信或通用 webhook 通知运维事件。这条 Slack 路径不是用户聊天渠道。 | 一条触发中的测试告警到达你配置的渠道。没有配置渠道则 N/A。 | 可选 |
+| DP-10 | 安全审计日志 | 可选的 FinSafe 代理与内核拒绝采集，显示在管理台「审计日志 → 安全日志」。`config/security-audit.yaml` 的 `enabled: true` 之前保持关闭。 | 按[安全审计日志](./operations/security-audit.zh-CN.md)操作。保持关闭则 N/A。打开后，FinClaw 或 Hermes 工具 cell 被拒绝的出站域名出现在该租户，且其他租户不可见。使用 host 网络的 adapter broker 不写代理行。 | 可选 |
 
 ## 怎样打分
 

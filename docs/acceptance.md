@@ -201,6 +201,7 @@ Check SA-01 to SA-06 against the screens your release actually ships. If the rel
 | DP-07 | finops-staff | Optional diagnosis of alerts. Unattended repair and closed-loop ticks stay off. Stopping it does not stop chat. | With the service on, a test alert is diagnosed and no repair runs by itself. Left off, N/A. Chat still passes U-03. | Opt-in |
 | DP-08 | Monitoring | Prometheus, Alertmanager, and Grafana, either yours or a stack you deploy. | A FinClaw metrics URL returns data when you enable scrape. Left off, N/A. | Opt-in |
 | DP-09 | Operator notify | Slack, Feishu, email, DingTalk, WeCom, or a generic webhook for operator incidents. This Slack path is not a user chat channel. | A firing test alert reaches the channel you configured. No channel configured means N/A. | Opt-in |
+| DP-10 | Security audit logs | Optional FinSafe proxy and kernel denial collection, shown on Admin Audit logs → Security logs. Off until `config/security-audit.yaml` sets `enabled: true`. | Follow [security audit logs](./operations/security-audit.md). Left off, N/A. When on, a denied outbound host from FinClaw or a Hermes tool cell appears for that tenant and not for another tenant. Adapter brokers that use host networking do not write proxy rows. | Opt-in |
 
 ## How to score
 

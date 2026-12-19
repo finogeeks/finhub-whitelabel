@@ -15,6 +15,7 @@ English-first runbooks for install, optional monitoring, finops-staff, and day-2
 | [Day-2 ops](./day-2-ops.md) | Upgrade, backup, logs, teardown |
 | [Email channel](./email-channel.md) | Optional Reloop email-connector (off by default) |
 | [Honeytokens](./honeytokens.md) | Optional tenant bait + scanner layer (deployment opt-in; host-side bundle command pending) |
+| [Security audit logs](./security-audit.md) | Optional FinSafe proxy and kernel denial collection (off by default) |
 
 Each guide has [简体中文](./install.zh-CN.md) / [繁體中文](./install.zh-TW.md) siblings (language bar at top of each English page).
 
