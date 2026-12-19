@@ -7,8 +7,8 @@
 ## 开启
 
 1. 使用 Linux 宿主机和 `./scripts/fleet.sh`。
-2. 宿主机前提：`auditd` 在运行；exec 拒绝需要 Landlock ABI ≥ 7；读取器需要 host pid、host net 和 `CAP_AUDIT_READ`。
-3. 把 `config/security-audit.yaml` 的 `enabled` 设为 `true`。按平台 claw 写出的 JSONL 的 `stat` 结果填写 `ai_infra_host_uid`。未开 dockerd `userns-remap` 时预期为 `0`。
+2. 宿主机前提：`auditd` 在运行，并且审计日志分区有剩余空间；Landlock ABI ≥ 7，否则内核拒绝记录可能缺失，部分内核上文件拒绝也可能没有记录；读取器需要 host pid、host net 和 `CAP_AUDIT_READ`。
+3. 把 `config/security-audit.yaml` 的 `enabled` 设为 `true`。按写出 JSONL 的进程在宿主机上的 `stat` 结果填写 `ai_infra_host_uid` 和 `adapter_host_uid`。未开 dockerd `userns-remap` 时预期都为 `0`。
 4. 从发布包加载镜像 `finsafe-audit-agent`。
 5. 运行 `./scripts/fleet.sh up -d`，再跑 `./scripts/doctor.sh`。
 
@@ -34,6 +34,7 @@
 - 会话的第一次执行日志入库前，该会话的安全事件不显示。
 - FinClaw 短期模式的内核拒绝只计数、不列表，因为这些 cell 没有带标签的 cgroup 叶子。
 - 姿态为 `naked` 的 FinClaw 租户不经过 FinSafe，没有安全事件。
+- Hermes、Codex、DSH 的生产 broker 策略使用 host 网络，这些常驻 broker 本身不写代理 JSONL。
 - macOS 无内核拒绝。
 
 ## 排障
