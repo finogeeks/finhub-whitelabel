@@ -106,6 +106,24 @@ connector 上僅 dev：`RELOOP_*`、`EMAIL_CONNECTOR_AGENT_MAILBOX_DOMAIN`、`EM
 
 **Admin** → 渠道 → 郵件：`reloop_api_key`、`webhook_secret`、`domain_id`、`agent_mailbox_domain`、`api_base_url`（GET/PUT 遮罩）。
 
+## Durable 執行（白標 Compose 預設）
+
+**執行時閘門**預設關；白標仍部署 `durable-execution` Compose profile（Restate + 協調器）。將 [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example) 合併進 `deploy/.env`（或由 `apply-whitelabel.sh` 從 `$WL_REPO` 合併）。Helm durable-execution 工作負載：**不在本範本內**（Phase 1 僅 Compose）。
+
+| 變數 | 機密 | 何時 | 說明 |
+|------|------|------|------|
+| `FLEET_COMPOSE_PROFILES` | 否 | 白標 Compose | 逗號分隔 profile；預設協調器堆疊須含 `durable-execution` |
+| `DURABLE_EXECUTION_MANAGED_ADMISSION` | 否 | 選用 | `0`/`1`；託管准入主閘門 |
+| `DURABLE_EXECUTION_REPORT_V1_PILOT` | 否 | 選用 | `0`/`1`；report-v1 試點 |
+| `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | 否 | 選用 | `0`/`1`；OpenLoop publication effect keys |
+| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | 否 | 選用 | `0`/`1`；OpenLoop durable outbox handoff |
+| `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | 否 | 選用 | `0`/`1`；開啟時須 `A2A_DELEGATED_TASK_STORE_PATH` |
+| `A2A_DELEGATED_TASK_STORE_PATH` | 否 | A2A 委派控制開啟時 | 部署主機上的持久化檔案路徑 |
+| `G5_HOST_TOOL_INVOCATION` | 否 | 選用 | `0`/`1`；host tool（Admin 唯讀至接線完成） |
+| `RESTATE_CRON_CUTOVER_PROTOCOL` | 否 | 僅部署 | `0`/`1`；claw-fleet-manager cron 切換 — 非 Admin 執行時開關 |
+
+Phase 1 優先順序修復後，顯式 `.env` 的 `0`/`false` 可覆蓋發佈 YAML 的 `true`。見 [Durable 執行](../capabilities.zh-TW.md#durable-執行)。
+
 ## finops-staff 文件預設（客戶姿態）
 
 啟用 finops-staff 時建議在 `.env` 保持：

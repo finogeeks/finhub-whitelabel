@@ -14,6 +14,10 @@
 
 文件預設範例主機：**`hub.example.com`**。
 
+## Durable execution profile（白標預設）
+
+白標透過 `deploy/.env` 中的 `FLEET_COMPOSE_PROFILES` 啟用 `durable-execution` Compose profile（[`deploy/durable-execution.env.example`](../durable-execution.env.example)）。`apply-whitelabel.sh` 會合併該檔；同一區塊中的執行時閘門預設為 `0`。Phase 1 僅 Compose — 本範本無 Helm durable 工作負載。見 [`docs/capabilities.zh-TW.md`](../../docs/capabilities.zh-TW.md#durable-執行)。
+
 ## 檔案
 
 | File | Role |

@@ -52,11 +52,21 @@
 
 默认 FinHub 白标路径**不**需要 OAuth。
 
-## 7. 声明启用的能力
+## 7. Durable 执行（Compose 默认）
+
+白标 Compose 默认部署 `durable-execution` profile；运行时门控在 `.env` 中设置前保持关闭。
+
+- 规范块：[`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
+- `apply-whitelabel.sh` 会合并到 `deploy/.env` 并保留你已选的 profile
+- 说明：[Durable 执行](./capabilities.zh-CN.md#durable-执行)
+
+Phase 1 范围内本仓库**不包含** Helm durable-execution 工作负载。
+
+## 8. 声明启用的能力
 
 在 [`deploy/enabled-capabilities.json`](../deploy/enabled-capabilities.json) 列出本部署打开的 「可选」和「看本版」验收 ID，例如 `{"version": 1, "enabled": ["MR-03"]}`。ID 取自 [`acceptance.zh-CN.md`](./acceptance.zh-CN.md)；每项怎么打开见 [`capabilities.zh-CN.md`](./capabilities.zh-CN.md)。这个文件本身不会打开任何功能。`apply-whitelabel.sh` 会列出它，发布包的 `./scripts/finhub-verify.sh` 会要求每个声明的行都达到 Pass；未声明的行保持 N/A。
 
-## 8. 部署
+## 9. 部署
 
 向您的 **AI 代理** 提供：
 

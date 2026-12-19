@@ -14,6 +14,10 @@ That command mounts this overlay, syncs the persona pack, bootstraps the admin, 
 
 Default example host for docs: **`hub.example.com`**.
 
+## Durable execution profile (white-label default)
+
+White-label enables the `durable-execution` Compose profile via `FLEET_COMPOSE_PROFILES` in `deploy/.env` ([`deploy/durable-execution.env.example`](../durable-execution.env.example)). `apply-whitelabel.sh` merges that file; runtime gates in the same block default to `0`. Compose-only for Phase 1 — no Helm durable workload in this template. See [`docs/capabilities.md`](../../docs/capabilities.md#durable-execution).
+
 ## Files
 
 | File | Role |

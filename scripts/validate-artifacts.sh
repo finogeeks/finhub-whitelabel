@@ -18,6 +18,7 @@ REQUIRED=(
   deploy/compose/docker-compose.whitelabel.override.yml
   deploy/helm/values-whitelabel.yaml
   deploy/oauth-provider.env.example
+  deploy/durable-execution.env.example
   deploy/enabled-capabilities.json
   docs/acceptance.md
   docs/persona-pack-pin.md

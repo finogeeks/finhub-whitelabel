@@ -50,6 +50,7 @@
 | 审批解析令牌 | 为空时生成 | 否 | [异步 Actor 模式](#异步-actor-模式) |
 | 开环唤醒密钥 | 生成 | 否 | [开环](#开环) |
 | Super Agent 工作层 | 平台的工作模型；以你的发布包管理说明确认界面 | 否 | [Super Agent](#super-agent-工作层) |
+| Durable 执行（协调器 + Restate） | 白标 Compose **默认部署**（`durable-execution` profile）；运行时门控默认 **关** | 否 | [Durable 执行](#durable-执行) |
 | Honeytoken | 出厂 `enabled: false`，`tenants: {}` | 不需要外部账户，但必须有扫描器和非空租户列表 | [Honeytoken](#honeytoken) |
 | OAuth 提供方 | 关闭 | 依赖方 | [部署技能](../skills/finhub-deploy/SKILL.md) Phase 1.5 |
 | Reloop 邮件 | 关闭 | 自建 Reloop | [邮件渠道](./operations/email-channel.zh-CN.md) |
@@ -178,6 +179,52 @@ FinHub 的工作层与超级智能体工作台同一类交互。由 Finogeeks �
 - **安置。** 集群管理器负责启动、路由和重启承载这个 actor 的实例。
 
 收件箱、推送和渠道送达，是把结果交给当时没有守着这一轮的人。这些是送达，不是第二个智能体循环。
+
+## Durable 执行
+
+白标安装默认在 **Docker Compose** 上**部署** durable-execution 栈：Restate（已在基础舰队中）加上 `durable-execution` Compose profile 的 host 协调器。**Phase 1 范围内 Helm 不在本模板内** — 没有 durable-execution 工作负载 Chart；Kubernetes 运维另按发布包说明处理。
+
+运行时实验性门控在发布 YAML 与本模板中默认 **关闭**，直到你在 `.env` 中打开。仅部署容器不会启用托管准入、report-v1、OpenLoop 交接或 A2A 委派任务控制。
+
+### Compose profile
+
+`./scripts/fleet.sh` 从 `deploy/.env` 读取 `FLEET_COMPOSE_PROFILES`。若**未设置**，发布默认只有 `persona-skill` 与 `claw-fleet-manager`。白标因此设置显式列表，**包含** `durable-execution`，并**保留**你之后添加的 profile（如 `email`、`finops-staff`、`observability`、`auth-fabric`）。
+
+离线发布中的 [`./scripts/apply-whitelabel.sh`](./operations/install.zh-CN.md) 会把本仓库 [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example) 合并进 `deploy/.env`，且不会去掉你已选的 profile。
+
+### 单一 `.env` 门控块
+
+将下列块复制或合并到 `deploy/.env`（本仓库示例文件为规范源）。取值为 `0` 或 `1`（发布解析器支持处也可用 `false` / `true`）。
+
+**优先级（Phase 1 发布）：** 显式 `.env` **高于** `config/durable-execution.yaml`、`config/open-loop.yaml`、`config/a2a-gateway.yaml`。显式 `0` 或 `false` 可关掉 YAML 中的 `true`。未设置表示 env 无意见 — 采用 YAML 默认（实验性门控默认关）。修改后请用 `./scripts/fleet.sh up -d` 重建相关服务。
+
+```bash
+FLEET_COMPOSE_PROFILES=persona-skill,claw-fleet-manager,durable-execution
+DURABLE_EXECUTION_MANAGED_ADMISSION=0
+DURABLE_EXECUTION_REPORT_V1_PILOT=0
+OPEN_LOOP_PUBLICATION_EFFECT_KEYS=0
+OPEN_LOOP_DURABLE_OUTBOX_HANDOFF=0
+A2A_GATEWAY_DELEGATED_TASK_CONTROL=0
+G5_HOST_TOOL_INVOCATION=0
+RESTATE_CRON_CUTOVER_PROTOCOL=0
+```
+
+| 变量 | 作用 |
+|------|------|
+| `FLEET_COMPOSE_PROFILES` | `fleet.sh` 的 Compose profile（本默认须含 `durable-execution`） |
+| `DURABLE_EXECUTION_MANAGED_ADMISSION` | G1/G2 主开关 — 托管 durable-run 准入 |
+| `DURABLE_EXECUTION_REPORT_V1_PILOT` | G3 report-v1 工作流试点（需主开关开） |
+| `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | G4 OpenLoop inbox effect keys |
+| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | G4 OpenLoop durable outbox 交接 |
+| `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | G4 A2A 委派任务控制；启用前须设置 `A2A_DELEGATED_TASK_STORE_PATH` |
+| `G5_HOST_TOOL_INVOCATION` | G5 host tool 调用（Admin 只读，至生产路径接线） |
+| `RESTATE_CRON_CUTOVER_PROTOCOL` | **仅部署** — claw-fleet-manager 上的 cron 切换协议，非 Admin 运行时开关 |
+
+详见离线包内 `docs/operations/durable-execution.md`。
+
+### 管理端可见性（只读）
+
+**管理端 → System Capabilities**（平台管理员）展示部署状态与门控生效状态，调用 identity-service `GET /admin/config/capabilities`（经网关 `/admin/config/capabilities`）。Phase 1 **只读** — 无实时开关；请用上述 `.env` 块并重建容器。实时 DB 开关（`deploy/system-capabilities.json`）属 **Phase 2**，不在本模板内。
 
 ## 开环
 

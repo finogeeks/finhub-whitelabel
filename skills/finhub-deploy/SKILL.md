@@ -123,6 +123,9 @@ That release command does all of the following. Do not perform them as separate 
 3. Admin bootstrap (create or reuse the bootstrap admin). The script prints the admin URL. If it writes a one-time password file, that file is mode `600`. Report the path and the mode only. Never print the password or a bearer token.
 4. `PUT` of `branding/platform-settings.json` (`product_name` and `login_hero` only).
 5. Logo upload from `branding/assets` through the admin logo API.
+6. Merge `deploy/durable-execution.env.example` from `$WL_REPO` into `deploy/.env` — sets `FLEET_COMPOSE_PROFILES` to include `durable-execution` (keeping operator-selected profiles) and documents default-off runtime gates.
+
+If step 6 is missing from your release script, merge [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example) by hand before the next `fleet.sh up -d`, then re-run `apply-whitelabel.sh` after upgrading the offline release.
 
 The compose file the script merges is named by the unpacked release README. Details of what the pin means: [`docs/persona-pack-pin.md`](../../docs/persona-pack-pin.md). What the PUT stores: [`docs/admin-and-whitelabel.md`](../../docs/admin-and-whitelabel.md).
 
@@ -142,6 +145,7 @@ Default off. Enable only when the operator asks. The compose file name comes fro
 - **finops-staff** — [`docs/operations/finops-staff.md`](../../docs/operations/finops-staff.md). Keep `FINOPS_STAFF_AUTO_ACT_DISABLED=true` and `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`. Uncomment `FINOPS_STAFF_*` stubs, then re-run `./scripts/gen-secrets.sh` (names only on stdout).
 - **Monitoring** — [`skills/finhub-monitoring/SKILL.md`](../finhub-monitoring/SKILL.md).
 - **Identity OAuth** — [`deploy/oauth-provider.env.example`](../../deploy/oauth-provider.env.example). `OAUTH_PROVIDER_ENABLED=true` only when asked. Register the client with the tool the release README names. This skill does not deploy an embed worker.
+- **Durable execution gates** — shipped by default on Compose (coordinator profile on; gates in [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example) default to `0`). Change gates in `.env` and recreate containers; Helm durable workload is out of scope in this template.
 - **Honeytokens** — [`skills/finhub-honeytokens-setup/SKILL.md`](../finhub-honeytokens-setup/SKILL.md), then [`skills/finhub-honeytokens-verify/SKILL.md`](../finhub-honeytokens-verify/SKILL.md).
 
 ## Troubleshooting

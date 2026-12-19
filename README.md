@@ -269,6 +269,7 @@ deploy/
   helm/                        # values + ConfigMap stubs
   monitoring/                  # Prometheus / Alertmanager / Grafana snippets
   oauth-provider.env.example   # opt-in OAuth only
+  durable-execution.env.example # Compose durable profile + default-off gates
 docs/
   assets/                      # README hero GIFs, MP4s, architecture and product visuals
   platform.md                  # customer tour of the platform (en / zh-CN / zh-TW)

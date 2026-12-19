@@ -52,11 +52,21 @@ Only if you need Identity as an OAuth provider for embed or third-party RPs:
 
 Default FinHub white-label path does **not** require OAuth.
 
-## 7. Declare enabled capabilities
+## 7. Durable execution (Compose default)
+
+White-label Compose deploys the `durable-execution` profile by default; runtime gates stay off until you set them in `.env`.
+
+- Canonical block: [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
+- `apply-whitelabel.sh` merges it into `deploy/.env` and keeps profiles you already chose
+- Detail: [Durable execution](./capabilities.md#durable-execution)
+
+Helm durable-execution workload is **out of scope** in this repo for Phase 1.
+
+## 8. Declare enabled capabilities
 
 List the Opt-in and "this release" acceptance IDs this deploy turns on in [`deploy/enabled-capabilities.json`](../deploy/enabled-capabilities.json), for example `{"version": 1, "enabled": ["MR-03"]}`. IDs come from [`acceptance.md`](./acceptance.md); how to turn each one on is in [`capabilities.md`](./capabilities.md). The file does not switch anything on by itself. `apply-whitelabel.sh` lists it, and the release `./scripts/finhub-verify.sh` then requires each declared row to reach Pass; undeclared rows stay N/A.
 
-## 8. Deploy
+## 9. Deploy
 
 Give your agent:
 
@@ -66,7 +76,7 @@ Give your agent:
 
 Load [`skills/finhub-deploy/SKILL.md`](../skills/finhub-deploy/SKILL.md).
 
-## Optional later
+## 10. Optional later
 
 - Knowledge / resource seeds under `data/` (not in v1 template)
 - Full CSS theme consumption from `theme-tokens.json`
