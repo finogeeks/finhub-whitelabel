@@ -50,6 +50,7 @@ Leave these off unless the operator asks, because each one needs an account or s
 | Approval resolve token | Generated when empty | No | [Async actor pattern](#async-actor-pattern) |
 | Open-loop wake secret | Generated | No | [Open loop](#open-loop) |
 | Super Agent work layer | Work model of the platform; confirm screens in your release | No | [Super Agent](#super-agent-work-layer) |
+| Durable execution (coordinator + Restate) | **On** for white-label Compose (`durable-execution` profile); runtime gates default **off** | No | [Durable execution](#durable-execution) |
 | Honeytokens | Shipped `enabled: false`, `tenants: {}` | No account, but scanners and a real tenant list are required | [Honeytokens](#honeytokens) |
 | OAuth provider | Off | Relying party | [Deploy skill](../skills/finhub-deploy/SKILL.md) Phase 1.5 |
 | Reloop email | Off | Reloop self-host | [Email channel](./operations/email-channel.md) |
@@ -178,6 +179,52 @@ An agent run is an actor that takes work asynchronously. Operators see that patt
 - **Placement.** The fleet manager is what starts, routes, and restarts the instance that hosts the actor.
 
 Inbox, push, and channel delivery are how a result reaches a person who is not watching the original turn. Those transports are delivery, not a second agent loop.
+
+## Durable execution
+
+White-label installs **deploy** the durable-execution stack by default on **Docker Compose**: Restate (already in the base fleet) plus the `durable-execution` Compose profile for the host coordinator. **Helm is out of scope for Phase 1** — the template has no `durable-execution` workload chart; Kubernetes operators follow release notes separately.
+
+Runtime experimental gates stay **off** in the release YAML and in this template until you turn them on. Deploying the containers does not enable managed admission, report-v1, OpenLoop handoffs, or A2A delegated task control.
+
+### Compose profile
+
+`./scripts/fleet.sh` reads `FLEET_COMPOSE_PROFILES` from `deploy/.env`. When that variable is **unset**, the release default is only `persona-skill` and `claw-fleet-manager`. White-label therefore sets an explicit list that **includes** `durable-execution` and **preserves** any profiles you add later (for example `email`, `finops-staff`, `observability`, `auth-fabric`).
+
+[`./scripts/apply-whitelabel.sh`](./operations/install.md) (offline release) merges [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example) from this repo into your `deploy/.env` without dropping operator-selected profiles.
+
+### One `.env` block for gates
+
+Copy or merge the block below into `deploy/.env` (the example file in this repo is the canonical source). Values are `0` or `1` (`false` / `true` also work where the release parsers accept them).
+
+**Precedence (Phase 1 release):** explicit `.env` **wins** over `config/durable-execution.yaml`, `config/open-loop.yaml`, and `config/a2a-gateway.yaml`. An explicit `0` or `false` turns a YAML `true` off. Unset means no env opinion — the YAML default applies (all experimental gates default to off). After edits, recreate affected services with `./scripts/fleet.sh up -d`.
+
+```bash
+FLEET_COMPOSE_PROFILES=persona-skill,claw-fleet-manager,durable-execution
+DURABLE_EXECUTION_MANAGED_ADMISSION=0
+DURABLE_EXECUTION_REPORT_V1_PILOT=0
+OPEN_LOOP_PUBLICATION_EFFECT_KEYS=0
+OPEN_LOOP_DURABLE_OUTBOX_HANDOFF=0
+A2A_DELEGATED_TASK_CONTROL=0
+G5_HOST_TOOL_INVOCATION=0
+RESTATE_CRON_CUTOVER_PROTOCOL=0
+```
+
+| Variable | Role |
+|----------|------|
+| `FLEET_COMPOSE_PROFILES` | Compose profiles for `fleet.sh` (must include `durable-execution` for this default) |
+| `DURABLE_EXECUTION_MANAGED_ADMISSION` | G1/G2 master — managed durable-run admission |
+| `DURABLE_EXECUTION_REPORT_V1_PILOT` | G3 report-v1 workflow pilot (needs master on) |
+| `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | G4 OpenLoop inbox effect keys |
+| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | G4 OpenLoop durable outbox handoff |
+| `A2A_DELEGATED_TASK_CONTROL` | G4 A2A delegated task control; set `A2A_DELEGATED_TASK_STORE_PATH` before enabling |
+| `G5_HOST_TOOL_INVOCATION` | G5 host tool invocation (deploy/read-only in Admin until production wiring) |
+| `RESTATE_CRON_CUTOVER_PROTOCOL` | **Deploy-only** cron scheduler cutover on claw-fleet-manager — not a runtime Admin toggle |
+
+Release deep-dive: `docs/operations/durable-execution.md` in your offline package.
+
+### Admin visibility (read-only)
+
+**Admin → System Capabilities** (platform admin) shows deploy status and effective gate state. It calls identity-service `GET /admin/config/capabilities` (proxied through the gateway as `/admin/config/capabilities`). Phase 1 is **read-only** — no live toggles; use the `.env` block above and recreate containers. Live DB toggles (`deploy/system-capabilities.json`) are **Phase 2** and not part of this template.
 
 ## Open loop
 

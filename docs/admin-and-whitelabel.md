@@ -11,7 +11,7 @@ Checked against identity-service `GET/PUT /admin/config/platform-settings`, `POS
 | Layer | Where it lives | Who changes it | Survives a re-apply or upgrade |
 | --- | --- | --- | --- |
 | **L0 — release** | Offline release: images, compose/Helm, `.env.example` (with the bundled license), `config/services.yaml` | Vendor | Replaced by the next release. Secrets in `.env` are kept; a bundled license refreshes from the new release. |
-| **L1 — this repo** | `branding/`, `persona-templates.json`, `deploy/` overlays, `deploy/enabled-capabilities.json` | Your fork, in Git | Re-run `./scripts/apply-whitelabel.sh "$WL_REPO"` after every upgrade or repo change. |
+| **L1 — this repo** | `branding/`, `persona-templates.json`, `deploy/` overlays (`durable-execution.env.example`, …), `deploy/enabled-capabilities.json` | Your fork, in Git | Re-run `./scripts/apply-whitelabel.sh "$WL_REPO"` after every upgrade or repo change. |
 | **L2 — admin console** | identity `platform_settings`, tenants, skills, models | Operators, at runtime | Kept. A re-apply does not overwrite copy or logo edited in Admin. |
 
 ## What does not collide
