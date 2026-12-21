@@ -16,7 +16,9 @@ services:
 
   api-gateway:
     volumes:
-      - ${WL_BRANDING_ASSETS_HOST_PATH:-../../branding/assets}:/static/branding:ro
+      # nginx root is /usr/share/nginx/html, so the public URL /static/branding/...
+      # is served only when the files are mounted under that root.
+      - ${WL_BRANDING_ASSETS_HOST_PATH:-../../branding/assets}:/usr/share/nginx/html/static/branding:ro
 
   # One-shot persona sync — use release compose profile `persona-templates-sync`:
   #

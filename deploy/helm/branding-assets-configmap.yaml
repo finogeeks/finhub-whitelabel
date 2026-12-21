@@ -3,7 +3,8 @@
 #     --from-file=../../branding/assets/ \
 #     -n <namespace> --dry-run=client -o yaml | kubectl apply -f -
 #
-# Mount on api-gateway at whitelabelBranding.assetsMountPath (/static/branding).
+# Mount on api-gateway at whitelabelBranding.assetsMountPath
+# (/usr/share/nginx/html/static/branding). The public URL is /static/branding/...
 
 apiVersion: v1
 kind: ConfigMap

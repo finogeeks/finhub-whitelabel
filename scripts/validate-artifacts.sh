@@ -91,6 +91,21 @@ if [[ "$missing" -ne 0 ]]; then
   exit 1
 fi
 
+# api-gateway nginx serves /usr/share/nginx/html. A mount at /static/branding
+# leaves /static/branding/... as the SPA catch-all (200 text/html).
+if ! grep -q ':/usr/share/nginx/html/static/branding:ro' deploy/compose/docker-compose.whitelabel.override.yml; then
+  echo "validate-artifacts: compose overlay must mount branding assets at /usr/share/nginx/html/static/branding" >&2
+  exit 1
+fi
+if grep -q ':/static/branding:ro' deploy/compose/docker-compose.whitelabel.override.yml; then
+  echo "validate-artifacts: compose overlay must not mount branding assets at /static/branding" >&2
+  exit 1
+fi
+if ! grep -q 'assetsMountPath: /usr/share/nginx/html/static/branding' deploy/helm/values-whitelabel.yaml; then
+  echo "validate-artifacts: Helm assetsMountPath must be /usr/share/nginx/html/static/branding" >&2
+  exit 1
+fi
+
 if command -v python3 >/dev/null 2>&1; then
   python3 "$ROOT/scripts/validate-branding.py" || exit 1
 else

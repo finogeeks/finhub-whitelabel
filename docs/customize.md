@@ -21,6 +21,8 @@ Replace files under [`branding/assets/`](../branding/assets/) for the local prev
 
 The running login mark is the file uploaded through the admin logo API (`/platform-uploads/...`). The apply script uploads it on first install and again when the image file changes, unless an operator replaced the logo in Admin. Mounting `branding/assets/` alone does not set `logo_url`.
 
+Persona `avatar_url` values in the default pack are `/static/branding/acme-mark.svg`. The compose overlay mounts `branding/assets/` on `api-gateway` at `/usr/share/nginx/html/static/branding`, which is the directory nginx serves for that URL. After a request, the response content-type must be `image/*`.
+
 ## 3. Persona starter pack
 
 Edit [`persona-templates.json`](../persona-templates.json):

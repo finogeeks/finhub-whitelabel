@@ -20,7 +20,8 @@ whitelabelBranding:
   platformSettingsConfigMap: wl-platform-settings
   platformSettingsMountPath: /branding/platform-settings.json
   assetsConfigMap: wl-branding-assets
-  assetsMountPath: /static/branding
+  # Public URL stays /static/branding/...; api-gateway nginx root is /usr/share/nginx/html.
+  assetsMountPath: /usr/share/nginx/html/static/branding
 
 ingress:
   hosts:

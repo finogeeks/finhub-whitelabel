@@ -21,6 +21,8 @@
 
 執行中的登入標是透過管理端 Logo 介面上傳的檔案（`/platform-uploads/...`）。套用指令在首次安裝時上傳，圖檔變了會再上傳；維運在管理端換過 Logo 時則不動。僅掛載 `branding/assets/` 不會寫入 `logo_url`。
 
+預設人設包裡的 `avatar_url` 是 `/static/branding/acme-mark.svg`。Compose 覆寫層把 `branding/assets/` 掛到 `api-gateway` 的 `/usr/share/nginx/html/static/branding`，nginx 從這個目錄提供該 URL。請求後的 content-type 必須是 `image/*`。
+
 ## 3. 人設入門包
 
 編輯 [`persona-templates.json`](../persona-templates.json)：

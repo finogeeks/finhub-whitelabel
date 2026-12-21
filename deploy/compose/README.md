@@ -2,7 +2,7 @@
 
 # Docker Compose overlays
 
-White-label overlay files: persona pin, platform settings file mount, branding assets at `/static/branding`. They are inputs to the release command, not a second start.
+White-label overlay files: persona pin, platform settings file mount, branding assets served at `/static/branding`. They are inputs to the release command, not a second start.
 
 After `./scripts/doctor.sh` is clean, from the unpacked release:
 
@@ -22,7 +22,7 @@ White-label enables the `durable-execution` Compose profile via `FLEET_COMPOSE_P
 
 | File | Role |
 |------|------|
-| `docker-compose.whitelabel.override.yml` | Persona pin, platform settings mount, **`api-gateway`** branding assets at `/static/branding` |
+| `docker-compose.whitelabel.override.yml` | Persona pin, platform settings mount, **`api-gateway`** branding assets at `/usr/share/nginx/html/static/branding` (URL `/static/branding`) |
 | `docker-compose.services-config.override.yml` | Optional `config/services.yaml` at `/app/config/services.yaml` on **identity-service** and **orchestrator** (merge only when you edit that file) |
 
 ## Environment paths

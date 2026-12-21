@@ -2,7 +2,7 @@
 
 # Docker Compose 覆寫層
 
-白標覆寫檔：人設固定、platform settings 檔案掛載、品牌資源掛載至 `/static/branding`。它們是發佈指令的輸入，不是第二次啟動。
+白標覆寫檔：人設固定、platform settings 檔案掛載、品牌資源透過 `/static/branding` 對外提供。它們是發佈指令的輸入，不是第二次啟動。
 
 `./scripts/doctor.sh` 乾淨之後，在已解壓的發佈目錄：
 
@@ -22,7 +22,7 @@
 
 | File | Role |
 |------|------|
-| `docker-compose.whitelabel.override.yml` | Persona pin、platform settings 掛載、**`api-gateway`** 上 `/static/branding` 品牌資源 |
+| `docker-compose.whitelabel.override.yml` | Persona pin、platform settings 掛載、**`api-gateway`** 將品牌資源掛到 `/usr/share/nginx/html/static/branding`（URL `/static/branding`） |
 | `docker-compose.services-config.override.yml` | 可選：將 `config/services.yaml` 掛到 **identity-service** 與 **orchestrator** 的 `/app/config/services.yaml`（僅在您編輯該檔案時合併） |
 
 ## 環境路徑
