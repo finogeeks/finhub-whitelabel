@@ -18,7 +18,7 @@ Example host: **`hub.example.com`** (ingress convenience only — branding is `p
 | `values-alertmanager-finops.example.yaml` | kube-prometheus-stack receivers; finops-staff webhook via `bearer_token_file` |
 | `persona-pack-configmap.yaml` | Starter pack from repo root `persona-templates.json` |
 | `platform-settings-configmap.yaml` | Option B `platform_settings` seed |
-| `branding-assets-configmap.yaml` | Mark / wordmark / favicon / OG → `/static/branding` |
+| `branding-assets-configmap.yaml` | Mark / wordmark / favicon / OG → URL `/static/branding` |
 | `services-yaml-configmap.yaml` | Operator `config/services.yaml` → `/app/config/services.yaml` on identity + orchestrator |
 
 ## Create ConfigMaps
@@ -41,7 +41,7 @@ kubectl create configmap wl-services-yaml \
   -n <namespace> --dry-run=client -o yaml | kubectl apply -f -
 ```
 
-Mount the persona pack on `persona-service` at `/pack/persona-templates.json`. Mount brand SVGs at **`/static/branding`**.
+Mount the persona pack on `persona-service` at `/pack/persona-templates.json`. Mount brand SVGs on `api-gateway` at **`/usr/share/nginx/html/static/branding`** so the public URL `/static/branding/...` serves the image.
 
 ### Optional `services.yaml`
 

@@ -35,5 +35,5 @@
     "logo_url_recommended": "/static/branding/acme-mark.svg"
   },
   "platform_theme_keys": {},
-  "_mount": "/static/branding (compose/Helm); alternate admin logo upload → /platform-uploads/"
+  "_mount": "URL /static/branding (compose/Helm mount /usr/share/nginx/html/static/branding); alternate admin logo upload → /platform-uploads/"
 }

@@ -21,6 +21,8 @@
 
 运行中的登录标是通过管理端 Logo 接口上传的文件（`/platform-uploads/...`）。应用脚本在首次安装时上传，图片文件变了会再上传；运维在管理端换过 Logo 时则不动。仅挂载 `branding/assets/` 不会写入 `logo_url`。
 
+默认人设包里的 `avatar_url` 是 `/static/branding/acme-mark.svg`。Compose 覆盖层把 `branding/assets/` 挂到 `api-gateway` 的 `/usr/share/nginx/html/static/branding`，nginx 从这个目录提供该 URL。请求后的 content-type 必须是 `image/*`。
+
 ## 3. 人设入门包
 
 编辑 [`persona-templates.json`](../persona-templates.json)：

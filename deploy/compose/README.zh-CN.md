@@ -2,7 +2,7 @@
 
 # Docker Compose 覆盖层
 
-白标覆盖文件：人设固定、platform settings 文件挂载、品牌资源挂载至 `/static/branding`。它们是发布命令的输入，不是第二次启动。
+白标覆盖文件：人设固定、platform settings 文件挂载、品牌资源通过 `/static/branding` 对外提供。它们是发布命令的输入，不是第二次启动。
 
 `./scripts/doctor.sh` 干净之后，在已解压的发布目录：
 
@@ -22,7 +22,7 @@
 
 | File | Role |
 |------|------|
-| `docker-compose.whitelabel.override.yml` | Persona pin、platform settings 挂载、**`api-gateway`** 上 `/static/branding` 品牌资源 |
+| `docker-compose.whitelabel.override.yml` | Persona pin、platform settings 挂载、**`api-gateway`** 将品牌资源挂到 `/usr/share/nginx/html/static/branding`（URL `/static/branding`） |
 | `docker-compose.services-config.override.yml` | 可选：将 `config/services.yaml` 挂到 **identity-service** 与 **orchestrator** 的 `/app/config/services.yaml`（仅在你编辑该文件时合并） |
 
 ## 环境路径

@@ -18,7 +18,7 @@ values 與 ConfigMap 說明。Chart 路徑來自您的**離線發佈套件**（�
 | `values-alertmanager-finops.example.yaml` | kube-prometheus-stack 接收器；finops-staff webhook 使用 `bearer_token_file` |
 | `persona-pack-configmap.yaml` | Starter pack from repo root `persona-templates.json` |
 | `platform-settings-configmap.yaml` | Option B `platform_settings` seed |
-| `branding-assets-configmap.yaml` | Mark / wordmark / favicon / OG → `/static/branding` |
+| `branding-assets-configmap.yaml` | Mark / wordmark / favicon / OG → URL `/static/branding` |
 | `services-yaml-configmap.yaml` | 維運 `config/services.yaml` → identity 與 orchestrator 的 `/app/config/services.yaml` |
 
 ## 建立 ConfigMaps
@@ -41,7 +41,7 @@ kubectl create configmap wl-services-yaml \
   -n <namespace> --dry-run=client -o yaml | kubectl apply -f -
 ```
 
-在 `persona-service` 上將 persona pack 掛載到 `/pack/persona-templates.json`。將品牌 SVG 掛載到 **`/static/branding`**。
+在 `persona-service` 上將 persona pack 掛載到 `/pack/persona-templates.json`。在 `api-gateway` 上將品牌 SVG 掛載到 **`/usr/share/nginx/html/static/branding`**，這樣公開 URL `/static/branding/...` 才會回傳圖片。
 
 ### 可選 `services.yaml`
 
