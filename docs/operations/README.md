@@ -10,7 +10,7 @@ English-first runbooks for install, optional monitoring, finops-staff, and day-2
 | [Install](./install.md) | tarball in [tarball.md](../tarball.md) → `init-env.sh` → `gen-secrets.sh` → license (`LLM_API_KEY` optional) → `preflight-env.sh` → `load-images.sh` → `fleet.sh up -d` → `doctor.sh` → `apply-whitelabel.sh` |
 | [Environment reference](./env-reference.md) | Auto-generated vs operator-supplied `.env` keys |
 | [Monitoring](./monitoring.md) | Optional Prometheus / Alertmanager / Grafana; reuse (A) or deploy (B) |
-| [FinOps staff](./finops-staff.md) | Optional supervised self-heal (off by default) |
+| [FinOps staff](./finops-staff.md) | Optional supervised self-heal (read-only by default) |
 | [FinOps notifications](./finops-notifications.md) | Outbound alert channels |
 | [Day-2 ops](./day-2-ops.md) | Upgrade, backup, logs, teardown |
 | [Email channel](./email-channel.md) | Optional Reloop email-connector (off by default) |

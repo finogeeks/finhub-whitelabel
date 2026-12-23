@@ -14,7 +14,7 @@ FinHub **无需**监控栈即可运行。Prometheus、Alertmanager、Grafana 为
 |------|------------------|------|
 | finclaw `/metrics` | 是（Observer） | 应用指标 |
 | Prometheus / Alertmanager / Grafana | 否（`observability` 配置或自备） | 采集、路由、看板 |
-| finops-staff | 否 | 诊断与受控修复 |
+| finops-staff | Compose：1.1.37 之后的发布包包含，只读（`finops-staff` profile）。Helm：否 | 诊断与受控修复 |
 
 ## 指标端点与采集认证
 

@@ -14,7 +14,7 @@ FinHub **無需**監控堆疊即可運作。Prometheus、Alertmanager、Grafana 
 |------|------------------|------|
 | finclaw `/metrics` | 是（Observer） | 應用指標 |
 | Prometheus / Alertmanager / Grafana | 否（`observability` 設定或自備） | 蒐集、路由、儀表板 |
-| finops-staff | 否 | 診斷與受控修復 |
+| finops-staff | Compose：1.1.37 之後的發佈套件包含，唯讀（`finops-staff` profile）。Helm：否 | 診斷與受控修復 |
 
 ## 指標端點與蒐集認證
 

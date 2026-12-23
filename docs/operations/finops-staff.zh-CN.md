@@ -4,7 +4,7 @@
 
 **finops-staff** 为可选平台服务：告警接入、有界诊断、**人工审批**后的修复。不在用户对话路径上——停止或禁用**不会**影响 FinHub 对话服务。
 
-客户默认：**不启用**（无 compose profile / `finopsStaff.enabled=false`）。
+客户默认：**只读**。Compose 上，1.1.37 之后的发布包由 `apply-whitelabel.sh` 加入 `finops-staff` profile；1.1.37 及更早的发布包**不启用**。Helm 上**不启用**（`finopsStaff.enabled=false`）。
 
 ## 启用
 
