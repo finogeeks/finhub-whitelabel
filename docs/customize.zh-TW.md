@@ -56,10 +56,10 @@
 
 ## 7. Durable 執行（Compose 預設）
 
-白標 Compose 預設部署 `durable-execution` profile；執行時閘門在 `.env` 設定前維持關閉。
+白標 Compose 預設部署 `durable-execution` profile，並開啟從對話發起的背景任務。其他執行時閘門在 `.env` 設定前維持關閉。
 
-- 規範區塊：[`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
-- `apply-whitelabel.sh` 會合併到 `deploy/.env` 並保留你已選的 profile
+- 參考區塊：[`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
+- `apply-whitelabel.sh` 會自行在 `deploy/.env` 中設定相同的預設值（不讀取該檔案），並保留你已選的 profile 與顯式值。1.1.37 及更早的發佈套件不會設定
 - 說明：[Durable 執行](./capabilities.zh-TW.md#durable-執行)
 
 Phase 1 範圍內本儲存庫**不包含** Helm durable-execution 工作負載。

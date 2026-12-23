@@ -269,7 +269,7 @@ deploy/
   helm/                        # values + ConfigMap stubs
   monitoring/                  # Prometheus / Alertmanager / Grafana snippets
   oauth-provider.env.example   # opt-in OAuth only
-  durable-execution.env.example # Compose durable profile + default-off gates
+  durable-execution.env.example # reference copy of the durable-execution defaults
 docs/
   assets/                      # README hero GIFs, MP4s, architecture and product visuals
   platform.md                  # customer tour of the platform (en / zh-CN / zh-TW)
@@ -332,4 +332,4 @@ finai-os-site (the marketing site at [finaios.ai](https://finaios.ai/en/products
 
 ## Support path
 
-Customize artifacts here → unpack the tarball from [`docs/tarball.md`](./docs/tarball.md) → the start sequence in [`docs/operations/install.md`](./docs/operations/install.md) → `./scripts/apply-whitelabel.sh` → [`skills/finhub-verify`](./skills/finhub-verify/SKILL.md). Optional finops-staff alerting is off by default ([`docs/operations/finops-staff.md`](./docs/operations/finops-staff.md)). OAuth stays off unless you ask for it ([`deploy/oauth-provider.env.example`](./deploy/oauth-provider.env.example)).
+Customize artifacts here → unpack the tarball from [`docs/tarball.md`](./docs/tarball.md) → the start sequence in [`docs/operations/install.md`](./docs/operations/install.md) → `./scripts/apply-whitelabel.sh` → [`skills/finhub-verify`](./skills/finhub-verify/SKILL.md). finops-staff alert diagnosis is read-only; `apply-whitelabel.sh` adds its Compose profile in releases newer than 1.1.37, and it is off on Helm ([`docs/operations/finops-staff.md`](./docs/operations/finops-staff.md)). OAuth stays off unless you ask for it ([`deploy/oauth-provider.env.example`](./deploy/oauth-provider.env.example)).

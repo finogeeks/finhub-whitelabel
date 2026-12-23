@@ -50,13 +50,13 @@
 | 审批解析令牌 | 为空时生成 | 否 | [异步 Actor 模式](#异步-actor-模式) |
 | 开环唤醒密钥 | 生成 | 否 | [开环](#开环) |
 | Super Agent 工作层 | 平台的工作模型；以你的发布包管理说明确认界面 | 否 | [Super Agent](#super-agent-工作层) |
-| Durable 执行（协调器 + Restate） | 白标 Compose **默认部署**（`durable-execution` profile）；运行时门控默认 **关** | 否 | [Durable 执行](#durable-执行) |
+| Durable 执行（协调器 + Restate） | 白标 Compose **默认部署**（`durable-execution` profile）；从对话发起的后台任务默认 **开**；OpenLoop、A2A、cron 与 host tool 门控默认 **关** | 否 | [Durable 执行](#durable-执行) |
 | Honeytoken | 出厂 `enabled: false`，`tenants: {}` | 不需要外部账户，但必须有扫描器和非空租户列表 | [Honeytoken](#honeytoken) |
 | OAuth 提供方 | 关闭 | 依赖方 | [部署技能](../skills/finhub-deploy/SKILL.md) Phase 1.5 |
 | Reloop 邮件 | 关闭 | 自建 Reloop | [邮件渠道](./operations/email-channel.zh-CN.md) |
 | Turnstile | 关闭 | Cloudflare | [环境变量](./operations/env-reference.zh-CN.md) |
 | Prometheus / Alertmanager / Grafana | 关闭，或复用已有栈 | 可选监控栈 | [监控](./operations/monitoring.zh-CN.md) |
-| finops-staff | 关闭；若启用则为只读 | 仅诊断时不需要 | [finops-staff](./operations/finops-staff.zh-CN.md) |
+| finops-staff | Compose：由 `apply-whitelabel.sh` 加入 profile，只读（1.1.37 及更早的发布包不会加入）。Helm：关闭 | 仅诊断时不需要 | [finops-staff](./operations/finops-staff.zh-CN.md) |
 | 事件通知渠道 | 关闭 | 是 | [通知](./operations/finops-notifications.zh-CN.md) |
 | FinGuard 动作网关 | 你部署后再接入 | FinGuard 自己的安装 | [相邻产品](#相邻产品) |
 | 网站嵌入小组件 | 托管伴侣，不在本仓库 | embed.finaios.ai | [渠道](#渠道oauth-与人机校验) |
@@ -184,24 +184,25 @@ FinHub 的工作层与超级智能体工作台同一类交互。由 Finogeeks �
 
 白标安装默认在 **Docker Compose** 上**部署** durable-execution 栈：Restate（已在基础舰队中）加上 `durable-execution` Compose profile 的 host 协调器。**Phase 1 范围内 Helm 不在本模板内** — 没有 durable-execution 工作负载 Chart；Kubernetes 运维另按发布包说明处理。
 
-运行时实验性门控在发布 YAML 与本模板中默认 **关闭**，直到你在 `.env` 中打开。仅部署容器不会启用托管准入、report-v1、OpenLoop 交接或 A2A 委派任务控制。
+白标还默认打开**从对话发起的后台任务**：托管准入、对话发起，以及托管准入所需的 FinClaw durable run 能力。OpenLoop effect keys 与交接、A2A 委派任务控制、cron 切换和 host tool 调用保持**关闭**，直到你打开。
 
 ### Compose profile
 
-`./scripts/fleet.sh` 从 `deploy/.env` 读取 `FLEET_COMPOSE_PROFILES`。若**未设置**，发布默认只有 `persona-skill` 与 `claw-fleet-manager`。白标因此设置显式列表，**包含** `durable-execution`，并**保留**你之后添加的 profile（如 `email`、`finops-staff`、`observability`、`auth-fabric`）。
+`./scripts/fleet.sh` 从 `deploy/.env` 读取 `FLEET_COMPOSE_PROFILES`。若**未设置**，发布默认只有 `persona-skill` 与 `claw-fleet-manager`。白标因此设置显式列表，**包含** `durable-execution` 与 `finops-staff`，并**保留**你之后添加的 profile（如 `email`、`observability`、`auth-fabric`）。`finops-staff` 保持只读：auto-act 与 closed-loop 仍然关闭。
 
-离线发布中的 [`./scripts/apply-whitelabel.sh`](./operations/install.zh-CN.md) 会把本仓库 [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example) 合并进 `deploy/.env`，且不会去掉你已选的 profile。
+离线发布中的 [`./scripts/apply-whitelabel.sh`](./operations/install.zh-CN.md) 会自行在 `deploy/.env` 中设置这些默认值，且不会去掉你已选的 profile。它只在门控未设置时填入，任何显式值都会保留。它不读取 [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)；该文件只是参考副本。1.1.37 及更早的发布包不会设置这些默认值：请对照你的发布包中的 `scripts/apply-whitelabel.sh`。
 
 ### 单一 `.env` 门控块
 
-将下列块复制或合并到 `deploy/.env`（本仓库示例文件为规范源）。取值为 `0` 或 `1`（发布解析器支持处也可用 `false` / `true`）。
+下列块是白标默认值（与本仓库示例文件相同）。仅当你的发布脚本不设置它们时，才手工合并到 `deploy/.env`。如果你合并过旧版文件，其中的 `0` 会让从对话发起的后台任务保持关闭：把这些门控改为 `1`，或删除这些行后重新执行脚本。取值为 `0` 或 `1`（发布解析器支持处也可用 `false` / `true`）。
 
-**优先级（Phase 1 发布）：** 显式 `.env` **高于** `config/durable-execution.yaml`、`config/open-loop.yaml`、`config/a2a-gateway.yaml`。显式 `0` 或 `false` 可关掉 YAML 中的 `true`。未设置表示 env 无意见 — 采用 YAML 默认（实验性门控默认关）。修改后请用 `./scripts/fleet.sh up -d` 重建相关服务。
+**优先级（Phase 1 发布）：** 显式 `.env` **高于** `config/durable-execution.yaml`、`config/open-loop.yaml`、`config/a2a-gateway.yaml`。显式 `0` 或 `false` 可关掉 YAML 中的 `true`。未设置表示 env 无意见 — 采用 YAML 默认（实验性门控默认关）。修改后请用 `./scripts/fleet.sh up -d` 重建堆栈，再重建租户 claw，使 `AI_INFRA_RS_DURABILITY_D1` 生效。
 
 ```bash
-FLEET_COMPOSE_PROFILES=persona-skill,claw-fleet-manager,durable-execution
-DURABLE_EXECUTION_MANAGED_ADMISSION=0
-DURABLE_EXECUTION_REPORT_V1_PILOT=0
+FLEET_COMPOSE_PROFILES=persona-skill,claw-fleet-manager,durable-execution,finops-staff
+DURABLE_EXECUTION_MANAGED_ADMISSION=1
+DURABLE_EXECUTION_DP_CHAT_START=1
+AI_INFRA_RS_DURABILITY_D1=1
 OPEN_LOOP_PUBLICATION_EFFECT_KEYS=0
 OPEN_LOOP_DURABLE_OUTBOX_HANDOFF=0
 A2A_GATEWAY_DELEGATED_TASK_CONTROL=0
@@ -211,11 +212,12 @@ RESTATE_CRON_CUTOVER_PROTOCOL=0
 
 | 变量 | 作用 |
 |------|------|
-| `FLEET_COMPOSE_PROFILES` | `fleet.sh` 的 Compose profile（本默认须含 `durable-execution`） |
-| `DURABLE_EXECUTION_MANAGED_ADMISSION` | G1/G2 主开关 — 托管 durable-run 准入 |
-| `DURABLE_EXECUTION_REPORT_V1_PILOT` | G3 report-v1 工作流试点（需主开关开） |
+| `FLEET_COMPOSE_PROFILES` | `fleet.sh` 的 Compose profile（本默认须含 `durable-execution`；同时加入只读的 `finops-staff`） |
+| `DURABLE_EXECUTION_MANAGED_ADMISSION` | G1/G2 主开关 — 托管 durable-run 准入；需要 `AI_INFRA_RS_DURABILITY_D1` |
+| `DURABLE_EXECUTION_DP_CHAT_START` | 从对话发起的后台任务（需主开关开） |
+| `AI_INFRA_RS_DURABILITY_D1` | FinClaw 声明支持 durable run；托管准入需要它。`AI_INFRA_RS_DURABILITY_D2` 与 `AI_INFRA_RS_DURABILITY_D3` 保持未设置（关） |
 | `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | G4 OpenLoop inbox effect keys |
-| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | G4 OpenLoop durable outbox 交接 |
+| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | G4 OpenLoop durable outbox 交接。保持 `0`：目前没有组件从该 outbox 发送，设为 `1` 会使定时跟进（OpenLoop 唤醒）无法送达 |
 | `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | G4 A2A 委派任务控制；启用前须设置 `A2A_DELEGATED_TASK_STORE_PATH` |
 | `G5_HOST_TOOL_INVOCATION` | G5 host tool 调用（Admin 只读，至生产路径接线） |
 | `RESTATE_CRON_CUTOVER_PROTOCOL` | **仅部署** — claw-fleet-manager 上的 cron 切换协议，非 Admin 运行时开关 |
@@ -281,7 +283,7 @@ Honeytoken 配置在发布包文件 `config/services.yaml`。白标覆盖层不�
 |------|------|------|
 | 安装 | [tarball.md](./tarball.md) 中的 tarball → `init-env` → `gen-secrets` → `preflight` → `load-images` → `fleet.sh up -d` → `doctor` → `apply-whitelabel.sh` | [install.zh-CN.md](./operations/install.zh-CN.md) |
 | 监控 | 路径 A 复用已有 Prometheus。路径 B 自行部署。两者都可选。 | [monitoring.zh-CN.md](./operations/monitoring.zh-CN.md) |
-| finops-staff | 关闭。若启用：未经安全确认前保持 `readonly`。自动处置关闭。闭环关闭。 | [finops-staff.zh-CN.md](./operations/finops-staff.zh-CN.md) |
+| finops-staff | Compose：由 `apply-whitelabel.sh` 加入 profile（1.1.37 及更早的发布包不会加入）。Helm：关闭。未经安全确认前保持 `readonly`。自动处置关闭。闭环关闭。 | [finops-staff.zh-CN.md](./operations/finops-staff.zh-CN.md) |
 | 通知 | 设置渠道 URL 之前关闭。严重级别下限默认 `warning`。 | [finops-notifications.zh-CN.md](./operations/finops-notifications.zh-CN.md) |
 | 日常 | 升级、备份、日志、轮换、拆除 | [day-2-ops.zh-CN.md](./operations/day-2-ops.zh-CN.md) |
 

@@ -56,10 +56,10 @@ Default FinHub white-label path does **not** require OAuth.
 
 ## 7. Durable execution (Compose default)
 
-White-label Compose deploys the `durable-execution` profile by default; runtime gates stay off until you set them in `.env`.
+White-label Compose deploys the `durable-execution` profile and turns on background work started from chat by default. The other runtime gates stay off until you set them in `.env`.
 
-- Canonical block: [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
-- `apply-whitelabel.sh` merges it into `deploy/.env` and keeps profiles you already chose
+- Reference block: [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
+- `apply-whitelabel.sh` sets the same defaults in `deploy/.env` itself (it does not read that file) and keeps profiles and explicit values you already chose. Release 1.1.37 and older do not set them
 - Detail: [Durable execution](./capabilities.md#durable-execution)
 
 Helm durable-execution workload is **out of scope** in this repo for Phase 1.

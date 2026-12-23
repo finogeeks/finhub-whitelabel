@@ -16,7 +16,7 @@
 
 ## Durable execution profile（白标默认）
 
-白标通过 `deploy/.env` 中的 `FLEET_COMPOSE_PROFILES` 启用 `durable-execution` Compose profile（[`deploy/durable-execution.env.example`](../durable-execution.env.example)）。`apply-whitelabel.sh` 会合并该文件；同一块中的运行时门控默认为 `0`。Phase 1 仅 Compose — 本模板无 Helm durable 工作负载。见 [`docs/capabilities.zh-CN.md`](../../docs/capabilities.zh-CN.md#durable-执行)。
+白标通过 `deploy/.env` 中的 `FLEET_COMPOSE_PROFILES` 启用 `durable-execution` 与 `finops-staff`（只读）Compose profile，并打开从对话发起的后台任务。`apply-whitelabel.sh` 在未设置时自行写入这些默认值（1.1.37 及更早的发布包不会）；[`deploy/durable-execution.env.example`](../durable-execution.env.example) 是参考副本，脚本不读取它。Phase 1 仅 Compose — 本模板无 Helm durable 工作负载。见 [`docs/capabilities.zh-CN.md`](../../docs/capabilities.zh-CN.md#durable-执行)。
 
 ## 文件
 

@@ -108,21 +108,22 @@ Do **not** set peer `EMAIL_CONNECTOR_*` in Helm `servicesEnv` — the chart owns
 
 ## Durable execution (white-label Compose default)
 
-Off by default at the **runtime gate** layer; white-label still deploys the `durable-execution` Compose profile so Restate + the coordinator run. Merge [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example) into `deploy/.env` (or let `apply-whitelabel.sh` merge it from `$WL_REPO`). Helm durable-execution workload: **not in this template** (Compose-only for Phase 1).
+White-label deploys the `durable-execution` Compose profile (Restate + the coordinator) and turns on background work started from chat. `apply-whitelabel.sh` sets the defaults below in `deploy/.env` when a key is unset and keeps explicit values. It does not read [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example), which is a reference copy. Release 1.1.37 and older do not set these defaults: compare with your release's `scripts/apply-whitelabel.sh`. Helm durable-execution workload: **not in this template** (Compose-only for Phase 1).
 
 | Variable | Secret | When | Notes |
 |----------|--------|------|-------|
-| `FLEET_COMPOSE_PROFILES` | No | White-label Compose | Comma-separated profiles; must include `durable-execution` for the default coordinator stack |
-| `DURABLE_EXECUTION_MANAGED_ADMISSION` | No | Optional | `0`/`1`; master managed admission gate |
-| `DURABLE_EXECUTION_REPORT_V1_PILOT` | No | Optional | `0`/`1`; report-v1 pilot |
+| `FLEET_COMPOSE_PROFILES` | No | White-label Compose | Comma-separated profiles; must include `durable-execution` for the default coordinator stack. White-label also adds `finops-staff` (read-only) |
+| `DURABLE_EXECUTION_MANAGED_ADMISSION` | No | White-label default `1` | `0`/`1`; master managed admission gate; requires `AI_INFRA_RS_DURABILITY_D1` |
+| `DURABLE_EXECUTION_DP_CHAT_START` | No | White-label default `1` | `0`/`1`; background work started from chat; needs managed admission on |
+| `AI_INFRA_RS_DURABILITY_D1` | No | White-label default `1` | `0`/`1`; FinClaw advertises durable runs. `AI_INFRA_RS_DURABILITY_D2` / `AI_INFRA_RS_DURABILITY_D3` are left unset (off) |
 | `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | No | Optional | `0`/`1`; OpenLoop publication effect keys |
-| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | No | Optional | `0`/`1`; OpenLoop durable outbox handoff |
+| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | No | Optional | `0`/`1`; OpenLoop durable outbox handoff. Leave at `0`: `1` stops scheduled follow-ups (OpenLoop wakes) from being delivered |
 | `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | No | Optional | `0`/`1`; requires `A2A_DELEGATED_TASK_STORE_PATH` when on |
 | `A2A_DELEGATED_TASK_STORE_PATH` | No | When A2A delegated control on | Persistent file path inside the deployment host |
 | `G5_HOST_TOOL_INVOCATION` | No | Optional | `0`/`1`; host tool facility (read-only status in Admin until wired) |
 | `RESTATE_CRON_CUTOVER_PROTOCOL` | No | Deploy-only | `0`/`1`; cron cutover on claw-fleet-manager — not an Admin runtime toggle |
 
-Explicit `.env` `0`/`false` overrides a release YAML `true` after the Phase 1 precedence fix. See [Durable execution](../capabilities.md#durable-execution).
+Explicit `.env` `0`/`false` overrides a release YAML `true` after the Phase 1 precedence fix. After changing gates, run `./scripts/fleet.sh up -d`, then recreate tenant claws. See [Durable execution](../capabilities.md#durable-execution).
 
 ## finops-staff documented defaults (customer posture)
 

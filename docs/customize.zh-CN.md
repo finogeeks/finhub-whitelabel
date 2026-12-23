@@ -56,10 +56,10 @@
 
 ## 7. Durable 执行（Compose 默认）
 
-白标 Compose 默认部署 `durable-execution` profile；运行时门控在 `.env` 中设置前保持关闭。
+白标 Compose 默认部署 `durable-execution` profile，并打开从对话发起的后台任务。其他运行时门控在 `.env` 中设置前保持关闭。
 
-- 规范块：[`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
-- `apply-whitelabel.sh` 会合并到 `deploy/.env` 并保留你已选的 profile
+- 参考块：[`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
+- `apply-whitelabel.sh` 会自行在 `deploy/.env` 中设置相同的默认值（不读取该文件），并保留你已选的 profile 与显式值。1.1.37 及更早的发布包不会设置
 - 说明：[Durable 执行](./capabilities.zh-CN.md#durable-执行)
 
 Phase 1 范围内本仓库**不包含** Helm durable-execution 工作负载。
