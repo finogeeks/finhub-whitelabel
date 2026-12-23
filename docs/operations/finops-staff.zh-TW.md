@@ -4,7 +4,7 @@
 
 **finops-staff** 為選用平台服務：告警接入、有界診斷、**人工核准**後的修復。不在使用者對話路徑上——停止或停用**不會**影響 FinHub 對話服務。
 
-客戶預設：**不啟用**（無 compose profile / `finopsStaff.enabled=false`）。
+客戶預設：**唯讀**。Compose 上，1.1.37 之後的發佈套件由 `apply-whitelabel.sh` 加入 `finops-staff` profile；1.1.37 及更早的發佈套件**不啟用**。Helm 上**不啟用**（`finopsStaff.enabled=false`）。
 
 ## 啟用
 

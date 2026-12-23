@@ -39,7 +39,7 @@ flowchart LR
 | Prometheus | No (optional `observability` compose profile or your cluster) | Scrape + rule evaluation |
 | Alertmanager | No (same) | Route alerts |
 | Grafana | No (same) | Dashboards |
-| finops-staff | No (`finops-staff` profile / Helm `finopsStaff.enabled`) | Diagnose + gated remediation |
+| finops-staff | Compose: read-only, in releases newer than 1.1.37 (`finops-staff` profile). Helm: no (`finopsStaff.enabled`) | Diagnose + gated remediation |
 
 ## Metrics endpoints and scrape auth
 

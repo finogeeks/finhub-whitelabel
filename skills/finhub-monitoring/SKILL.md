@@ -13,7 +13,7 @@ Apply **after** Phase 1 stack health from [`finhub-deploy`](../finhub-deploy/SKI
 ## Hard rules
 
 - **No secrets in chat or git** — report env **names** only; tokens live in `.env` or vault.
-- **finops-staff** stays **off** unless the operator asked; when enabling: `FINOPS_STAFF_POLICY_MODE=readonly`, `FINOPS_STAFF_AUTO_ACT_DISABLED=true`, `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false` unless operator explicitly overrides.
+- **finops-staff** stays **off** unless the operator asked or `apply-whitelabel.sh` added its read-only profile (releases newer than 1.1.37); when enabled: `FINOPS_STAFF_POLICY_MODE=readonly`, `FINOPS_STAFF_AUTO_ACT_DISABLED=true`, `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false` unless operator explicitly overrides.
 - **Never** enable `FINOPS_STAFF_AUTO_ACT_DISABLED=false` or closed-loop without explicit operator approval.
 - **No writes** to Prometheus/Alertmanager/Grafana/production `.env` without operator confirmation.
 - Do **not** link or name private vendor git URLs in customer-facing output.

@@ -331,4 +331,4 @@ finai-os-site（[finaios.ai](https://finaios.ai/zh-hans/products/finhub/) 上的
 
 ## 支持路径
 
-在此定制制品 → 按 [`docs/tarball.md`](./docs/tarball.md) 解压 tarball → [`docs/operations/install.zh-CN.md`](./docs/operations/install.zh-CN.md) 中的启动顺序 → `./scripts/apply-whitelabel.sh` → [`skills/finhub-verify`](./skills/finhub-verify/SKILL.md)。可选 finops-staff 默认关闭（[`docs/operations/finops-staff.zh-CN.md`](./docs/operations/finops-staff.zh-CN.md)）。除非明确要求，OAuth 保持关闭（[`deploy/oauth-provider.env.example`](./deploy/oauth-provider.env.example)）。
+在此定制制品 → 按 [`docs/tarball.md`](./docs/tarball.md) 解压 tarball → [`docs/operations/install.zh-CN.md`](./docs/operations/install.zh-CN.md) 中的启动顺序 → `./scripts/apply-whitelabel.sh` → [`skills/finhub-verify`](./skills/finhub-verify/SKILL.md)。finops-staff 告警诊断为只读；1.1.37 之后的发布包由 `apply-whitelabel.sh` 加入其 Compose profile，Helm 上默认关闭（[`docs/operations/finops-staff.zh-CN.md`](./docs/operations/finops-staff.zh-CN.md)）。除非明确要求，OAuth 保持关闭（[`deploy/oauth-provider.env.example`](./deploy/oauth-provider.env.example)）。

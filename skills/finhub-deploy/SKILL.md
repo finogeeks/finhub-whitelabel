@@ -123,9 +123,9 @@ That release command does all of the following. Do not perform them as separate 
 3. Admin bootstrap (create or reuse the bootstrap admin). The script prints the admin URL. If it writes a one-time password file, that file is mode `600`. Report the path and the mode only. Never print the password or a bearer token.
 4. `PUT` of `branding/platform-settings.json` (`product_name` and `login_hero` only).
 5. Logo upload from `branding/assets` through the admin logo API.
-6. Merge `deploy/durable-execution.env.example` from `$WL_REPO` into `deploy/.env` — sets `FLEET_COMPOSE_PROFILES` to include `durable-execution` (keeping operator-selected profiles) and documents default-off runtime gates.
+6. Durable-execution defaults in `deploy/.env` — adds `durable-execution` and `finops-staff` to `FLEET_COMPOSE_PROFILES` (keeping operator-selected profiles) and, when unset, sets `DURABLE_EXECUTION_MANAGED_ADMISSION=1`, `DURABLE_EXECUTION_DP_CHAT_START=1`, `AI_INFRA_RS_DURABILITY_D1=1`, and `G5_HOST_TOOL_INVOCATION=0`. Explicit values are kept. The script does not read `deploy/durable-execution.env.example`.
 
-If step 6 is missing from your release script, merge [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example) by hand before the next `fleet.sh up -d`, then re-run `apply-whitelabel.sh` after upgrading the offline release.
+Release 1.1.37 and older do not set the step 6 defaults. On those, compare [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example) with your release's `scripts/apply-whitelabel.sh` before merging anything by hand, and re-run `apply-whitelabel.sh` after upgrading the offline release.
 
 The compose file the script merges is named by the unpacked release README. Details of what the pin means: [`docs/persona-pack-pin.md`](../../docs/persona-pack-pin.md). What the PUT stores: [`docs/admin-and-whitelabel.md`](../../docs/admin-and-whitelabel.md).
 
@@ -139,13 +139,13 @@ Follow [`skills/finhub-verify/SKILL.md`](../finhub-verify/SKILL.md). The deploy 
 
 ## Opt-in, after the stack is up
 
-Default off. Enable only when the operator asks. The compose file name comes from the unpacked release README. These are not start commands and they are not a substitute for `./scripts/fleet.sh up -d`.
+Default off unless a bullet says otherwise. Enable only when the operator asks. The compose file name comes from the unpacked release README. These are not start commands and they are not a substitute for `./scripts/fleet.sh up -d`.
 
 - **Email** — [`docs/operations/email-channel.md`](../../docs/operations/email-channel.md). Self-host Reloop. Do not use Reloop Cloud for production.
-- **finops-staff** — [`docs/operations/finops-staff.md`](../../docs/operations/finops-staff.md). Keep `FINOPS_STAFF_AUTO_ACT_DISABLED=true` and `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`. Uncomment `FINOPS_STAFF_*` stubs, then re-run `./scripts/gen-secrets.sh` (names only on stdout).
+- **finops-staff** — [`docs/operations/finops-staff.md`](../../docs/operations/finops-staff.md). Releases newer than 1.1.37 add this profile in step 6, read-only; on older releases enable it only when asked. Keep `FINOPS_STAFF_AUTO_ACT_DISABLED=true` and `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`. Uncomment `FINOPS_STAFF_*` stubs, then re-run `./scripts/gen-secrets.sh` (names only on stdout).
 - **Monitoring** — [`skills/finhub-monitoring/SKILL.md`](../finhub-monitoring/SKILL.md).
 - **Identity OAuth** — [`deploy/oauth-provider.env.example`](../../deploy/oauth-provider.env.example). `OAUTH_PROVIDER_ENABLED=true` only when asked. Register the client with the tool the release README names. This skill does not deploy an embed worker.
-- **Durable execution gates** — shipped by default on Compose (coordinator profile on; gates in [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example) default to `0`). Change gates in `.env` and recreate containers; Helm durable workload is out of scope in this template.
+- **Durable execution gates** — background work started from chat is on by default on Compose (step 6). The OpenLoop, A2A, cron, and host-tool gates stay off; see [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example). Leave `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` at `0`: `1` stops scheduled follow-ups from being delivered. After changing gates in `.env`, run `./scripts/fleet.sh up -d`, then recreate tenant claws; Helm durable workload is out of scope in this template.
 - **Honeytokens** — [`skills/finhub-honeytokens-setup/SKILL.md`](../finhub-honeytokens-setup/SKILL.md), then [`skills/finhub-honeytokens-verify/SKILL.md`](../finhub-honeytokens-verify/SKILL.md).
 
 ## Troubleshooting
@@ -180,7 +180,7 @@ Add a volume wipe only when the operator agrees. This clone can stay.
 - `./scripts/fleet.sh up -d` is the only start command.
 - White-label is `./scripts/apply-whitelabel.sh "$WL_REPO"` after doctor is clean, then `finhub-verify`. Re-run it after every upgrade; it keeps copy and logo edited in Admin.
 - Upgrades refresh the bundled license from the new release (`upgrade-offline-release.sh`).
-- OAuth, email, finops-staff, honeytokens, and monitoring stay off unless asked. Do not enable unattended auto-act or closed-loop.
+- OAuth, email, honeytokens, and monitoring stay off unless asked. So does finops-staff, except where `apply-whitelabel.sh` adds its read-only profile. Do not enable unattended auto-act or closed-loop.
 - Release README wins only on compose file names.
 - Do not require `finhub-install-bundle.sh`.
 - Do not ask for the tarball URL or the unpack directory. Do ask for the white-label clone path and whether to use seed branding before cloning or applying.
