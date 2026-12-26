@@ -51,15 +51,24 @@
 #     `WARN_BASELINE_UNREADABLE` and does not adopt new defaults. `upgrade-env.sh`
 #     comments out `AUTH_MODE` lines that are not `mixed`, and `AGENT_MODE=emulated`,
 #     including `export` and leading-space forms, because those lines had no effect
-#     before (`COMMENTED_INERT_FLAG`); `doctor.sh` warns about both. `AUTH_MODE=local`
-#     is also commented out, and the site stays `mixed` as on main. After the upgrade,
-#     uncomment `AUTH_MODE=oidc` if you really use OIDC, or `AGENT_MODE=emulated` if
-#     you really use the emulated agent. `doctor.sh` queries `identity.identity_providers` for an enabled
-#     OIDC provider. Legacy per-service YAML edits migrate using the packed release
-#     Compose baseline and main's full precedence, including the old `.env`. When
-#     readers disagree, the upgrade writes per-service `CHATKIT_PIN_<SERVICE>_<ENV>`
-#     values. A documented env var beats a pin; editing this file does not. Delete
-#     the pin to adopt the shared value. Other previously ignored Compose `.env` lines still report
+#     before (`COMMENTED_INERT_FLAG`); `doctor.sh` warns about both. It also comments
+#     out `A2A_GATEWAY_EXTERNAL_ALLOW_PRIVATE_HOSTS` and
+#     `A2A_GATEWAY_EXTERNAL_ALLOW_HTTP`, because Compose did not pass those lines.
+#     `AUTH_MODE=local` is also commented out, and the site stays `mixed` as on main.
+#     After the upgrade, uncomment `AUTH_MODE=oidc` if you really use OIDC, or
+#     `AGENT_MODE=emulated` if you really use the emulated agent. `doctor.sh` queries
+#     `identity.identity_providers` for an enabled OIDC provider. Legacy per-service
+#     YAML edits migrate using the packed release Compose baseline and main's full
+#     precedence: a non-empty process env only when that deployment actually passed
+#     the variable, otherwise a non-empty Compose or Helm default that deployment
+#     injected, then the legacy file that reader mounted and consumed, then the
+#     default. The packed override mounts all of `./config` into ag-ui-server,
+#     identity-service, skill-service, and persona-service. When readers disagree,
+#     the upgrade writes per-service `CHATKIT_PIN_<SERVICE>_<ENV>` values. A documented
+#     env var beats a pin; editing this file does not. Delete the pin to adopt the
+#     shared value. The Helm chart applies `config/.legacy-helm-service-env.yaml`
+#     itself: `bundleOn` when `configBundle.enabled` is true, `bundleOff` when it is
+#     false. Other previously ignored Compose `.env` lines still report
 #     `NEWLY_ACTIVE_FLAG` when they now take effect. After editing this file,
 #     recreate the stack with `./scripts/fleet.sh up -d --force-recreate`.
 #
