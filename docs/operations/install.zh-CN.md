@@ -39,7 +39,7 @@
 ./scripts/preflight-env.sh
 ```
 
-仍有占位符或许可证缺失时，预检只列出**变量名**；**不要求** `LLM_API_KEY`。在 `<MIN_FEATURES_YAML_RELEASE>`+ 发布版上，预检（与 `doctor.sh`）还会校验 `config/features.yaml`，缺失、无法解析或含未知键时返回非零。预检还会拒绝无效的 `.env` `AUTH_MODE`（必须为 `local`、`oidc` 或 `mixed`），并在有效模式为 `oidc` 时发出警告。当 `config/features.yaml` 无法解析时（例如空文件或未闭合引号），读取该文件的服务会拒绝启动。预检更严格：还会拒绝运行时加载器仍可能接受的文件，包括使用 Tab 缩进的文档。失败则停下。
+仍有占位符或许可证缺失时，预检只列出**变量名**；**不要求** `LLM_API_KEY`。在 `<MIN_FEATURES_YAML_RELEASE>`+ 发布版上，预检（与 `doctor.sh`）还会校验 `config/features.yaml`，缺失、无法解析或含未知键时返回非零。预检还会拒绝无效的 `.env` `AUTH_MODE`（必须为 `local`、`oidc` 或 `mixed`，含 `export` 与行首空白形式），并在有效模式为 `oidc` 时发出警告。`doctor.sh` 会查询 PostgreSQL 中是否存在已启用的 OIDC 提供方，找到时不再发出崩溃循环警告。当 `config/features.yaml` 无法解析时（例如空文件或未闭合引号），读取该文件的服务会拒绝启动。预检更严格：还会拒绝运行时加载器仍可能接受的文件，包括使用 Tab 缩进的文档。失败则停下。
 
 ```bash
 ./scripts/load-images.sh

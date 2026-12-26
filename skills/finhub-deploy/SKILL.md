@@ -89,7 +89,7 @@ Continue with:
 ./scripts/preflight-env.sh
 ```
 
-Preflight lists variable **names** when something is still empty; it does **not** require `LLM_API_KEY`. On offline release `<MIN_FEATURES_YAML_RELEASE>`+, preflight also validates `config/features.yaml` and fails non-zero if it is missing, unparseable, or contains unknown keys. Preflight also rejects an invalid `.env` `AUTH_MODE` (must be `local`, `oidc`, or `mixed`) and warns when the effective mode is `oidc`. Reader services refuse to start when `config/features.yaml` cannot be parsed, such as an empty file or an unterminated quote. Preflight is stricter and also rejects files the runtime loader may still accept, including a tab-indented document. If it fails, stop. Do not start the fleet.
+Preflight lists variable **names** when something is still empty; it does **not** require `LLM_API_KEY`. On offline release `<MIN_FEATURES_YAML_RELEASE>`+, preflight also validates `config/features.yaml` and fails non-zero if it is missing, unparseable, or contains unknown keys. Preflight also rejects an invalid `.env` `AUTH_MODE` (must be `local`, `oidc`, or `mixed`), including `export` and leading-space forms, and warns when the effective mode is `oidc`. `doctor.sh` checks PostgreSQL for an enabled OIDC provider and stops the crash-loop warning when one exists. Reader services refuse to start when `config/features.yaml` cannot be parsed, such as an empty file or an unterminated quote. Preflight is stricter and also rejects files the runtime loader may still accept, including a tab-indented document. If it fails, stop. Do not start the fleet.
 
 ### 4. Images and the only start command
 

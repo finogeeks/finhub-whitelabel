@@ -50,10 +50,16 @@
 #     `config/.features.yaml.shipped` cannot be read, the merge reports
 #     `WARN_BASELINE_UNREADABLE` and does not adopt new defaults. `upgrade-env.sh`
 #     comments out `AUTH_MODE` lines that are not `mixed`, and `AGENT_MODE=emulated`,
-#     because those lines had no effect before (`COMMENTED_INERT_FLAG`); `doctor.sh`
-#     warns about both. After the upgrade, uncomment the line if you really use OIDC
-#     or the emulated agent. Other previously ignored Compose `.env` lines still
-#     report `NEWLY_ACTIVE_FLAG` when they now take effect. After editing this file,
+#     including `export` and leading-space forms, because those lines had no effect
+#     before (`COMMENTED_INERT_FLAG`); `doctor.sh` warns about both. `AUTH_MODE=local`
+#     is also commented out, and the site stays `mixed` as on main. After the upgrade,
+#     uncomment `AUTH_MODE=oidc` if you really use OIDC, or `AGENT_MODE=emulated` if
+#     you really use the emulated agent. `doctor.sh` checks PostgreSQL for an enabled
+#     OIDC provider. Legacy per-service YAML edits migrate only for the services that
+#     read those files on main Compose; when readers disagree, Compose keeps the
+#     other services as they were with per-service `CHATKIT_PIN_<SERVICE>_<ENV>`
+#     values. Other previously ignored Compose `.env` lines still report
+#     `NEWLY_ACTIVE_FLAG` when they now take effect. After editing this file,
 #     recreate the stack with `./scripts/fleet.sh up -d --force-recreate`.
 #
 # Boundaries:
