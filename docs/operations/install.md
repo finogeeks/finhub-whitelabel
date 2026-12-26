@@ -39,7 +39,7 @@ Set `APP_URL` for your hostname when the release example still has a placeholder
 ./scripts/preflight-env.sh
 ```
 
-Preflight lists **variable names only** when a placeholder or the license is still missing. It does **not** require `LLM_API_KEY`. On release `<MIN_FEATURES_YAML_RELEASE>`+, preflight (and `doctor.sh`) also validates `config/features.yaml` and fails non-zero if it is missing or unparseable. If it fails, stop.
+Preflight lists **variable names only** when a placeholder or the license is still missing. It does **not** require `LLM_API_KEY`. On release `<MIN_FEATURES_YAML_RELEASE>`+, preflight (and `doctor.sh`) also validates `config/features.yaml` and fails non-zero if it is missing, unparseable, or contains unknown keys. Preflight also rejects an invalid `.env` `AUTH_MODE` (must be `local`, `oidc`, or `mixed`) and warns when the effective mode is `oidc`. Every reader service refuses to start on a broken `config/features.yaml`. If preflight fails, stop.
 
 ```bash
 ./scripts/load-images.sh

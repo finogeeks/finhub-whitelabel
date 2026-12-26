@@ -31,8 +31,8 @@
 #     which `upgrade-env.sh` preserves on purpose. Because `.env` wins over `config/features.yaml`,
 #     a YAML opt-out (`false`) has no effect on those upgraded sites until you remove those two
 #     lines from `.env` (letting YAML take over) or set them to `0`.
-#   - `upgrade-offline-release.sh` (`upgrade-features-yaml.py`) preserves customized leaf values
-#     and the `# whitelabel-defaults-applied: durable_execution` marker across upgrades.
+#   - `upgrade-offline-release.sh` (`upgrade-features-yaml.py`) three-way merges customized
+#     leaf values and the `# whitelabel-defaults-applied: durable_execution` marker across upgrades.
 #   - Bind-mounted `config/features.yaml` edits do not recreate containers under plain `up -d`.
 #     After `apply-whitelabel.sh`, run `./scripts/fleet.sh up -d --force-recreate` and then
 #     recreate tenant claws so `AI_INFRA_RS_DURABILITY_D1` reaches them. After a single-flag edit,
@@ -40,8 +40,14 @@
 #     `identity-service` reloads YAML live so Admin can show the new value before other services
 #     are recreated).
 #   - `preflight-env.sh` and `doctor.sh` validate `config/features.yaml` and fail non-zero if
-#     missing or invalid; in production (`NODE_ENV=production`), services refuse to start on
-#     broken YAML.
+#     missing, unparseable, or containing unknown keys. Preflight also rejects an invalid
+#     `.env` `AUTH_MODE` (must be `local`, `oidc`, or `mixed`) and warns when the effective
+#     mode is `oidc`. Every reader service refuses to start on a broken `config/features.yaml`.
+#   - `upgrade-offline-release.sh` three-way merges `config/features.yaml` against
+#     `config/.features.yaml.shipped`: untouched defaults adopt the new release
+#     (`UPDATE_DEFAULT`), customer edits carry forward (`CARRY_FEATURE`), and a second
+#     upgrade run keeps post-upgrade edits (`KEEP_TARGET_EDIT`). `upgrade-env.sh` reports
+#     `NEWLY_ACTIVE_FLAG` when a previously ignored Compose `.env` line now takes effect.
 #
 # Boundaries:
 #   - `config/services.yaml` owns service discovery plus `features.honeytokens` and
@@ -63,6 +69,9 @@ rollout:
   durable_execution:
     # whitelabel-defaults-applied: durable_execution
     managed_admission: true
+    # White-label `true` applies to ag-ui-server, durable-execution, and identity-service.
+    # In this release the orchestrator ignores both this key and the shared `.env`
+    # `DURABLE_EXECUTION_DP_CHAT_START` line, so chat turns do not start background work.
     dp_chat_start: true
 
   # OpenLoop durability (G3-G4) — stay false by default

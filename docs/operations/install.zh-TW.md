@@ -39,7 +39,7 @@
 ./scripts/preflight-env.sh
 ```
 
-仍有預留字或授權缺失時，預檢只列出**變數名稱**；**不要求** `LLM_API_KEY`。在 `<MIN_FEATURES_YAML_RELEASE>`+ 發佈版上，預檢（與 `doctor.sh`）還會檢核 `config/features.yaml`，缺失或語法無效時回傳非零。失敗則停下。
+仍有預留字或授權缺失時，預檢只列出**變數名稱**；**不要求** `LLM_API_KEY`。在 `<MIN_FEATURES_YAML_RELEASE>`+ 發佈版上，預檢（與 `doctor.sh`）還會檢核 `config/features.yaml`，缺失、無法解析或含未知鍵時回傳非零。預檢還會拒絕無效的 `.env` `AUTH_MODE`（必須為 `local`、`oidc` 或 `mixed`），並在有效模式為 `oidc` 時發出警告。所有讀取該檔案的服務在 `config/features.yaml` 損壞時都會拒絕啟動。失敗則停下。
 
 ```bash
 ./scripts/load-images.sh

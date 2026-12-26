@@ -191,7 +191,7 @@ FinHub 的工作層與超級 AI 代理工作台同一類互動。由 Finogeeks �
 在 **`<MIN_FEATURES_YAML_RELEASE>`+** 版本中，執行時 rollout 與 operator 開關統一由離線發佈套件提供的單一 **`config/features.yaml`** 管理（參考範本：[`deploy/features.yaml.example`](../deploy/features.yaml.example)）。在 Compose 上**不要**在 `.env` 中鎖定預設開關值。在 Helm 上，映像內建 `config/features.yaml` 預設值（保持 `configBundle.enabled: false`），維運覆寫請使用 **`servicesEnv.<service>.<FLAG>`**（見 [`deploy/helm/README.zh-TW.md`](../deploy/helm/README.zh-TW.md)）。
 
 - **優先順序：** 顯式非空 env 覆寫 **>** `config/dev.yaml`（僅本機開發 `NODE_ENV !== "production"`，可疊加 `services.ag-ui-server.enforce_registered_agent`、`services.ag-ui-server.mcp_ui_proxy.require_mcp_servers_allowlist` 與 `services.conversation-store.multi_tenant`）**>** `config/features.yaml` **>** 舊版單服務 YAML 回退 **>** 程式碼預設值。
-- **檢核與失敗語意：** `preflight-env.sh` 與 `doctor.sh` 會檢核 `config/features.yaml`，缺失或語法錯誤時回傳非零；生產環境（`NODE_ENV=production`）下 YAML 損壞時服務拒絕啟動。
+- **檢核與失敗語意：** `preflight-env.sh` 與 `doctor.sh` 會檢核 `config/features.yaml`，缺失、無法解析或含未知鍵時回傳非零。預檢還會拒絕無效的 `.env` `AUTH_MODE`（必須為 `local`、`oidc` 或 `mixed`），並在有效模式為 `oidc` 時發出警告（已啟用的 OIDC 提供方保存在 PostgreSQL 中，離線無法核驗）。所有讀取該檔案的服務在 `config/features.yaml` 損壞時都會拒絕啟動。
 - **YAML 1.1 引號規則：** YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 列舉字串必須加雙引號（如 `conversation_lease_mode: "off"`、`claw_contract_handshake: "warn"`）。
 - **`config/services.yaml` 邊界：** 服務探索以及 `features.honeytokens`、`features.auth_fabric`（`enabled`、`mode`、`enforcement_proxy_enabled`）保留在 `config/services.yaml`。
 - **`.env` 邊界：** 金鑰、公開 URL、`FLEET_COMPOSE_PROFILES`、Rust FinClaw 的 `AI_INFRA_RS_DURABILITY_D1`（FinClaw 仍讀 env）、`FINOPS_STAFF_*`、豁免執行時固定值（`FINCLAW_GUEST_FLAT_WORKSPACE=1`；Compose 透過 `init-env.sh` 與 Compose 檔案預設值 `${PLATFORM_POOL_ISOLATION_READY:-1}` 共同啟用 `PLATFORM_POOL_ISOLATION_READY=1`），以及暫時性應急覆寫。
@@ -201,7 +201,7 @@ FinHub 的工作層與超級 AI 代理工作台同一類互動。由 Finogeeks �
 `./scripts/fleet.sh` 從 `deploy/.env` 讀取 `FLEET_COMPOSE_PROFILES`。若**未設定**，發佈預設只有 `persona-skill` 與 `claw-fleet-manager`。離線發佈中的 [`./scripts/apply-whitelabel.sh`](./operations/install.zh-TW.md) 會保留你已選的 profile（`email`、`monitoring`、`auth-fabric` 等），並完成以下操作：
 
 1. 將 `durable-execution`（以及 `readonly` 模式的 `finops-staff`，維持 `FINOPS_STAFF_AUTO_ACT_DISABLED=true` 與 `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`）合併進 `deploy/.env` 的 `FLEET_COMPOSE_PROFILES`。見 [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)。
-2. 在 `${DEPLOY_ROOT}/config/features.yaml` 的 `rollout.durable_execution:` 下方寫入 `# whitelabel-defaults-applied: durable_execution` 標記，並將無行內註解的 `managed_admission: false` / `dp_chat_start: false` 翻為 `true` — 除非 `.env` 顯式關閉（`DURABLE_EXECUTION_MANAGED_ADMISSION=0`/`false`/`no`/`off` 或 `DURABLE_EXECUTION_DP_CHAT_START=0`/`false`/`no`/`off`），此時 `.env` 與對應 YAML 鍵均維持 `false`。重複執行時，只要該標記存在（或任一鍵已為 `true`），`apply-whitelabel.sh` **絕不會**把 `false` 翻回 `true`；在沒有標記時，某一列上的行內註解**只保護該列本身**，不會保護另一個鍵。**在 YAML 中手動關閉時請保留該標記列** — 刪除標記會在下次套用時重新開啟白標預設。從早於 `features.yaml` 的舊版本升級而來的既有白標站點，其 `.env` 中仍保留 `DURABLE_EXECUTION_MANAGED_ADMISSION=1` 和 `DURABLE_EXECUTION_DP_CHAT_START=1`（`upgrade-env.sh` 刻意保留）；由於 `.env` 優先於 `config/features.yaml`，在將這些列從 `.env` 刪除或改為 `0` 之前，在 YAML 中設為 `false` 不會生效。
+2. 在 `${DEPLOY_ROOT}/config/features.yaml` 的 `rollout.durable_execution:` 下方寫入 `# whitelabel-defaults-applied: durable_execution` 標記，並將無行內註解的 `managed_admission: false` / `dp_chat_start: false` 翻為 `true`（白標站點上 `dp_chat_start: true` 仍對 ag-ui-server、durable-execution 與 identity-service 生效；orchestrator 會忽略 `config/features.yaml` 與共用 `.env` 中的該開關，因此對話輪次不會啟動背景工作） — 除非 `.env` 顯式關閉（`DURABLE_EXECUTION_MANAGED_ADMISSION=0`/`false`/`no`/`off` 或 `DURABLE_EXECUTION_DP_CHAT_START=0`/`false`/`no`/`off`），此時 `.env` 與對應 YAML 鍵均維持 `false`。重複執行時，只要該標記存在（或任一鍵已為 `true`），`apply-whitelabel.sh` **絕不會**把 `false` 翻回 `true`；在沒有標記時，某一列上的行內註解**只保護該列本身**，不會保護另一個鍵。**在 YAML 中手動關閉時請保留該標記列** — 刪除標記會在下次套用時重新開啟白標預設。從早於 `features.yaml` 的舊版本升級而來的既有白標站點，其 `.env` 中仍保留 `DURABLE_EXECUTION_MANAGED_ADMISSION=1` 和 `DURABLE_EXECUTION_DP_CHAT_START=1`（`upgrade-env.sh` 刻意保留）；由於 `.env` 優先於 `config/features.yaml`，在將這些列從 `.env` 刪除或改為 `0` 之前，在 YAML 中設為 `false` 不會生效。
 3. 未設定時在 `.env` 中寫入 `AI_INFRA_RS_DURABILITY_D1=1`，供 Rust FinClaw 廣播 D1 持久能力。
 4. 其餘 G4 OpenLoop/A2A、cron 切換、FinClaw D2/D3 及工作階段租約閘門在 `config/features.yaml` 中維持**關閉**（若舊版 `.env` 曾開啟，僅提示不改寫）。
 
@@ -233,7 +233,7 @@ rollout:
 | `config/features.yaml` 路徑 | 應急 env 覆寫 | 作用 |
 |-----------------------------|--------------|------|
 | `rollout.durable_execution.managed_admission` | `DURABLE_EXECUTION_MANAGED_ADMISSION` | G1/G2 主開關 — 託管 durable-run 准入（白標預設 `true`） |
-| `rollout.durable_execution.dp_chat_start` | `DURABLE_EXECUTION_DP_CHAT_START` | G3 對話觸發背景工作流（`chat-background-v1`；白標預設 `true`） |
+| `rollout.durable_execution.dp_chat_start` | `DURABLE_EXECUTION_DP_CHAT_START` | G3（`chat-background-v1`；白標預設 `true`）。對 ag-ui-server、durable-execution 與 identity-service 生效。orchestrator 會忽略 `config/features.yaml` 與共用 `.env` 中的該開關，因此對話輪次不會啟動背景工作。 |
 | `rollout.open_loop.publication_effect_keys` | `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | G4 OpenLoop inbox effect keys（預設 `false`） |
 | `rollout.open_loop.durable_outbox_handoff` | `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | G4 OpenLoop durable outbox 交接 — outbox 消費者接線前維持 `false` |
 | `rollout.a2a_gateway.delegated_task_control` | `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | G4 A2A 委派任務控制；啟用前須設定 `A2A_DELEGATED_TASK_STORE_PATH` |

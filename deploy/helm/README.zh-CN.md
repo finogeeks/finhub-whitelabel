@@ -57,7 +57,7 @@ servicesEnv:
     OAUTH_PROVIDER_ENABLED: "true"
 ```
 
-YAML 中 `"true"`、`"false"`、`"off"`、`"on"`、`"yes"`、`"no"` 等字符串必须加双引号。写入 `servicesEnv` 的开关会覆盖 `config/features.yaml`（在管理端 → System Capabilities 中显示为 `source: "env"`、`locked_by_env: true`）。基础发布 Chart 会向 claw 运行时注入 `FINCLAW_GUEST_FLAT_WORKSPACE=1` 并通过 `values.generated.yaml` 设置 `CONVERSATION_STORE_MULTI_TENANT: "true"`（而 `config/features.yaml` 面向 Compose 将 `multi_tenant` 与 `require_mcp_servers_allowlist` 默认设为 `false`）；`operator.identity.platform_pool_isolation_ready` 在 `config/features.yaml` 中保持 `false`，使未主动启用的 Kubernetes 集群保持平台池副本为 `0`。
+YAML 中 `"true"`、`"false"`、`"off"`、`"on"`、`"yes"`、`"no"` 等字符串必须加双引号。写入 `servicesEnv` 的开关会覆盖 `config/features.yaml`（在管理端 → System Capabilities 中显示为 `source: "env"`、`locked_by_env: true`）。orchestrator 不从 `config/features.yaml` 读取 `rollout.durable_execution.dp_chat_start`；若要覆盖该服务，请使用 `servicesEnv.orchestrator.DURABLE_EXECUTION_DP_CHAT_START`。基础发布 Chart 会向 claw 运行时注入 `FINCLAW_GUEST_FLAT_WORKSPACE=1` 并通过 `values.generated.yaml` 设置 `CONVERSATION_STORE_MULTI_TENANT: "true"`（而 `config/features.yaml` 面向 Compose 将 `multi_tenant` 与 `require_mcp_servers_allowlist` 默认设为 `false`）；`operator.identity.platform_pool_isolation_ready` 在 `config/features.yaml` 中保持 `false`，使未主动启用的 Kubernetes 集群保持平台池副本为 `0`。
 
 ## Persona sync Job（先 dry-run）
 

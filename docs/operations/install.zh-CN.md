@@ -39,7 +39,7 @@
 ./scripts/preflight-env.sh
 ```
 
-仍有占位符或许可证缺失时，预检只列出**变量名**；**不要求** `LLM_API_KEY`。在 `<MIN_FEATURES_YAML_RELEASE>`+ 发布版上，预检（与 `doctor.sh`）还会校验 `config/features.yaml`，缺失或语法无效时返回非零。失败则停下。
+仍有占位符或许可证缺失时，预检只列出**变量名**；**不要求** `LLM_API_KEY`。在 `<MIN_FEATURES_YAML_RELEASE>`+ 发布版上，预检（与 `doctor.sh`）还会校验 `config/features.yaml`，缺失、无法解析或含未知键时返回非零。预检还会拒绝无效的 `.env` `AUTH_MODE`（必须为 `local`、`oidc` 或 `mixed`），并在有效模式为 `oidc` 时发出警告。所有读取该文件的服务在 `config/features.yaml` 损坏时都会拒绝启动。失败则停下。
 
 ```bash
 ./scripts/load-images.sh

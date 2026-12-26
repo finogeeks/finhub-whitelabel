@@ -10,7 +10,7 @@ FinHub 管理端已经可以改 Logo、文案，并拉取预置技能。本仓�
 
 | 层 | 内容在哪 | 谁来改 | 重新应用或升级后是否保留 |
 | --- | --- | --- | --- |
-| **L0 — 发布包** | 离线发布包：镜像、compose/Helm、`.env.example`（含随包 license）、`config/features.yaml`（自 `<MIN_FEATURES_YAML_RELEASE>`+ 起）、`config/services.yaml` | 供应商 | 由下一个发布包替换。`.env` 里的密钥会保留；未改动的旧版默认开关行由 `upgrade-env.sh` 迁移（绝不清理 `DURABLE_EXECUTION_*`、`FINCLAW_GUEST_FLAT_WORKSPACE` 与 `PLATFORM_POOL_ISOLATION_READY`）；随包 license 随新发布包刷新。`upgrade-offline-release.sh` 会自动保留自定义 `config/features.yaml` 修改与 `# whitelabel-defaults-applied: durable_execution` 标记。 |
+| **L0 — 发布包** | 离线发布包：镜像、compose/Helm、`.env.example`（含随包 license）、`config/features.yaml`（自 `<MIN_FEATURES_YAML_RELEASE>`+ 起）、`config/services.yaml` | 供应商 | 由下一个发布包替换。`.env` 里的密钥会保留；未改动的旧版默认开关行由 `upgrade-env.sh` 迁移（绝不清理 `DURABLE_EXECUTION_*`、`FINCLAW_GUEST_FLAT_WORKSPACE` 与 `PLATFORM_POOL_ISOLATION_READY`）；随包 license 随新发布包刷新。`upgrade-offline-release.sh` 会对 `config/features.yaml` 做三方合并（未改动的默认值采纳新版本默认；客户修改与 `# whitelabel-defaults-applied: durable_execution` 标记一并保留；再次运行升级时保留升级后的修改）。 |
 | **L1 — 本仓库** | `branding/`、`persona-templates.json`、`deploy/compose/` 与 `deploy/helm/` 覆盖层、`deploy/enabled-capabilities.json`（另含仅供参考的 `deploy/features.yaml.example` 与 `deploy/durable-execution.env.example`，`apply-whitelabel.sh` 不直接读取这两个示例文件） | 你们的 fork，用 Git 管理 | 每次升级或仓库改动后，重新执行 `./scripts/apply-whitelabel.sh "$WL_REPO"`。 |
 | **L2 — 管理端** | identity `platform_settings`、租户、技能、模型 | 运维，在运行时修改 | 保留。重新应用不会覆盖在管理端改过的文案或 Logo。 |
 
