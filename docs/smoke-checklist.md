@@ -48,7 +48,7 @@ Short companion after `./scripts/doctor.sh` is clean and `./scripts/apply-whitel
 
 ## OAuth (only if Phase 1.5 ran)
 
-- [ ] `OAUTH_PROVIDER_ENABLED=true` and issuer URLs match your host.
+- [ ] `operator.identity.oauth_provider_enabled: true` in `config/features.yaml` (or explicit `OAUTH_PROVIDER_ENABLED=true` override) and issuer URLs match your host.
 - [ ] OAuth authorize endpoint does not return "provider disabled" 404.
 
 ## Honeytokens (only if the release config enrolls tenants)

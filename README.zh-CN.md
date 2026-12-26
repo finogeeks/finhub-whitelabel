@@ -80,7 +80,7 @@
 
 **使用场景。** 你拥有两个智能体：一个用于日常问答的 FinClaw 智能体，一个用于写代码的 Codex 智能体。你请 FinClaw 智能体修复一个报错的脚本。它在自己的列表里看到你的 Codex 智能体，通过 FinHub 网关用签名 A2A 把编码任务交给它，工作始终留在你自己的智能体之间。它不能把任务交给其他用户的智能体，也不能调用自己。
 
-由 FinClaw 智能体发起这类委派；其他框架上的智能体与外部 A2A 智能体负责接收。每次委派是一轮、只在一个用户之内。随附配置开启兄弟列表；它可以关闭，未设置时代码默认关闭。相关文档：[异步 Actor 模式](./docs/capabilities.zh-CN.md#异步-actor-模式)，以及 [`docs/acceptance.zh-CN.md`](./docs/acceptance.zh-CN.md#渠道) 中的 AA-05 与 CH-07 行。
+由 FinClaw 智能体发起这类委派；其他框架上的智能体与外部 A2A 智能体负责接收。每次委派是一轮、只在一个用户之内。FinClaw 对话轮次默认始终携带兄弟列表。相关文档：[异步 Actor 模式](./docs/capabilities.zh-CN.md#异步-actor-模式)，以及 [`docs/acceptance.zh-CN.md`](./docs/acceptance.zh-CN.md#渠道) 中的 AA-05 与 CH-07 行。
 
 ## Super Agent 工作层
 
@@ -268,7 +268,9 @@ deploy/
   compose/                     # 挂载、PERSONA_TEMPLATE_CONFIG_PATH、同步 profile
   helm/                        # values + ConfigMap 模板
   monitoring/                  # Prometheus / Alertmanager / Grafana 片段
-  oauth-provider.env.example   # 仅按需启用的 OAuth
+  oauth-provider.env.example   # 仅按需启用的 OAuth（开关在 features.yaml）
+  features.yaml.example        # 白标 config/features.yaml 结构与默认值
+  durable-execution.env.example # Compose durable profile 与注释应急覆盖
 docs/
   assets/                      # README 动图、MP4、架构图与产品视觉
   platform.zh-CN.md            # 产品导览（en / zh-CN / zh-TW）
@@ -297,8 +299,9 @@ skills/
   finhub-honeytokens-verify/SKILL.md
   finhub-brand/SKILL.md        # 品牌校验 + 静态登录预览
 scripts/
-  validate-artifacts.sh        # 文件存在 + JSON + 品牌校验
+  validate-artifacts.sh        # 文件存在 + JSON + 品牌与开关校验
   validate-branding.py
+  validate-flags.py
   preview-login.py
   capture-preview-screenshots.py
 tests/                         # 品牌校验器的 pytest

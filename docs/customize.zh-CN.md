@@ -49,17 +49,18 @@
 
 仅在需要将 Identity 作为 OAuth 提供方用于 embed 或第三方 RP 时：
 
-- 将 [`deploy/oauth-provider.env.example`](../deploy/oauth-provider.env.example) 复制到发布环境
+- 在 `config/features.yaml` 中将 `operator.identity.oauth_provider_enabled` 设为 `true`（或在 `.env` 中显式覆盖 `OAUTH_PROVIDER_ENABLED=true`），并按 [`deploy/oauth-provider.env.example`](../deploy/oauth-provider.env.example) 配置 `OAUTH_ISSUER` / `OAUTH_LOGIN_URL`
 - 遵循 [`skills/finhub-deploy/SKILL.md`](../skills/finhub-deploy/SKILL.md) 中的 **Phase 1.5**
 
 默认 FinHub 白标路径**不**需要 OAuth。
 
-## 7. Durable 执行（Compose 默认）
+## 7. 功能开关与 Durable 执行（Compose 默认）
 
-白标 Compose 默认部署 `durable-execution` profile；运行时门控在 `.env` 中设置前保持关闭。
+共享运行时 rollout 与 operator 开关统一由 **`config/features.yaml`** 管理（优先级：显式非空 env 覆盖 > `config/features.yaml` > 代码默认值；YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 枚举字符串必须加双引号）。`features.honeytokens` 与 `features.auth_fabric` 保留在 `config/services.yaml`。
 
-- 规范块：[`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
-- `apply-whitelabel.sh` 会合并到 `deploy/.env` 并保留你已选的 profile
+- 白标参考 `config/features.yaml`：[`deploy/features.yaml.example`](../deploy/features.yaml.example)
+- Compose profile 与应急 `.env` 覆盖参考：[`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
+- `apply-whitelabel.sh` 会将 `durable-execution`（与 `readonly` 模式的 `finops-staff`）合并入 `FLEET_COMPOSE_PROFILES`，在 `${DEPLOY_ROOT}/config/features.yaml` 中开启 `rollout.durable_execution.managed_admission: true` 与 `dp_chat_start: true`（保留运维显式 `.env` 覆盖），并在未设置时写入 `AI_INFRA_RS_DURABILITY_D1=1` — 不在 `.env` 中锁定默认开关
 - 说明：[Durable 执行](./capabilities.zh-CN.md#durable-执行)
 
 Phase 1 范围内本仓库**不包含** Helm durable-execution 工作负载。

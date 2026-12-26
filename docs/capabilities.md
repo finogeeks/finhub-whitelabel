@@ -4,7 +4,7 @@
 
 Customer tour (chat, admin, skills, deploy tracks): [platform.md](./platform.md). This page is the operator inventory of what a FinHub deployment supports. FinHub is the governance and work plane. It integrates **FinClaw** (the runtime it runs today), adapter slots for **Hermes**, **Codex**, **dsh**, **pi-agent**, and **openclaw**, and **FinSafe** as the confinement boundary. Policy, identity, audit, and skills stay on FinHub when the harness changes.
 
-This repository is the white-label template (branding, persona pack, deploy overlays, and these docs). Application images and `config/services.yaml` ship in the vendor offline release. Where a control's default lives in that release, this page says so. It does not turn features on.
+This repository is the white-label template (branding, persona pack, deploy overlays, and these docs). Application images, `config/features.yaml`, and `config/services.yaml` ship in the vendor offline release. Where a control's default lives in that release, this page says so. It does not turn features on.
 
 Product page: [FinHub on finaios.ai](https://finaios.ai/en/products/finhub/). Release images may still use the legacy name `chatkit`.
 
@@ -50,7 +50,7 @@ Leave these off unless the operator asks, because each one needs an account or s
 | Approval resolve token | Generated when empty | No | [Async actor pattern](#async-actor-pattern) |
 | Open-loop wake secret | Generated | No | [Open loop](#open-loop) |
 | Super Agent work layer | Work model of the platform; confirm screens in your release | No | [Super Agent](#super-agent-work-layer) |
-| Durable execution (coordinator + Restate) | **On** for white-label Compose (`durable-execution` profile); runtime gates default **off** | No | [Durable execution](#durable-execution) |
+| Durable execution (coordinator + Restate) | **On** for white-label Compose (`durable-execution` profile); `apply-whitelabel.sh` enables `managed_admission` + `dp_chat_start` in `config/features.yaml` and `AI_INFRA_RS_DURABILITY_D1=1` in `.env`; G4/D2/D3/lease gates stay **off** | No | [Durable execution](#durable-execution) |
 | Honeytokens | Shipped `enabled: false`, `tenants: {}` | No account, but scanners and a real tenant list are required | [Honeytokens](#honeytokens) |
 | OAuth provider | Off | Relying party | [Deploy skill](../skills/finhub-deploy/SKILL.md) Phase 1.5 |
 | Reloop email | Off | Reloop self-host | [Email channel](./operations/email-channel.md) |
@@ -184,47 +184,71 @@ Inbox, push, and channel delivery are how a result reaches a person who is not w
 
 White-label installs **deploy** the durable-execution stack by default on **Docker Compose**: Restate (already in the base fleet) plus the `durable-execution` Compose profile for the host coordinator. **Helm is out of scope for Phase 1** — the template has no `durable-execution` workload chart; Kubernetes operators follow release notes separately.
 
-Runtime experimental gates stay **off** in the release YAML and in this template until you turn them on. Deploying the containers does not enable managed admission, report-v1, OpenLoop handoffs, or A2A delegated task control.
+### Shared `config/features.yaml` and precedence
 
-### Compose profile
+Runtime rollout and operator flags live in a single shared **`config/features.yaml`** shipped by the offline release (reference white-label overlay: [`deploy/features.yaml.example`](../deploy/features.yaml.example)). Do **not** lock default flag values in `.env`.
 
-`./scripts/fleet.sh` reads `FLEET_COMPOSE_PROFILES` from `deploy/.env`. When that variable is **unset**, the release default is only `persona-skill` and `claw-fleet-manager`. White-label therefore sets an explicit list that **includes** `durable-execution` and **preserves** any profiles you add later (for example `email`, `finops-staff`, `observability`, `auth-fabric`).
+- **Precedence:** explicit non-empty env override **>** `config/features.yaml` **>** code default. In local dev (`NODE_ENV !== "production"`), `config/dev.yaml` may overlay local-only defaults (`conversation_store.multi_tenant: false`, `ag_ui.require_mcp_servers_allowlist: false`).
+- **YAML 1.1 quoting rule:** always double-quote `"off"`, `"on"`, `"yes"`, and `"no"` string enum values in YAML (for example `conversation_lease_mode: "off"`, `claw_contract_handshake: "warn"`).
+- **`config/services.yaml` boundary:** service discovery plus `features.honeytokens` and `features.auth_fabric` (`enabled`, `mode`, `enforcement_proxy_enabled`) stay in `config/services.yaml`.
+- **`.env` boundary:** secrets, public URLs, `FLEET_COMPOSE_PROFILES`, Rust FinClaw `AI_INFRA_RS_DURABILITY_D1` (FinClaw reads env vars), `FINOPS_STAFF_*`, exempted runtime pins (`FINCLAW_GUEST_FLAT_WORKSPACE=1`; Compose `PLATFORM_POOL_ISOLATION_READY=1` via `init-env.sh`), and temporary emergency incident overrides.
 
-[`./scripts/apply-whitelabel.sh`](./operations/install.md) (offline release) merges [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example) from this repo into your `deploy/.env` without dropping operator-selected profiles.
+### Compose profile and `apply-whitelabel.sh`
 
-### One `.env` block for gates
+`./scripts/fleet.sh` reads `FLEET_COMPOSE_PROFILES` from `deploy/.env`. When that variable is **unset**, the release default is only `persona-skill` and `claw-fleet-manager`. [`./scripts/apply-whitelabel.sh`](./operations/install.md) (offline release) preserves operator-selected profiles (`email`, `monitoring`, `auth-fabric`, …) and:
 
-Copy or merge the block below into `deploy/.env` (the example file in this repo is the canonical source). Values are `0` or `1` (`false` / `true` also work where the release parsers accept them).
+1. Merges `durable-execution` (and `finops-staff` in `readonly`, with `FINOPS_STAFF_AUTO_ACT_DISABLED=true` and `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`) into `FLEET_COMPOSE_PROFILES` in `deploy/.env`. See [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example).
+2. Updates `${DEPLOY_ROOT}/config/features.yaml` to set `rollout.durable_execution.managed_admission: true` and `rollout.durable_execution.dp_chat_start: true` — without writing those defaults to `.env`, so any explicit operator `.env` override (such as `DURABLE_EXECUTION_DP_CHAT_START=0`) stays untouched and still wins.
+3. Sets `AI_INFRA_RS_DURABILITY_D1=1` in `.env` when unset so Rust FinClaw advertises D1 durability for chat-started background workflows.
+4. Leaves G4 OpenLoop/A2A, cron-cutover, FinClaw D2/D3, and conversation lease gates **off** in `config/features.yaml` (and reports any legacy `.env` overrides without modifying them).
 
-**Precedence (Phase 1 release):** explicit `.env` **wins** over `config/durable-execution.yaml`, `config/open-loop.yaml`, and `config/a2a-gateway.yaml`. An explicit `0` or `false` turns a YAML `true` off. Unset means no env opinion — the YAML default applies (all experimental gates default to off). After edits, recreate affected services with `./scripts/fleet.sh up -d`.
+After edits to `config/features.yaml` or `.env`, recreate affected services with `./scripts/fleet.sh up -d` (and recreate tenant claws when changing `AI_INFRA_RS_DURABILITY_D*`).
 
-```bash
-FLEET_COMPOSE_PROFILES=persona-skill,claw-fleet-manager,durable-execution
-DURABLE_EXECUTION_MANAGED_ADMISSION=0
-DURABLE_EXECUTION_REPORT_V1_PILOT=0
-OPEN_LOOP_PUBLICATION_EFFECT_KEYS=0
-OPEN_LOOP_DURABLE_OUTBOX_HANDOFF=0
-A2A_GATEWAY_DELEGATED_TASK_CONTROL=0
-G5_HOST_TOOL_INVOCATION=0
-RESTATE_CRON_CUTOVER_PROTOCOL=0
+```yaml
+# Excerpt from config/features.yaml (see deploy/features.yaml.example for the full schema)
+rollout:
+  durable_execution:
+    managed_admission: true            # DURABLE_EXECUTION_MANAGED_ADMISSION
+    dp_chat_start: true                # DURABLE_EXECUTION_DP_CHAT_START
+  open_loop:
+    publication_effect_keys: false     # OPEN_LOOP_PUBLICATION_EFFECT_KEYS
+    durable_outbox_handoff: false      # OPEN_LOOP_DURABLE_OUTBOX_HANDOFF (keep off until G4 outbox consumer is wired)
+  a2a_gateway:
+    delegated_task_control: false      # A2A_GATEWAY_DELEGATED_TASK_CONTROL
+  claw_fleet:
+    restate_cron_cutover_protocol: false # RESTATE_CRON_CUTOVER_PROTOCOL (deploy-only)
+  finclaw:                             # Rust FinClaw reads env vars; documented here for parity
+    durability_d1: false               # AI_INFRA_RS_DURABILITY_D1 (apply-whitelabel.sh sets =1 in .env)
+    durability_d2: false               # AI_INFRA_RS_DURABILITY_D2
+    durability_d3: false               # AI_INFRA_RS_DURABILITY_D3
+  conversation_lease_mode: "off"       # CONVERSATION_LEASE_MODE ("off" | "log_only" | "enforce")
+  conversation_store:
+    session_runtime_switch: false      # SESSION_RUNTIME_SWITCH
 ```
 
-| Variable | Role |
-|----------|------|
-| `FLEET_COMPOSE_PROFILES` | Compose profiles for `fleet.sh` (must include `durable-execution` for this default) |
-| `DURABLE_EXECUTION_MANAGED_ADMISSION` | G1/G2 master — managed durable-run admission |
-| `DURABLE_EXECUTION_REPORT_V1_PILOT` | G3 report-v1 workflow pilot (needs master on) |
-| `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | G4 OpenLoop inbox effect keys |
-| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | G4 OpenLoop durable outbox handoff |
-| `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | G4 A2A delegated task control; set `A2A_DELEGATED_TASK_STORE_PATH` before enabling |
-| `G5_HOST_TOOL_INVOCATION` | G5 host tool invocation (deploy/read-only in Admin until production wiring) |
-| `RESTATE_CRON_CUTOVER_PROTOCOL` | **Deploy-only** cron scheduler cutover on claw-fleet-manager — not a runtime Admin toggle |
+| `config/features.yaml` path | Emergency env override | Role |
+|-----------------------------|------------------------|------|
+| `rollout.durable_execution.managed_admission` | `DURABLE_EXECUTION_MANAGED_ADMISSION` | G1/G2 master — managed durable-run admission (`true` on white-label) |
+| `rollout.durable_execution.dp_chat_start` | `DURABLE_EXECUTION_DP_CHAT_START` | G3 chat-started background workflows (`chat-background-v1`; `true` on white-label) |
+| `rollout.open_loop.publication_effect_keys` | `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | G4 OpenLoop inbox effect keys (default `false`) |
+| `rollout.open_loop.durable_outbox_handoff` | `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | G4 OpenLoop durable outbox handoff — keep `false` until outbox consumer is wired |
+| `rollout.a2a_gateway.delegated_task_control` | `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | G4 A2A delegated task control; set `A2A_DELEGATED_TASK_STORE_PATH` before enabling |
+| `rollout.claw_fleet.restate_cron_cutover_protocol` | `RESTATE_CRON_CUTOVER_PROTOCOL` | **Deploy-only** cron scheduler cutover on claw-fleet-manager — not a runtime Admin toggle |
+| `rollout.finclaw.durability_d1` / `d2` / `d3` | `AI_INFRA_RS_DURABILITY_D1` / `D2` / `D3` | Rust FinClaw durability gates (read from env; `apply-whitelabel.sh` sets `D1=1`, leaves `D2`/`D3` off) |
+| `rollout.conversation_lease_mode` | `CONVERSATION_LEASE_MODE` | M1 conversation lease mode: `"off"`, `"log_only"`, or `"enforce"` (default `"off"`) |
+| `rollout.conversation_store.session_runtime_switch` | `SESSION_RUNTIME_SWITCH` | Multi-runtime session switching (default `false`) |
+
+Key permanent **`operator`** flags in `config/features.yaml` (full list in [`deploy/features.yaml.example`](../deploy/features.yaml.example) and [env-reference.md](./operations/env-reference.md#feature-flags-and-durable-execution-configfeaturesyaml--env)):
+- `operator.proactive_super_agent.enabled` (`PROACTIVE_SUPER_AGENT_ENABLED`, default `true`) — sole proactive master switch.
+- `operator.open_loop.wake_worker_enabled` (`OPEN_LOOP_WAKE_WORKER`, default `true`) — controls the wake polling loop while keeping OpenLoop HTTP routes available.
+- `operator.claw_fleet.finclaw_guest_flat_workspace` (`FINCLAW_GUEST_FLAT_WORKSPACE`, default `false` in YAML; Compose and Helm still inject `=1` into claw runtimes until FinClaw/Hermes flip their binary defaults).
+- `operator.identity.platform_pool_isolation_ready` (`PLATFORM_POOL_ISOLATION_READY`, default `false` in YAML so Kubernetes clusters that have not opted in keep platform pool replicas at `0`; Compose opts in via `init-env.sh`).
 
 Release deep-dive: `docs/operations/durable-execution.md` in your offline package.
 
 ### Admin visibility (read-only)
 
-**Admin → System Capabilities** (platform admin) shows deploy status and effective gate state. It calls identity-service `GET /admin/config/capabilities` (proxied through the gateway as `/admin/config/capabilities`). Phase 1 is **read-only** — no live toggles; use the `.env` block above and recreate containers. Live DB toggles (`deploy/system-capabilities.json`) are **Phase 2** and not part of this template.
+**Admin → System Capabilities** (platform admin) shows deploy status, effective gate state (`source: "yaml"` and `locked_by_env: false` by default; `locked_by_env: true` only when explicitly overridden via `.env` / Helm `servicesEnv`), and optional `effective_mode` for multi-mode rows such as `conversation_lease` (`"off"` | `"log_only"` | `"enforce"`). It calls identity-service `GET /admin/capabilities` (proxied through the gateway as `/admin/config/capabilities`) and includes curated rows including `proactive_super_agent` and `conversation_lease`. Phase 1 is **read-only** — edit `config/features.yaml` (or use a temporary `.env` emergency override) and recreate containers. Live DB toggles (`deploy/system-capabilities.json`) are **Phase 2** and not part of this template.
 
 ## Open loop
 
@@ -269,7 +293,7 @@ This template documents that bar. It does not mount `config/services.yaml`, enro
 | Web chat and AG-UI | On with the stack | Structured events to FinDesk, browsers, and rich clients |
 | Delivery, inbox, push | Product path | Carries agent messages to the channel the person uses |
 | Reloop email | Off | One verified sending domain for the deployment. Bind model A: at most one sender address bound per tenant at a time. A mailbox is provisioned per `(tenant, user, agent)`. Production uses Reloop self-hosted. Reloop Cloud is lab-only. See [email-channel.md](./operations/email-channel.md). |
-| Identity OAuth provider | Off | `OAUTH_PROVIDER_ENABLED` is the kill switch. Issuer and login URL follow your host. See Phase 1.5 in the [deploy skill](../skills/finhub-deploy/SKILL.md). |
+| Identity OAuth provider | Off | `operator.identity.oauth_provider_enabled` in `config/features.yaml` (overrideable via `OAUTH_PROVIDER_ENABLED`). Issuer and login URL follow your host. See Phase 1.5 in the [deploy skill](../skills/finhub-deploy/SKILL.md). |
 | Turnstile | Off | Leave `TURNSTILE_SECRET`, `TURNSTILE_HOSTNAMES`, and `TURNSTILE_SITEKEY` unset for air-gapped signup. |
 | Website embed | Not in this repo | [embed.finaios.ai](https://embed.finaios.ai/) loads a published FinHub agent with one script tag. The publish token stays in an edge vault. The embed edge runs its own Turnstile check. On-prem installs do not gain that edge by cloning this template. |
 

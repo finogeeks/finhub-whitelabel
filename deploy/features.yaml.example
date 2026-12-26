@@ -1,0 +1,135 @@
+# Shared FinHub runtime feature and rollout flags — white-label reference overlay.
+#
+# Matches the finalized `config/features.yaml` schema shipped in the FinHub offline release.
+# In a deployed offline release, `./scripts/apply-whitelabel.sh "$WL_REPO"` updates
+# `${DEPLOY_ROOT}/config/features.yaml` in place to enable white-label durable-execution
+# defaults (`rollout.durable_execution.managed_admission: true` and `dp_chat_start: true`)
+# without locking flag defaults in `.env`.
+#
+# Precedence:
+#   explicit non-empty env override > config/features.yaml > code default
+# In local dev (`NODE_ENV !== "production"`), `config/dev.yaml` may overlay local-only
+# defaults (`conversation_store.multi_tenant: false`, `ag_ui.require_mcp_servers_allowlist: false`).
+#
+# Boundaries:
+#   - `config/services.yaml` owns service discovery plus `features.honeytokens` and
+#     `features.auth_fabric` (`enabled`, `mode`, `enforcement_proxy_enabled`).
+#   - `.env` owns secrets, URLs, `FLEET_COMPOSE_PROFILES`, Rust FinClaw `AI_INFRA_RS_DURABILITY_D1`
+#     (set by `apply-whitelabel.sh` when unset), `FINOPS_STAFF_*`, exempted runtime pins
+#     (`FINCLAW_GUEST_FLAT_WORKSPACE=1`, Compose `PLATFORM_POOL_ISOLATION_READY=1`), and
+#     emergency incident overrides.
+#
+# IMPORTANT: Always double-quote "off", "on", "yes", and "no" enum values so YAML 1.1
+# parsers never coerce them to booleans.
+
+rollout:
+  # Durable execution (G1-G3) — enabled by apply-whitelabel.sh for white-label installs
+  # (explicit operator .env overrides such as DURABLE_EXECUTION_DP_CHAT_START=0 still win)
+  durable_execution:
+    managed_admission: true
+    dp_chat_start: true
+
+  # OpenLoop durability (G3-G4) — stay false by default
+  open_loop:
+    publication_effect_keys: false
+    # Must stay false until G4 outbox consumer is wired.
+    durable_outbox_handoff: false
+
+  # A2A delegated task control (G4) — requires A2A_DELEGATED_TASK_STORE_PATH when enabled
+  a2a_gateway:
+    delegated_task_control: false
+
+  # Restate cron cutover protocol (deploy-only)
+  claw_fleet:
+    restate_cron_cutover_protocol: false
+
+  # Rust FinClaw durability gates (runtime: finclaw-rs; FinClaw reads env vars,
+  # listed here for documentation, Admin metadata, and hygiene parity.
+  # apply-whitelabel.sh sets AI_INFRA_RS_DURABILITY_D1=1 in .env when unset.)
+  finclaw:
+    durability_d1: false
+    durability_d2: false
+    durability_d3: false
+
+  # Conversation lease observation (M1) — "off" | "log_only" | "enforce"
+  conversation_lease_mode: "off"
+
+  # Multi-runtime session switching
+  conversation_store:
+    session_runtime_switch: false
+
+operator:
+  # Proactive super-agent master switch (sole master kill-switch)
+  proactive_super_agent:
+    enabled: true
+
+  # AG-UI gateway posture
+  ag_ui:
+    activity_narration_enabled: false
+    enforce_registered_agent: false
+    # Prod-safe default true (fail-closed); overlaid to false in config/dev.yaml for local dev.
+    require_mcp_servers_allowlist: true
+    # "orchestrator" | "emulated"
+    agent_mode: "orchestrator"
+
+  # Orchestrator posture
+  orchestrator:
+    ai_infra_shadow_mode: false
+    # Host <-> Claw contract handshake mode: "off" | "warn" | "strict"
+    claw_contract_handshake: "warn"
+
+  # Conversation Store tenancy
+  conversation_store:
+    # Prod-safe default true (multi-tenant); overlaid to false in config/dev.yaml for local dev.
+    multi_tenant: true
+
+  # OpenLoop wake polling loop (stays operator: open-loop-service also serves HTTP routes)
+  open_loop:
+    wake_worker_enabled: true
+
+  # Identity & Auth posture
+  identity:
+    oauth_provider_enabled: false
+    public_registration_enabled: true
+    # "mixed" | "local" | "oidc"
+    auth_mode: "mixed"
+    # Kept false by default so K8s clusters that have not opted in keep pool replicas at 0.
+    # Compose installs opt in via init-env.sh.
+    platform_pool_isolation_ready: false
+
+  # Auth Fabric auxiliary flags (core enabled/mode/enforcement_proxy_enabled stay in config/services.yaml)
+  auth_fabric:
+    allow_direct_enforce: false
+    require_provenance: false
+
+  # Skill Service catalog & scanning
+  skill_service:
+    skill_scan_enabled: true
+    catalog_seed_enabled: true
+    catalog_seed_fetch_on_sync: true
+    catalog_seed_fetch_on_startup: false
+    catalog_seed_fetch_when_empty: true
+    catalog_align_on_startup: true
+
+  # Push delivery channels
+  push:
+    apns_enabled: true
+    fcm_enabled: false
+    mock_mode: false
+
+  # Claw Fleet & guest runtime posture
+  claw_fleet:
+    # Kept in operator until finclaw & finsafe-hermes-adapter flip their binary defaults.
+    # Compose and Helm continue injecting FINCLAW_GUEST_FLAT_WORKSPACE=1 into claw runtimes.
+    finclaw_guest_flat_workspace: false
+    route_loopback_rewrite: false
+    stop_all_on_shutdown: false
+
+  # External A2A SSRF guard (never relaxed by config/dev.yaml)
+  a2a_gateway:
+    external_allow_private_hosts: false
+    external_allow_http: false
+
+  # Redis topology
+  redis:
+    cluster_enabled: false

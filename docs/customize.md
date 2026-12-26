@@ -49,17 +49,18 @@ Do not hardcode vendor reference hostnames as **required** defaults in your fork
 
 Only if you need Identity as an OAuth provider for embed or third-party RPs:
 
-- Copy [`deploy/oauth-provider.env.example`](../deploy/oauth-provider.env.example) into your release env
+- Set `operator.identity.oauth_provider_enabled: true` in `config/features.yaml` (or use `OAUTH_PROVIDER_ENABLED=true` as an explicit `.env` override) and configure `OAUTH_ISSUER` / `OAUTH_LOGIN_URL` from [`deploy/oauth-provider.env.example`](../deploy/oauth-provider.env.example)
 - Follow **Phase 1.5** in [`skills/finhub-deploy/SKILL.md`](../skills/finhub-deploy/SKILL.md)
 
 Default FinHub white-label path does **not** require OAuth.
 
-## 7. Durable execution (Compose default)
+## 7. Feature flags and durable execution (Compose default)
 
-White-label Compose deploys the `durable-execution` profile by default; runtime gates stay off until you set them in `.env`.
+Shared runtime rollout and operator flags live in **`config/features.yaml`** (precedence: explicit non-empty env override > `config/features.yaml` > code default; quote `"off"`, `"on"`, `"yes"`, `"no"` enum strings in YAML). `features.honeytokens` and `features.auth_fabric` stay in `config/services.yaml`.
 
-- Canonical block: [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
-- `apply-whitelabel.sh` merges it into `deploy/.env` and keeps profiles you already chose
+- White-label reference `config/features.yaml`: [`deploy/features.yaml.example`](../deploy/features.yaml.example)
+- Compose profile & emergency `.env` override reference: [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
+- `apply-whitelabel.sh` merges `durable-execution` (and `finops-staff` in `readonly`) into `FLEET_COMPOSE_PROFILES`, sets `rollout.durable_execution.managed_admission: true` and `dp_chat_start: true` in `${DEPLOY_ROOT}/config/features.yaml` (keeping any explicit operator `.env` override untouched), and sets `AI_INFRA_RS_DURABILITY_D1=1` in `.env` when unset — without locking default flags in `.env`
 - Detail: [Durable execution](./capabilities.md#durable-execution)
 
 Helm durable-execution workload is **out of scope** in this repo for Phase 1.

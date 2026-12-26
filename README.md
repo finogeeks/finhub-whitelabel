@@ -80,7 +80,7 @@ The gateway enforces the boundaries:
 
 **Use case.** You own two agents: a FinClaw agent for everyday questions and a Codex agent for code. You ask the FinClaw agent to fix a failing script. It sees your Codex agent on its list, hands the coding task to it over signed A2A through FinHub's gateway, and the work stays with agents you own. It cannot hand the task to another user's agent, and it cannot call itself.
 
-FinClaw agents start these delegations. Agents on the other harnesses, and external A2A agents, receive them. Each delegation is one turn, for one user. The shipped config turns the sibling list on. It can be disabled, and the code default is off when the setting is absent. Related docs: [async actor pattern](./docs/capabilities.md#async-actor-pattern) and acceptance rows AA-05 and CH-07 in [`docs/acceptance.md`](./docs/acceptance.md#channels).
+FinClaw agents start these delegations. Agents on the other harnesses, and external A2A agents, receive them. Each delegation is one turn, for one user. The sibling list is always included on FinClaw turns. Related docs: [async actor pattern](./docs/capabilities.md#async-actor-pattern) and acceptance rows AA-05 and CH-07 in [`docs/acceptance.md`](./docs/acceptance.md#channels).
 
 ## Super Agent work layer
 
@@ -268,8 +268,9 @@ deploy/
   compose/                     # mounts, PERSONA_TEMPLATE_CONFIG_PATH, sync profile
   helm/                        # values + ConfigMap stubs
   monitoring/                  # Prometheus / Alertmanager / Grafana snippets
-  oauth-provider.env.example   # opt-in OAuth only
-  durable-execution.env.example # Compose durable profile + default-off gates
+  oauth-provider.env.example   # opt-in OAuth URLs + override comment (flag lives in features.yaml)
+  features.yaml.example        # white-label config/features.yaml schema & defaults
+  durable-execution.env.example # Compose durable profile + commented emergency overrides
 docs/
   assets/                      # README hero GIFs, MP4s, architecture and product visuals
   platform.md                  # customer tour of the platform (en / zh-CN / zh-TW)
@@ -298,8 +299,9 @@ skills/
   finhub-honeytokens-verify/SKILL.md
   finhub-brand/SKILL.md        # brand validate + static login preview
 scripts/
-  validate-artifacts.sh        # presence + JSON + branding validator
+  validate-artifacts.sh        # presence + JSON + branding + flag hygiene validator
   validate-branding.py
+  validate-flags.py
   preview-login.py
   capture-preview-screenshots.py
 tests/                         # pytest for the branding validator

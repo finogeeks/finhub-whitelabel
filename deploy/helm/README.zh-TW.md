@@ -43,9 +43,11 @@ kubectl create configmap wl-services-yaml \
 
 在 `persona-service` 上將 persona pack 掛載到 `/pack/persona-templates.json`。在 `api-gateway` 上將品牌 SVG 掛載到 **`/usr/share/nginx/html/static/branding`**，這樣公開 URL `/static/branding/...` 才會回傳圖片。
 
-### 可選 `services.yaml`
+### 可選 `services.yaml` 與 `config/features.yaml`
 
-從發佈套件 `config/services.yaml` 建立 `wl-services-yaml`，除 `values-whitelabel.yaml` 外再合併 **`values-services-config.yaml`**。保持 `configBundle.enabled: false`（該覆寫層已設定），避免 identity-service 重複掛載 `/app/config`。ConfigMap 內容變更後，在 upgrade 後重啟 **identity-service** 與 **orchestrator**。
+從發佈套件 `config/services.yaml`（服務探索以及 `features.honeytokens`、`features.auth_fabric`）建立 `wl-services-yaml`，除 `values-whitelabel.yaml` 外再合併 **`values-services-config.yaml`**。保持 `configBundle.enabled: false`（該覆寫層已設定），避免 identity-service 重複掛載 `/app/config`。ConfigMap 內容變更後，在 upgrade 後重啟 **identity-service** 與 **orchestrator**。
+
+共享執行時 rollout 與 operator 開關統一由 **`config/features.yaml`** 管理（隨發佈套件同步到 Chart 的 `chart-config/features.yaml`，內建於映像並可透過 `configBundle.mounts` 掛載；見 [`deploy/features.yaml.example`](../features.yaml.example)）。**不要**在 Helm `servicesEnv` 中寫入非空預設開關值（保留 `""` 或省略，僅應急覆寫時設定）。僅 `FINCLAW_GUEST_FLAT_WORKSPACE=1` 繼續注入 claw 運行時；`operator.identity.platform_pool_isolation_ready` 在 `config/features.yaml` 中維持 `false`，使未主動啟用的 Kubernetes 叢集維持平台池複本為 `0`。YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 列舉字串必須加雙引號。
 
 ## Persona sync Job（先 dry-run）
 

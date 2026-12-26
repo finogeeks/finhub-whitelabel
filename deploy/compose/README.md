@@ -14,9 +14,9 @@ That command mounts this overlay, syncs the persona pack, bootstraps the admin, 
 
 Default example host for docs: **`hub.example.com`**.
 
-## Durable execution profile (white-label default)
+## Durable execution profile & `config/features.yaml` (white-label default)
 
-White-label enables the `durable-execution` Compose profile via `FLEET_COMPOSE_PROFILES` in `deploy/.env` ([`deploy/durable-execution.env.example`](../durable-execution.env.example)). `apply-whitelabel.sh` merges that file; runtime gates in the same block default to `0`. Compose-only for Phase 1 — no Helm durable workload in this template. See [`docs/capabilities.md`](../../docs/capabilities.md#durable-execution).
+White-label enables the `durable-execution` Compose profile via `FLEET_COMPOSE_PROFILES` in `deploy/.env` ([`deploy/durable-execution.env.example`](../durable-execution.env.example)). `apply-whitelabel.sh` updates `${DEPLOY_ROOT}/config/features.yaml` (`rollout.durable_execution.managed_admission: true` and `dp_chat_start: true`; reference schema in [`deploy/features.yaml.example`](../features.yaml.example)) and sets `AI_INFRA_RS_DURABILITY_D1=1` in `.env` when unset, without locking routine flag defaults in `.env`. Precedence is `env override > config/features.yaml > code default`. Compose-only for Phase 1 — no Helm durable workload in this template. See [`docs/capabilities.md`](../../docs/capabilities.md#durable-execution).
 
 ## Files
 
@@ -40,7 +40,7 @@ Do not run `docker compose up` as the white-label step or as the start command. 
 
 ## Optional `services.yaml` (identity + orchestrator)
 
-When both services must read the same edited `config/services.yaml` (for example deployment feature flags), merge the optional overlay and restart **identity-service** and **orchestrator**:
+When both services must read the same edited `config/services.yaml` (service discovery plus `features.honeytokens` and `features.auth_fabric`; other runtime flags live in `config/features.yaml`), merge the optional overlay and restart **identity-service** and **orchestrator**:
 
 ```bash
 # Compose file name: unpacked release README. Not a substitute for ./scripts/fleet.sh up -d.

@@ -106,23 +106,45 @@ connector 上仅 dev：`RELOOP_*`、`EMAIL_CONNECTOR_AGENT_MAILBOX_DOMAIN`、`EM
 
 **Admin** → 渠道 → 邮件：`reloop_api_key`、`webhook_secret`、`domain_id`、`agent_mailbox_domain`、`api_base_url`（GET/PUT 脱敏）。
 
-## Durable 执行（白标 Compose 默认）
+## 功能开关与 Durable 执行（`config/features.yaml` + `.env`）
 
-**运行时门控**默认关；白标仍部署 `durable-execution` Compose profile（Restate + 协调器）。将 [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example) 合并进 `deploy/.env`（或由 `apply-whitelabel.sh` 从 `$WL_REPO` 合并）。Helm durable-execution 工作负载：**不在本模板内**（Phase 1 仅 Compose）。
+共享运行时 rollout 与 operator 开关统一由 **`config/features.yaml`** 管理（见 [`deploy/features.yaml.example`](../../deploy/features.yaml.example)）。**不要**在 `.env` 或 Helm `servicesEnv` 中写入非空默认开关值 — 否则会锁定为 `source: "env"`（`locked_by_env: true`）并遮蔽 YAML。
 
-| 变量 | 密钥 | 何时 | 说明 |
-|------|------|------|------|
-| `FLEET_COMPOSE_PROFILES` | 否 | 白标 Compose | 逗号分隔 profile；默认协调器栈须含 `durable-execution` |
-| `DURABLE_EXECUTION_MANAGED_ADMISSION` | 否 | 可选 | `0`/`1`；托管准入主门控 |
-| `DURABLE_EXECUTION_REPORT_V1_PILOT` | 否 | 可选 | `0`/`1`；report-v1 试点 |
-| `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | 否 | 可选 | `0`/`1`；OpenLoop publication effect keys |
-| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | 否 | 可选 | `0`/`1`；OpenLoop durable outbox handoff |
-| `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | 否 | 可选 | `0`/`1`；开启时须 `A2A_DELEGATED_TASK_STORE_PATH` |
-| `A2A_DELEGATED_TASK_STORE_PATH` | 否 | A2A 委派控制开启时 | 部署主机上的持久化文件路径 |
-| `G5_HOST_TOOL_INVOCATION` | 否 | 可选 | `0`/`1`；host tool（Admin 只读至接线完成） |
-| `RESTATE_CRON_CUTOVER_PROTOCOL` | 否 | 仅部署 | `0`/`1`；claw-fleet-manager cron 切换 — 非 Admin 运行时开关 |
+- **优先级：** 显式非空 env 覆盖 **>** `config/features.yaml` **>** 代码默认值（本地开发 `NODE_ENV !== "production"` 时 `config/dev.yaml` 可叠加仅限本地的覆盖）。
+- **YAML 1.1 引号规则：** YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 枚举字符串必须加双引号。
+- **`config/services.yaml` 边界：** `features.honeytokens` 与 `features.auth_fabric`（`enabled`、`mode`、`enforcement_proxy_enabled`）保留在 `config/services.yaml`。
+- **白标 Compose（`apply-whitelabel.sh`）：** 将 `durable-execution`（与 `readonly` 模式的 `finops-staff`）合并入 `FLEET_COMPOSE_PROFILES`，在 `${DEPLOY_ROOT}/config/features.yaml` 中开启 `rollout.durable_execution.managed_admission: true` 与 `dp_chat_start: true`（保留运维显式 `.env` 覆盖），并在未设置时向 `.env` 写入 Rust FinClaw 所需的 `AI_INFRA_RS_DURABILITY_D1=1`。见 [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example)。Helm durable-execution 工作负载：**不在本模板内**（Phase 1 仅 Compose）。
+- **离线升级（`upgrade-env.sh`）：** 自动清理 `.env` 中未改动的旧版默认开关行（输出 `MIGRATE_FLAG <KEY>`）使升级站点采用 `source: "yaml"`，同时原样保留自定义非默认覆盖及运行时固定值（`FINCLAW_GUEST_FLAT_WORKSPACE=1`、`PLATFORM_POOL_ISOLATION_READY=1`）。
 
-Phase 1 优先级修复后，显式 `.env` 的 `0`/`false` 可覆盖发布 YAML 的 `true`。见 [Durable 执行](../capabilities.zh-CN.md#durable-执行)。
+### Compose profile 与 rollout 开关
+
+| 变量（应急 `.env` 覆盖） | `config/features.yaml` 路径 | 密钥 | 说明 |
+|--------------------------|-----------------------------|------|------|
+| `FLEET_COMPOSE_PROFILES` | *（仅 env）* | 否 | 逗号分隔 profile；协调器栈须含 `durable-execution` |
+| `DURABLE_EXECUTION_MANAGED_ADMISSION` | `rollout.durable_execution.managed_admission` | 否 | G1/G2 托管准入主门控（`apply-whitelabel.sh` 后为 `true`） |
+| `DURABLE_EXECUTION_DP_CHAT_START` | `rollout.durable_execution.dp_chat_start` | 否 | G3 对话触发后台工作流（`chat-background-v1`；`apply-whitelabel.sh` 后为 `true`） |
+| `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | `rollout.open_loop.publication_effect_keys` | 否 | G4 OpenLoop publication effect keys（默认 `false`） |
+| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | `rollout.open_loop.durable_outbox_handoff` | 否 | G4 OpenLoop durable outbox handoff — outbox 消费者接线前保持 `false` |
+| `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | `rollout.a2a_gateway.delegated_task_control` | 否 | G4 A2A 委派任务控制；开启时须设 `A2A_DELEGATED_TASK_STORE_PATH` |
+| `A2A_DELEGATED_TASK_STORE_PATH` | *（仅 env）* | 否 | A2A 委派控制开启时的部署主机持久化文件路径 |
+| `RESTATE_CRON_CUTOVER_PROTOCOL` | `rollout.claw_fleet.restate_cron_cutover_protocol` | 否 | **仅部署** — claw-fleet-manager cron 切换，非 Admin 运行时开关 |
+| `AI_INFRA_RS_DURABILITY_D1` / `D2` / `D3` | `rollout.finclaw.durability_d1` / `d2` / `d3` | 否 | Rust FinClaw 持久性门控（读 env；`apply-whitelabel.sh` 设 `D1=1`，`D2`/`D3` 保持关） |
+| `CONVERSATION_LEASE_MODE` | `rollout.conversation_lease_mode` | 否 | M1 会话租约模式：`"off"` \| `"log_only"` \| `"enforce"`（默认 `"off"`） |
+| `SESSION_RUNTIME_SWITCH` | `rollout.conversation_store.session_runtime_switch` | 否 | 多运行时会话切换（默认 `false`） |
+
+### 关键 `operator` 开关（唯一数据源：`config/features.yaml`）
+
+| 变量（覆盖） | `config/features.yaml` 路径 | 默认值 | 说明 |
+|--------------|-----------------------------|--------|------|
+| `PROACTIVE_SUPER_AGENT_ENABLED` | `operator.proactive_super_agent.enabled` | `true` | 唯一主动式总开关 |
+| `OPEN_LOOP_WAKE_WORKER` | `operator.open_loop.wake_worker_enabled` | `true` | 控制唤醒轮询循环，同时保留 OpenLoop HTTP 路由 |
+| `FINCLAW_GUEST_FLAT_WORKSPACE` | `operator.claw_fleet.finclaw_guest_flat_workspace` | `false` | 豁免运行时固定值：FinClaw/Hermes 切换二进制默认值前，Compose/Helm 仍向 claw 运行时注入 `=1` |
+| `PLATFORM_POOL_ISOLATION_READY` | `operator.identity.platform_pool_isolation_ready` | `false` | YAML 保持 `false` 使未启用的 K8s 集群平台池副本为 `0`；Compose 由 `init-env.sh` 启用 |
+| `CONVERSATION_STORE_MULTI_TENANT` | `operator.conversation_store.multi_tenant` | `true` | 生产安全默认值 `true`（仅本地开发由 `config/dev.yaml` 覆盖为 `false`） |
+| `OAUTH_PROVIDER_ENABLED` | `operator.identity.oauth_provider_enabled` | `false` | 按需启用的 Identity OAuth 提供方总开关（[`deploy/oauth-provider.env.example`](../../deploy/oauth-provider.env.example)） |
+| `CLAW_CONTRACT_HANDSHAKE` | `operator.orchestrator.claw_contract_handshake` | `"warn"` | Host ↔ Claw 握手模式：`"off"` \| `"warn"` \| `"strict"` |
+
+完整 `operator` 键见 [`deploy/features.yaml.example`](../../deploy/features.yaml.example) 与 [Durable 执行](../capabilities.zh-CN.md#durable-执行)。
 
 ## finops-staff 文档默认（客户姿态）
 

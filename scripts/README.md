@@ -4,8 +4,9 @@
 
 | Script | Purpose |
 |--------|---------|
-| [`validate-artifacts.sh`](./validate-artifacts.sh) | Repo file presence, JSON parse, persona sanity, then [`validate-branding.py`](./validate-branding.py) |
+| [`validate-artifacts.sh`](./validate-artifacts.sh) | Repo file presence, JSON parse, persona sanity, then [`validate-branding.py`](./validate-branding.py) and [`validate-flags.py`](./validate-flags.py) |
 | [`validate-branding.py`](./validate-branding.py) | Branding/theme/asset/contrast/persona rules (no network) |
+| [`validate-flags.py`](./validate-flags.py) | `deploy/features.yaml.example` schema, YAML 1.1 enum quoting, `.env` hygiene, and retired-flag checks (no network) |
 | [`preview-login.py`](./preview-login.py) | Write static inert login HTML under `artifacts/brand-preview/` |
 | [`capture-preview-screenshots.py`](./capture-preview-screenshots.py) | Playwright PNGs (1280×800 desktop, 390×844 mobile) |
 

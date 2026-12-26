@@ -35,7 +35,7 @@
 
 ## OAuth（僅當執行了 Phase 1.5）
 
-- [ ] `OAUTH_PROVIDER_ENABLED=true` 且 issuer URL 與主機一致。
+- [ ] `config/features.yaml` 中 `operator.identity.oauth_provider_enabled: true`（或顯式 `.env` 覆寫 `OAUTH_PROVIDER_ENABLED=true`）且 issuer URL 與主機一致。
 - [ ] OAuth authorize 端點不傳回 “provider disabled” 404。
 
 ## Honeytoken（僅當發佈套件設定納入了租戶）

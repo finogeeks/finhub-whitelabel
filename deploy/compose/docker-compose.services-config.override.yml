@@ -1,5 +1,7 @@
 # Optional services.yaml overlay — merge when identity-service and orchestrator
-# must read the same operator-edited config/services.yaml (e.g. feature flags).
+# must read the same operator-edited config/services.yaml (service discovery plus
+# features.honeytokens and features.auth_fabric; other runtime flags live in
+# config/features.yaml).
 #
 # Does not replace the white-label overlay. Omit this file unless you maintain
 # a custom services.yaml; default stacks keep image/release defaults.

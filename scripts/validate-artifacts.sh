@@ -18,6 +18,7 @@ REQUIRED=(
   deploy/compose/docker-compose.whitelabel.override.yml
   deploy/helm/values-whitelabel.yaml
   deploy/oauth-provider.env.example
+  deploy/features.yaml.example
   deploy/durable-execution.env.example
   deploy/enabled-capabilities.json
   docs/acceptance.md
@@ -108,8 +109,9 @@ fi
 
 if command -v python3 >/dev/null 2>&1; then
   python3 "$ROOT/scripts/validate-branding.py" || exit 1
+  python3 "$ROOT/scripts/validate-flags.py" || exit 1
 else
-  echo "WARN: python3 not found; skipping validate-branding.py" >&2
+  echo "WARN: python3 not found; skipping validate-branding.py and validate-flags.py" >&2
 fi
 
 echo "validate-artifacts: PASS"

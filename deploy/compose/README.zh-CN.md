@@ -14,9 +14,9 @@
 
 文档默认示例主机：**`hub.example.com`**。
 
-## Durable execution profile（白标默认）
+## Durable execution profile 与 `config/features.yaml`（白标默认）
 
-白标通过 `deploy/.env` 中的 `FLEET_COMPOSE_PROFILES` 启用 `durable-execution` Compose profile（[`deploy/durable-execution.env.example`](../durable-execution.env.example)）。`apply-whitelabel.sh` 会合并该文件；同一块中的运行时门控默认为 `0`。Phase 1 仅 Compose — 本模板无 Helm durable 工作负载。见 [`docs/capabilities.zh-CN.md`](../../docs/capabilities.zh-CN.md#durable-执行)。
+白标通过 `deploy/.env` 中的 `FLEET_COMPOSE_PROFILES` 启用 `durable-execution` Compose profile（[`deploy/durable-execution.env.example`](../durable-execution.env.example)）。`apply-whitelabel.sh` 会就地更新 `${DEPLOY_ROOT}/config/features.yaml`（开启 `rollout.durable_execution.managed_admission: true` 与 `dp_chat_start: true`；完整参考见 [`deploy/features.yaml.example`](../features.yaml.example)），并在未设置时向 `.env` 写入 `AI_INFRA_RS_DURABILITY_D1=1`，不在 `.env` 中锁定常规默认开关。优先级：`env 覆盖 > config/features.yaml > 代码默认值`。Phase 1 仅 Compose — 本模板无 Helm durable 工作负载。见 [`docs/capabilities.zh-CN.md`](../../docs/capabilities.zh-CN.md#durable-执行)。
 
 ## 文件
 
@@ -40,7 +40,7 @@ export WL_SERVICES_YAML_HOST_PATH=/path/to/your-release/config/services.yaml   #
 
 ## 可选 `services.yaml`（identity-service 与 orchestrator）
 
-当 **identity-service** 与 **orchestrator** 必须读取同一份已编辑的 `config/services.yaml`（例如部署级功能开关）时，合并可选覆盖层并重启这两个服务：
+当 **identity-service** 与 **orchestrator** 必须读取同一份已编辑的 `config/services.yaml`（服务发现及 `features.honeytokens`、`features.auth_fabric`；其余运行时开关位于 `config/features.yaml`）时，合并可选覆盖层并重启这两个服务：
 
 ```bash
 # compose 文件名：已解压发布包 README。不能代替 ./scripts/fleet.sh up -d。
