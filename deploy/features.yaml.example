@@ -54,11 +54,12 @@
 #     before (`COMMENTED_INERT_FLAG`); `doctor.sh` warns about both. `AUTH_MODE=local`
 #     is also commented out, and the site stays `mixed` as on main. After the upgrade,
 #     uncomment `AUTH_MODE=oidc` if you really use OIDC, or `AGENT_MODE=emulated` if
-#     you really use the emulated agent. `doctor.sh` checks PostgreSQL for an enabled
-#     OIDC provider. Legacy per-service YAML edits migrate only for the services that
-#     read those files on main Compose; when readers disagree, Compose keeps the
-#     other services as they were with per-service `CHATKIT_PIN_<SERVICE>_<ENV>`
-#     values. Other previously ignored Compose `.env` lines still report
+#     you really use the emulated agent. `doctor.sh` queries `identity.identity_providers` for an enabled
+#     OIDC provider. Legacy per-service YAML edits migrate using the packed release
+#     Compose baseline and main's full precedence, including the old `.env`. When
+#     readers disagree, the upgrade writes per-service `CHATKIT_PIN_<SERVICE>_<ENV>`
+#     values. A documented env var beats a pin; editing this file does not. Delete
+#     the pin to adopt the shared value. Other previously ignored Compose `.env` lines still report
 #     `NEWLY_ACTIVE_FLAG` when they now take effect. After editing this file,
 #     recreate the stack with `./scripts/fleet.sh up -d --force-recreate`.
 #
