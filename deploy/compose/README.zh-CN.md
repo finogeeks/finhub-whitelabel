@@ -14,9 +14,9 @@
 
 文档默认示例主机：**`hub.example.com`**。
 
-## Durable execution profile（白标默认）
+## Durable execution profile 与 `config/features.yaml`（白标默认）
 
-白标通过 `deploy/.env` 中的 `FLEET_COMPOSE_PROFILES` 启用 `durable-execution` Compose profile（[`deploy/durable-execution.env.example`](../durable-execution.env.example)）。`apply-whitelabel.sh` 会合并该文件；同一块中的运行时门控默认为 `0`。Phase 1 仅 Compose — 本模板无 Helm durable 工作负载。见 [`docs/capabilities.zh-CN.md`](../../docs/capabilities.zh-CN.md#durable-执行)。
+白标通过 `deploy/.env` 中的 `FLEET_COMPOSE_PROFILES` 启用 `durable-execution` Compose profile（[`deploy/durable-execution.env.example`](../durable-execution.env.example)）。自离线发布版 **`<MIN_FEATURES_YAML_RELEASE>`** 起（`1.1.36` / `1.1.37` 等更早版本不含 `config/features.yaml`，仍通过 `.env` 控制），`apply-whitelabel.sh` 会在 `${DEPLOY_ROOT}/config/features.yaml` 的 `rollout.durable_execution:` 下方写入 `# whitelabel-defaults-applied: durable_execution` 并将无行内注释的 `managed_admission: false` / `dp_chat_start: false` 翻为 `true`（除非 `.env` 显式关闭 `=0`/`false`/`no`/`off`；完整参考见 [`deploy/features.yaml.example`](../features.yaml.example)），并在未设置时向 `.env` 写入 `AI_INFRA_RS_DURABILITY_D1=1`，不在 `.env` 中锁定常规默认开关。白标站点上 `dp_chat_start: true` 仍对 ag-ui-server、durable-execution 与 identity-service 生效；orchestrator 会忽略 `config/features.yaml` 与共享 `.env` 中的该开关。已启用 Host MCP 与轮次上下文绑定；本版本中 orchestrator 对话轮次路由提示默认保持关闭。在 YAML 中关闭时请保留 `# whitelabel-defaults-applied: durable_execution` 标记行以防重跑时被翻回 `true`（从旧版升级的既有白标站点还须从 `.env` 删除 `DURABLE_EXECUTION_MANAGED_ADMISSION=1` / `DURABLE_EXECUTION_DP_CHAT_START=1` 或改为 `0`，因为 `.env` 优先级更高）。执行 `apply-whitelabel.sh` 后请运行 `./scripts/fleet.sh up -d --force-recreate`，随后重建租户 claw 以使 `AI_INFRA_RS_DURABILITY_D1` 生效（单独修改 `config/features.yaml` 中某个开关后，请运行 `./scripts/fleet.sh up -d --force-recreate` 或列出所有读取该开关的服务）。优先级：`env 覆盖 > config/dev.yaml（仅本地开发）> config/features.yaml > 旧版单服务 YAML 回退 > 代码默认值`。Phase 1 仅 Compose — 本模板无 Helm durable 工作负载。见 [`docs/capabilities.zh-CN.md`](../../docs/capabilities.zh-CN.md#durable-执行)。
 
 ## 文件
 
@@ -40,7 +40,7 @@ export WL_SERVICES_YAML_HOST_PATH=/path/to/your-release/config/services.yaml   #
 
 ## 可选 `services.yaml`（identity-service 与 orchestrator）
 
-当 **identity-service** 与 **orchestrator** 必须读取同一份已编辑的 `config/services.yaml`（例如部署级功能开关）时，合并可选覆盖层并重启这两个服务：
+当 **identity-service** 与 **orchestrator** 必须读取同一份已编辑的 `config/services.yaml`（服务发现及 `features.honeytokens`、`features.auth_fabric`；其余运行时开关位于 `config/features.yaml`）时，合并可选覆盖层并重启这两个服务：
 
 ```bash
 # compose 文件名：已解压发布包 README。不能代替 ./scripts/fleet.sh up -d。

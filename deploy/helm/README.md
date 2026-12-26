@@ -43,9 +43,21 @@ kubectl create configmap wl-services-yaml \
 
 Mount the persona pack on `persona-service` at `/pack/persona-templates.json`. Mount brand SVGs on `api-gateway` at **`/usr/share/nginx/html/static/branding`** so the public URL `/static/branding/...` serves the image.
 
-### Optional `services.yaml`
+### Optional `services.yaml` & changing runtime flags on Helm
 
-Create `wl-services-yaml` from your release `config/services.yaml`, then merge **`values-services-config.yaml`** in addition to `values-whitelabel.yaml`. Keep `configBundle.enabled: false` (set in that overlay) so identity-service does not double-mount `/app/config`. Restart **identity-service** and **orchestrator** after upgrade when the ConfigMap content changes.
+Create `wl-services-yaml` from your release `config/services.yaml` (service discovery plus `features.honeytokens` and `features.auth_fabric`), then merge **`values-services-config.yaml`** in addition to `values-whitelabel.yaml`. Keep `configBundle.enabled: false` (set in that overlay) so identity-service does not double-mount `/app/config`. Restart **identity-service** and **orchestrator** after upgrade when the ConfigMap content changes.
+
+Shared runtime rollout and operator flag defaults are baked into release images from **`config/features.yaml`** (available starting in offline release **`<MIN_FEATURES_YAML_RELEASE>`**; older releases such as `1.1.36` / `1.1.37` do not ship `config/features.yaml`; see [`deploy/features.yaml.example`](../features.yaml.example)). Keep `configBundle.enabled: false` — do **not** enable `configBundle` or edit chart files just to change a flag.
+
+**Supported way to change a flag on Helm:** override the flag's environment variable under **`servicesEnv.<service>`** in your site values file (or with `--set`), and omit every flag you want to keep at the release default:
+
+```yaml
+servicesEnv:
+  identity-service:
+    OAUTH_PROVIDER_ENABLED: "true"
+```
+
+Always quote string values (`"true"`, `"false"`, `"off"`, `"on"`, `"yes"`, `"no"`) in YAML. Values set in `servicesEnv` override `config/features.yaml` (`source: "env"`, `locked_by_env: true` in Admin → System Capabilities). The orchestrator does not read `rollout.durable_execution.dp_chat_start` from `config/features.yaml`; a Helm override for that service uses `servicesEnv.orchestrator.DURABLE_EXECUTION_DP_CHAT_START`. After a Compose upgrade that kept main's per-service split with `CHATKIT_PIN_<SERVICE>_<ENV>`, the upgrade also writes `config/.legacy-helm-service-env.yaml`, and the chart applies `bundleOn` and `bundleOff` from that file itself. `bundleOn` applies when `configBundle.enabled` is true. `bundleOff` applies when it is false. White-label Helm keeps `configBundle.enabled` false, so the chart uses `bundleOff`. An operator `servicesEnv` or `configBundle.serviceEnv` key still wins over those pins. A documented `servicesEnv` value beats the shared file; editing `config/features.yaml` does not. Remove the Helm override to adopt the shared value. `configBundle.serviceEnv` applies only when `configBundle.enabled` is true. The stock release chart injects `FINCLAW_GUEST_FLAT_WORKSPACE=1` into claw runtimes and sets `CONVERSATION_STORE_MULTI_TENANT: "true"` via `values.generated.yaml` (whereas `config/features.yaml` defaults `multi_tenant` and `require_mcp_servers_allowlist` to `false` for Compose); `operator.identity.platform_pool_isolation_ready` stays `false` in `config/features.yaml` so Kubernetes clusters keep platform pool replicas at `0` unless explicitly opted in.
 
 ## Persona sync Job (dry-run first)
 

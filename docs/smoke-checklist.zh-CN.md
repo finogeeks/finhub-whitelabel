@@ -35,7 +35,7 @@
 
 ## OAuth（仅当运行了 Phase 1.5）
 
-- [ ] `OAUTH_PROVIDER_ENABLED=true` 且 issuer URL 与主机一致。
+- [ ] `config/features.yaml` 中 `operator.identity.oauth_provider_enabled: true`（或显式 `.env` 覆盖 `OAUTH_PROVIDER_ENABLED=true`）且 issuer URL 与主机一致。
 - [ ] OAuth authorize 端点不返回 “provider disabled” 404。
 
 ## Honeytoken（仅当发布包配置纳入了租户）

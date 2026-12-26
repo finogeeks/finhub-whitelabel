@@ -1,0 +1,208 @@
+# Shared FinHub runtime feature and rollout flags — white-label reference template.
+#
+# Minimum offline release: `<MIN_FEATURES_YAML_RELEASE>` or later (earlier releases such as
+# 1.1.36 / 1.1.37 do not ship or read `config/features.yaml`; use `.env` / Helm `servicesEnv`
+# on older tarballs). This file is a reference template — `apply-whitelabel.sh` does not copy
+# it directly; instead it updates `${DEPLOY_ROOT}/config/features.yaml` in place to enable
+# white-label durable-execution defaults (`rollout.durable_execution.managed_admission: true`
+# and `dp_chat_start: true`) and stamps `# whitelabel-defaults-applied: durable_execution`
+# without locking flag defaults in `.env`.
+#
+# Precedence:
+#   explicit non-empty env override
+#     > config/dev.yaml (local dev only, NODE_ENV !== "production")
+#     > config/features.yaml
+#     > legacy per-service YAML fallback
+#     > code default
+# In local dev (`NODE_ENV !== "production"`), `config/dev.yaml` may overlay local-only
+# defaults (`services.ag-ui-server.enforce_registered_agent`,
+# `services.ag-ui-server.mcp_ui_proxy.require_mcp_servers_allowlist`, and
+# `services.conversation-store.multi_tenant`).
+#
+# Operator editing & upgrade notes:
+#   - Keep the `# whitelabel-defaults-applied: durable_execution` marker comment directly
+#     under `rollout.durable_execution:` when opting out in YAML (`managed_admission: false`
+#     or `dp_chat_start: false`). While the marker is present, re-running `apply-whitelabel.sh`
+#     never flips `false` back to `true`; removing the marker re-arms white-label defaults on
+#     the next apply (unless `.env` sets `=0`/`false`/`no`/`off` for that key, or that individual
+#     line carries an inline comment — an inline comment protects only its own line).
+#   - Existing white-label sites upgraded from pre-`features.yaml` releases already have
+#     `DURABLE_EXECUTION_MANAGED_ADMISSION=1` and `DURABLE_EXECUTION_DP_CHAT_START=1` in `.env`,
+#     which `upgrade-env.sh` preserves on purpose. Because `.env` wins over `config/features.yaml`,
+#     a YAML opt-out (`false`) has no effect on those upgraded sites until you remove those two
+#     lines from `.env` (letting YAML take over) or set them to `0`.
+#   - `upgrade-offline-release.sh` (`upgrade-features-yaml.py`) three-way merges customized
+#     leaf values and the `# whitelabel-defaults-applied: durable_execution` marker across upgrades.
+#   - Bind-mounted `config/features.yaml` edits do not recreate containers under plain `up -d`.
+#     After `apply-whitelabel.sh`, run `./scripts/fleet.sh up -d --force-recreate` and then
+#     recreate tenant claws so `AI_INFRA_RS_DURABILITY_D1` reaches them. After a single-flag edit,
+#     run `./scripts/fleet.sh up -d --force-recreate` (or name every service that reads that flag;
+#     `identity-service` reloads YAML live so Admin can show the new value before other services
+#     are recreated).
+#   - `preflight-env.sh` and `doctor.sh` validate `config/features.yaml` and fail non-zero if
+#     missing, unparseable, or containing unknown keys. Preflight also rejects an invalid
+#     `.env` `AUTH_MODE` (must be `local`, `oidc`, or `mixed`) and warns when the effective
+#     mode is `oidc`. Reader services refuse to start when `config/features.yaml` cannot be parsed, such as an empty file or an unterminated quote. Preflight is stricter and also rejects files the runtime loader may still accept, including a tab-indented document.
+#   - `upgrade-offline-release.sh` three-way merges `config/features.yaml` against
+#     `config/.features.yaml.shipped`: untouched defaults adopt the new release
+#     (`UPDATE_DEFAULT`), customer edits carry forward (`CARRY_FEATURE`), and a second
+#     upgrade run keeps post-upgrade edits (`KEEP_TARGET_EDIT`). If
+#     `config/.features.yaml.shipped` cannot be read, the merge reports
+#     `WARN_BASELINE_UNREADABLE` and does not adopt new defaults. `upgrade-env.sh`
+#     comments out `AUTH_MODE` lines that are not `mixed`, and `AGENT_MODE=emulated`,
+#     including `export` and leading-space forms, because those lines had no effect
+#     before (`COMMENTED_INERT_FLAG`); `doctor.sh` warns about both. It also comments
+#     out `A2A_GATEWAY_EXTERNAL_ALLOW_PRIVATE_HOSTS` and
+#     `A2A_GATEWAY_EXTERNAL_ALLOW_HTTP`, because Compose did not pass those lines.
+#     `AUTH_MODE=local` is also commented out, and the site stays `mixed` as on main.
+#     After the upgrade, uncomment `AUTH_MODE=oidc` if you really use OIDC, or
+#     `AGENT_MODE=emulated` if you really use the emulated agent. `doctor.sh` queries
+#     `identity.identity_providers` for an enabled OIDC provider. Legacy per-service
+#     YAML edits migrate using the packed release Compose baseline and main's full
+#     precedence: a non-empty process env only when that deployment actually passed
+#     the variable, otherwise a non-empty Compose or Helm default that deployment
+#     injected, then the legacy file that reader mounted and consumed, then the
+#     default. The packed override mounts all of `./config` into ag-ui-server,
+#     identity-service, skill-service, and persona-service. When readers disagree,
+#     the upgrade writes per-service `CHATKIT_PIN_<SERVICE>_<ENV>` values. A documented
+#     env var beats a pin; editing this file does not. Delete the pin to adopt the
+#     shared value. The Helm chart applies `config/.legacy-helm-service-env.yaml`
+#     itself: `bundleOn` when `configBundle.enabled` is true, `bundleOff` when it is
+#     false. Other previously ignored Compose `.env` lines still report
+#     `NEWLY_ACTIVE_FLAG` when they now take effect. After editing this file,
+#     recreate the stack with `./scripts/fleet.sh up -d --force-recreate`.
+#
+# Boundaries:
+#   - `config/services.yaml` owns service discovery plus `features.honeytokens` and
+#     `features.auth_fabric` (`enabled`, `mode`, `enforcement_proxy_enabled`).
+#   - `.env` owns secrets, URLs, `FLEET_COMPOSE_PROFILES`, Rust FinClaw `AI_INFRA_RS_DURABILITY_D1`
+#     (set by `apply-whitelabel.sh` when unset), `FINOPS_STAFF_*`, exempted runtime pins
+#     (`FINCLAW_GUEST_FLAT_WORKSPACE=1`, Compose `PLATFORM_POOL_ISOLATION_READY=1`), and
+#     emergency incident overrides.
+#
+# IMPORTANT: Always double-quote "off", "on", "yes", and "no" enum values so YAML 1.1
+# parsers never coerce them to booleans.
+
+rollout:
+  # Durable execution (G1-G3) — enabled by apply-whitelabel.sh for white-label installs.
+  # Keep the marker comment below if you opt out in YAML (`false`) so re-running
+  # apply-whitelabel.sh does not flip bare `false` lines back to `true`.
+  # Explicit `.env` opt-outs (e.g. DURABLE_EXECUTION_DP_CHAT_START=0) also win and are
+  # never stripped by upgrade-env.sh.
+  durable_execution:
+    # whitelabel-defaults-applied: durable_execution
+    managed_admission: true
+    # White-label `true` applies to ag-ui-server, durable-execution, and identity-service.
+    # In this release the orchestrator ignores both this key and the shared `.env`
+    # `DURABLE_EXECUTION_DP_CHAT_START` line. Host MCP and turn-context binding enabled;
+    # orchestrator chat-turn routing prompt stays off by default in this release.
+    dp_chat_start: true
+
+  # OpenLoop durability (G3-G4) — stay false by default
+  open_loop:
+    publication_effect_keys: false
+    # Must stay false until G4 outbox consumer is wired.
+    durable_outbox_handoff: false
+
+  # A2A delegated task control (G4) — requires A2A_DELEGATED_TASK_STORE_PATH when enabled
+  a2a_gateway:
+    delegated_task_control: false
+
+  # Restate cron cutover protocol (deploy-only)
+  claw_fleet:
+    restate_cron_cutover_protocol: false
+
+  # Rust FinClaw durability gates (runtime: finclaw-rs; FinClaw reads env vars,
+  # listed here for documentation, Admin metadata, and hygiene parity.
+  # apply-whitelabel.sh sets AI_INFRA_RS_DURABILITY_D1=1 in .env when unset.)
+  finclaw:
+    durability_d1: false
+    durability_d2: false
+    durability_d3: false
+
+  # Conversation lease (M1) — "off" | "log_only" | "enforce"
+  # "enforce" refuses overlapping chat turns with HTTP 409 and defers overlapping wakes.
+  conversation_lease_mode: "off"
+
+  # Multi-runtime session switching
+  conversation_store:
+    session_runtime_switch: false
+
+operator:
+  # Proactive super-agent master switch (sole master kill-switch)
+  proactive_super_agent:
+    enabled: true
+
+  # AG-UI gateway posture
+  ag_ui:
+    activity_narration_enabled: false
+    enforce_registered_agent: false
+    # Kept false until ag-ui-server is mounted with runtime mcp-servers.yaml on Compose.
+    # Helm with configBundle.enabled=true mounts mcp-servers.yaml directly.
+    require_mcp_servers_allowlist: false
+    # "orchestrator" | "emulated"
+    agent_mode: "orchestrator"
+
+  # Orchestrator posture
+  orchestrator:
+    ai_infra_shadow_mode: false
+    # Host <-> Claw contract handshake mode: "off" | "warn" | "strict"
+    claw_contract_handshake: "warn"
+
+  # Conversation Store tenancy
+  conversation_store:
+    # Single-tenant on local dev & Compose (matches main); Kubernetes/Helm sets
+    # CONVERSATION_STORE_MULTI_TENANT=true via values.generated.yaml.
+    multi_tenant: false
+
+  # OpenLoop wake polling loop (stays operator: open-loop-service also serves HTTP routes)
+  open_loop:
+    wake_worker_enabled: true
+
+  # Identity & Auth posture
+  identity:
+    oauth_provider_enabled: false
+    public_registration_enabled: true
+    # "mixed" | "local" | "oidc"
+    auth_mode: "mixed"
+    # Kept false by default so K8s clusters that have not opted in keep pool replicas at 0.
+    # Compose enables it via both init-env.sh and the Compose file default
+    # (${PLATFORM_POOL_ISOLATION_READY:-1}).
+    platform_pool_isolation_ready: false
+
+  # Auth Fabric auxiliary flags (core enabled/mode/enforcement_proxy_enabled stay in config/services.yaml)
+  auth_fabric:
+    allow_direct_enforce: false
+    require_provenance: false
+
+  # Skill Service catalog & scanning
+  skill_service:
+    skill_scan_enabled: true
+    catalog_seed_enabled: true
+    catalog_seed_fetch_on_sync: true
+    catalog_seed_fetch_on_startup: false
+    catalog_seed_fetch_when_empty: true
+    catalog_align_on_startup: true
+
+  # Push delivery channels
+  push:
+    apns_enabled: true
+    fcm_enabled: false
+    mock_mode: false
+
+  # Claw Fleet & guest runtime posture
+  claw_fleet:
+    # Kept in operator until finclaw & finsafe-hermes-adapter flip their binary defaults.
+    # Compose and Helm continue injecting FINCLAW_GUEST_FLAT_WORKSPACE=1 into claw runtimes.
+    finclaw_guest_flat_workspace: false
+    route_loopback_rewrite: false
+    stop_all_on_shutdown: false
+
+  # External A2A SSRF guard (never relaxed by config/dev.yaml)
+  a2a_gateway:
+    external_allow_private_hosts: false
+    external_allow_http: false
+
+  # Redis topology
+  redis:
+    cluster_enabled: false

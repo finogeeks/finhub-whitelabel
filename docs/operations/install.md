@@ -39,7 +39,7 @@ Set `APP_URL` for your hostname when the release example still has a placeholder
 ./scripts/preflight-env.sh
 ```
 
-Preflight lists **variable names only** when a placeholder or the license is still missing. It does **not** require `LLM_API_KEY`. If it fails, stop.
+Preflight lists **variable names only** when a placeholder or the license is still missing. It does **not** require `LLM_API_KEY`. On release `<MIN_FEATURES_YAML_RELEASE>`+, preflight (and `doctor.sh`) also validates `config/features.yaml` and fails non-zero if it is missing, unparseable, or contains unknown keys. Preflight also rejects an invalid `.env` `AUTH_MODE` (must be `local`, `oidc`, or `mixed`), including `export` and leading-space forms, and warns when the effective mode is `oidc`. `doctor.sh` queries `identity.identity_providers` for an enabled OIDC provider and stops the crash-loop warning when one exists; if doctor cannot check the database, the warning is conditional. Reader services refuse to start when `config/features.yaml` cannot be parsed, such as an empty file or an unterminated quote. Preflight is stricter and also rejects files the runtime loader may still accept, including a tab-indented document. If preflight fails, stop.
 
 ```bash
 ./scripts/load-images.sh
@@ -67,7 +67,7 @@ Do not skip preflight. A failed preflight means the human checklist is still ope
 ./scripts/apply-whitelabel.sh "$WL_REPO"
 ```
 
-`$WL_REPO` is the absolute path of this template. The script mounts branding, syncs the persona pack, bootstraps the admin, PUTs platform settings, and uploads the logo. Then score Core rows with [`skills/finhub-verify/SKILL.md`](../../skills/finhub-verify/SKILL.md).
+`$WL_REPO` is the absolute path of this template. The script mounts branding, syncs the persona pack, bootstraps the admin, PUTs platform settings, uploads the logo, and (on release `<MIN_FEATURES_YAML_RELEASE>`+) stamps `# whitelabel-defaults-applied: durable_execution` in `config/features.yaml` while turning on durable-execution defaults (respecting any explicit `.env` `=0` opt-out; keep the marker comment if you later opt out in YAML). Because bind-mounted `config/features.yaml` edits do not recreate containers under plain `up -d`, run `./scripts/fleet.sh up -d --force-recreate` after `apply-whitelabel.sh` and then recreate tenant claws so `AI_INFRA_RS_DURABILITY_D1` reaches them. Then score Core rows with [`skills/finhub-verify/SKILL.md`](../../skills/finhub-verify/SKILL.md).
 
 - Install contract for agents: [`skills/finhub-deploy/SKILL.md`](../../skills/finhub-deploy/SKILL.md)
 - Short login/chat companion (does not replace verify): [`docs/smoke-checklist.md`](../smoke-checklist.md)

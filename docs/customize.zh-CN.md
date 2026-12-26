@@ -49,17 +49,19 @@
 
 仅在需要将 Identity 作为 OAuth 提供方用于 embed 或第三方 RP 时：
 
-- 将 [`deploy/oauth-provider.env.example`](../deploy/oauth-provider.env.example) 复制到发布环境
+- 在 `config/features.yaml` 中将 `operator.identity.oauth_provider_enabled` 设为 `true`（或在 `.env` 中显式覆盖 `OAUTH_PROVIDER_ENABLED=true`），并按 [`deploy/oauth-provider.env.example`](../deploy/oauth-provider.env.example) 配置 `OAUTH_ISSUER` / `OAUTH_LOGIN_URL`
 - 遵循 [`skills/finhub-deploy/SKILL.md`](../skills/finhub-deploy/SKILL.md) 中的 **Phase 1.5**
 
 默认 FinHub 白标路径**不**需要 OAuth。
 
-## 7. Durable 执行（Compose 默认）
+## 7. 功能开关与 Durable 执行（Compose 默认）
 
-白标 Compose 默认部署 `durable-execution` profile；运行时门控在 `.env` 中设置前保持关闭。
+自 FinHub 离线发布版 **`<MIN_FEATURES_YAML_RELEASE>`** 起（`1.1.36` / `1.1.37` 等更早版本不含 `config/features.yaml`，仍读取 `.env` / Helm `servicesEnv`），共享运行时 rollout 与 operator 开关统一由 **`config/features.yaml`** 管理（优先级：显式非空 env 覆盖 > `config/dev.yaml`（仅本地开发）> `config/features.yaml` > 旧版单服务 YAML 回退 > 代码默认值；YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 枚举字符串必须加双引号）。`features.honeytokens` 与 `features.auth_fabric` 保留在 `config/services.yaml`。
 
-- 规范块：[`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
-- `apply-whitelabel.sh` 会合并到 `deploy/.env` 并保留你已选的 profile
+- 白标参考 `config/features.yaml`（参考模板，`apply-whitelabel.sh` 不会直接复制该文件）：[`deploy/features.yaml.example`](../deploy/features.yaml.example)
+- Compose profile 与应急 `.env` 覆盖参考：[`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
+- Helm 路径：保持 `configBundle.enabled: false`，通过 `servicesEnv.<service>.<FLAG>` 覆盖单个开关（见 [`deploy/helm/README.zh-CN.md`](../deploy/helm/README.zh-CN.md)）
+- `apply-whitelabel.sh` 会将 `durable-execution`（与 `readonly` 模式的 `finops-staff`）合并入 `FLEET_COMPOSE_PROFILES`，在 `${DEPLOY_ROOT}/config/features.yaml` 的 `rollout.durable_execution:` 下方写入 `# whitelabel-defaults-applied: durable_execution` 并将无行内注释的 `managed_admission: false` / `dp_chat_start: false` 翻为 `true`（除非 `.env` 显式关闭 `=0`/`false`/`no`/`off`），并在未设置时写入 `AI_INFRA_RS_DURABILITY_D1=1` — 不在 `.env` 中锁定默认开关。白标站点上 `dp_chat_start: true` 仍对 ag-ui-server、durable-execution 与 identity-service 生效；orchestrator 会忽略 `config/features.yaml` 与共享 `.env` 中的该开关。已启用 Host MCP 与轮次上下文绑定；本版本中 orchestrator 对话轮次路由提示默认保持关闭。在 YAML 中关闭时请保留 `# whitelabel-defaults-applied: durable_execution` 标记行以防重跑时被重新打开（从旧版升级的既有白标站点还须从 `.env` 删除 `DURABLE_EXECUTION_MANAGED_ADMISSION=1` / `DURABLE_EXECUTION_DP_CHAT_START=1` 或改为 `0`，因为 `.env` 优先级更高）。执行 `apply-whitelabel.sh` 后请运行 `./scripts/fleet.sh up -d --force-recreate` 并重建租户 claw 以使 `AI_INFRA_RS_DURABILITY_D1` 生效（单独修改 `config/features.yaml` 中某个开关后，请运行 `./scripts/fleet.sh up -d --force-recreate` 或列出所有读取该开关的服务）
 - 说明：[Durable 执行](./capabilities.zh-CN.md#durable-执行)
 
 Phase 1 范围内本仓库**不包含** Helm durable-execution 工作负载。

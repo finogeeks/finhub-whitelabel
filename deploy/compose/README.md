@@ -14,9 +14,9 @@ That command mounts this overlay, syncs the persona pack, bootstraps the admin, 
 
 Default example host for docs: **`hub.example.com`**.
 
-## Durable execution profile (white-label default)
+## Durable execution profile & `config/features.yaml` (white-label default)
 
-White-label enables the `durable-execution` Compose profile via `FLEET_COMPOSE_PROFILES` in `deploy/.env` ([`deploy/durable-execution.env.example`](../durable-execution.env.example)). `apply-whitelabel.sh` merges that file; runtime gates in the same block default to `0`. Compose-only for Phase 1 — no Helm durable workload in this template. See [`docs/capabilities.md`](../../docs/capabilities.md#durable-execution).
+White-label enables the `durable-execution` Compose profile via `FLEET_COMPOSE_PROFILES` in `deploy/.env` ([`deploy/durable-execution.env.example`](../durable-execution.env.example)). Starting in offline release **`<MIN_FEATURES_YAML_RELEASE>`** (earlier releases such as `1.1.36` / `1.1.37` do not ship `config/features.yaml` and read `.env` instead), `apply-whitelabel.sh` stamps `# whitelabel-defaults-applied: durable_execution` under `rollout.durable_execution:` in `${DEPLOY_ROOT}/config/features.yaml` and flips bare `managed_admission: false` / `dp_chat_start: false` to `true` (unless `.env` sets `=0`/`false`/`no`/`off`; reference schema in [`deploy/features.yaml.example`](../features.yaml.example)), and sets `AI_INFRA_RS_DURABILITY_D1=1` in `.env` when unset, without locking routine flag defaults in `.env`. On white-label sites `dp_chat_start: true` still applies to ag-ui-server, durable-execution, and identity-service; the orchestrator ignores both `config/features.yaml` and the shared `.env` line. Host MCP and turn-context binding enabled; orchestrator chat-turn routing prompt stays off by default in this release. Keep the `# whitelabel-defaults-applied: durable_execution` marker comment if you opt out in YAML so re-running `apply-whitelabel.sh` does not flip `false` back to `true` (on upgraded white-label sites, also remove `DURABLE_EXECUTION_MANAGED_ADMISSION=1` / `DURABLE_EXECUTION_DP_CHAT_START=1` from `.env` or set them to `0`, because `.env` wins). After `apply-whitelabel.sh`, run `./scripts/fleet.sh up -d --force-recreate` and then recreate tenant claws so `AI_INFRA_RS_DURABILITY_D1` reaches them (after a single-flag edit in `config/features.yaml`, run `./scripts/fleet.sh up -d --force-recreate` or name every service that reads that flag). Precedence is `env override > config/dev.yaml (dev only) > config/features.yaml > legacy per-service YAML fallback > code default`. Compose-only for Phase 1 — no Helm durable workload in this template. See [`docs/capabilities.md`](../../docs/capabilities.md#durable-execution).
 
 ## Files
 
@@ -40,7 +40,7 @@ Do not run `docker compose up` as the white-label step or as the start command. 
 
 ## Optional `services.yaml` (identity + orchestrator)
 
-When both services must read the same edited `config/services.yaml` (for example deployment feature flags), merge the optional overlay and restart **identity-service** and **orchestrator**:
+When both services must read the same edited `config/services.yaml` (service discovery plus `features.honeytokens` and `features.auth_fabric`; other runtime flags live in `config/features.yaml`), merge the optional overlay and restart **identity-service** and **orchestrator**:
 
 ```bash
 # Compose file name: unpacked release README. Not a substitute for ./scripts/fleet.sh up -d.

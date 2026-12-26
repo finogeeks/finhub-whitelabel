@@ -13,7 +13,7 @@
 | 1 | `init-env.sh` | `.env`、JWT PEM 檔案、缺失時的 A2A 金鑰、艦隊 URL 修正 |
 | 2 | `gen-secrets.sh` | `.env` 中的機器密鑰 |
 | 3 | 維運 | 授權、LLM、registry、公網 URL |
-| 4 | `preflight-env.sh` | 仍有預留字或授權缺失則失敗 |
+| 4 | `preflight-env.sh` | 仍有預留字或授權缺失則失敗；在 `<MIN_FEATURES_YAML_RELEASE>`+ 上還會拒絕無效 `AUTH_MODE` 與未知/損壞的 `config/features.yaml` 鍵，並在 `oidc` 時發出警告 |
 
 ## 自動產生（`gen-secrets.sh`）
 
@@ -106,23 +106,49 @@ connector 上僅 dev：`RELOOP_*`、`EMAIL_CONNECTOR_AGENT_MAILBOX_DOMAIN`、`EM
 
 **Admin** → 渠道 → 郵件：`reloop_api_key`、`webhook_secret`、`domain_id`、`agent_mailbox_domain`、`api_base_url`（GET/PUT 遮罩）。
 
-## Durable 執行（白標 Compose 預設）
+## 功能開關與 Durable 執行（`config/features.yaml` + `.env`）
 
-**執行時閘門**預設關；白標仍部署 `durable-execution` Compose profile（Restate + 協調器）。將 [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example) 合併進 `deploy/.env`（或由 `apply-whitelabel.sh` 從 `$WL_REPO` 合併）。Helm durable-execution 工作負載：**不在本範本內**（Phase 1 僅 Compose）。
+> **最低發佈版本：** `config/features.yaml` 自 FinHub 離線發佈版 **`<MIN_FEATURES_YAML_RELEASE>`** 起支援（見 [`docs/tarball.md`](../tarball.md)）。`1.1.36` / `1.1.37` 等更早版本**不**包含也不讀取 `config/features.yaml`，請繼續透過 `.env`（Compose）或 `servicesEnv`（Helm）控制開關。
 
-| 變數 | 機密 | 何時 | 說明 |
-|------|------|------|------|
-| `FLEET_COMPOSE_PROFILES` | 否 | 白標 Compose | 逗號分隔 profile；預設協調器堆疊須含 `durable-execution` |
-| `DURABLE_EXECUTION_MANAGED_ADMISSION` | 否 | 選用 | `0`/`1`；託管准入主閘門 |
-| `DURABLE_EXECUTION_REPORT_V1_PILOT` | 否 | 選用 | `0`/`1`；report-v1 試點 |
-| `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | 否 | 選用 | `0`/`1`；OpenLoop publication effect keys |
-| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | 否 | 選用 | `0`/`1`；OpenLoop durable outbox handoff |
-| `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | 否 | 選用 | `0`/`1`；開啟時須 `A2A_DELEGATED_TASK_STORE_PATH` |
-| `A2A_DELEGATED_TASK_STORE_PATH` | 否 | A2A 委派控制開啟時 | 部署主機上的持久化檔案路徑 |
-| `G5_HOST_TOOL_INVOCATION` | 否 | 選用 | `0`/`1`；host tool（Admin 唯讀至接線完成） |
-| `RESTATE_CRON_CUTOVER_PROTOCOL` | 否 | 僅部署 | `0`/`1`；claw-fleet-manager cron 切換 — 非 Admin 執行時開關 |
+在 **`<MIN_FEATURES_YAML_RELEASE>`+** 版本中，共享執行時 rollout 與 operator 開關統一由 **`config/features.yaml`** 管理（參考範本：[`deploy/features.yaml.example`](../../deploy/features.yaml.example)）。在 Compose 上**不要**向 `.env` 寫入非空預設開關值 — 否則會鎖定為 `source: "env"`（`locked_by_env: true`）並遮蔽 YAML。在 **Helm** 上，映像已內建發佈套件的 `config/features.yaml` 預設值（保持 `configBundle.enabled: false`）；Helm 修改開關的唯一支援方式是在站點 values 檔案的 **`servicesEnv.<service>`** 下覆寫該環境變數（沿用預設值的開關省略即可；見 [`deploy/helm/README.zh-TW.md`](../../deploy/helm/README.zh-TW.md)）。
 
-Phase 1 優先順序修復後，顯式 `.env` 的 `0`/`false` 可覆蓋發佈 YAML 的 `true`。見 [Durable 執行](../capabilities.zh-TW.md#durable-執行)。
+- **優先順序：** 顯式非空 env 覆寫 **>** `config/dev.yaml`（僅本機開發 `NODE_ENV !== "production"`）**>** `config/features.yaml` **>** 舊版單服務 YAML 回退 **>** 程式碼預設值。
+- **YAML 1.1 引號規則：** YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 列舉字串必須加雙引號。
+- **`config/services.yaml` 邊界：** `features.honeytokens` 與 `features.auth_fabric`（`enabled`、`mode`、`enforcement_proxy_enabled`）保留在 `config/services.yaml`。
+- **白標 Compose（`apply-whitelabel.sh`）：** 將 `durable-execution`（與 `readonly` 模式的 `finops-staff`）合併入 `FLEET_COMPOSE_PROFILES`，在 `${DEPLOY_ROOT}/config/features.yaml` 的 `rollout.durable_execution:` 下方寫入 `# whitelabel-defaults-applied: durable_execution` 並將無行內註解的 `managed_admission: false` / `dp_chat_start: false` 翻為 `true`（除非 `.env` 顯式關閉 `=0`/`false`/`no`/`off`），並在未設定時向 `.env` 寫入 Rust FinClaw 所需的 `AI_INFRA_RS_DURABILITY_D1=1`。白標站點上 `dp_chat_start: true` 仍對 ag-ui-server、durable-execution 與 identity-service 生效；orchestrator 會忽略 `config/features.yaml` 與共用 `.env` 中的該開關。已啟用 Host MCP 與輪次上下文綁定；本版本中 orchestrator 對話輪次路由提示預設維持關閉。在 YAML 中關閉時請保留 `# whitelabel-defaults-applied: durable_execution` 標記，防止重複執行重新打開。見 [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example)。Helm durable-execution 工作負載：**不在本範本內**（Phase 1 僅 Compose）。
+- **離線升級（`upgrade-env.sh` + `upgrade-offline-release.sh`）：** 僅在正規化值與最終生效的 `config/features.yaml` 一致時清理 `.env` 中未改動的舊版預設開關列（輸出 `MIGRATE_FLAG <KEY>`）；對非預設值的已退役變數輸出 `RETIRED_FLAG <KEY> -> <replacement>`；**絕不清理** `DURABLE_EXECUTION_MANAGED_ADMISSION`、`DURABLE_EXECUTION_DP_CHAT_START`、`FINCLAW_GUEST_FLAT_WORKSPACE` 與 `PLATFORM_POOL_ISOLATION_READY`。`upgrade-offline-release.sh` 會依據 `config/.features.yaml.shipped` 對 `config/features.yaml` 做三方合併：未改動的預設值採納新版本預設（`UPDATE_DEFAULT`），客戶修改連同 `# whitelabel-defaults-applied: durable_execution` 標記一併保留（`CARRY_FEATURE`），再次執行升級時保留升級後的修改（`KEEP_TARGET_EDIT`）。若無法讀取 `config/.features.yaml.shipped`，合併會輸出 `WARN_BASELINE_UNREADABLE`，且不會採納新預設值。升級會註解掉不是 `mixed` 的 `AUTH_MODE` 列以及 `AGENT_MODE=emulated`，並匹配 `export` 與列首空白形式，因為這些列原先無效（輸出 `COMMENTED_INERT_FLAG`）；`doctor.sh` 會重複這兩條警告。`AUTH_MODE=local` 也會被註解掉，站點維持 `mixed`，與 `main` 相同。若站點確實使用 OIDC，請在升級後取消 `AUTH_MODE=oidc` 的註解；若確實使用 emulated agent，請取消 `AGENT_MODE=emulated` 的註解。除非有意改為僅本機登入，否則請保持 `AUTH_MODE=local` 為註解狀態。`doctor.sh` 會查詢 `identity.identity_providers` 中是否存在已啟用的 OIDC 提供方，找到時不再發出崩潰循環警告；若無法檢查資料庫，該警告為條件性提示。舊的按服務 YAML 按打包後的發佈 Compose 以及 `main` 當時的完整優先順序遷移：只有該部署真正把變數傳進行程時，非空的舊 `.env` 才算行程環境；否則看該部署注入的非空 Compose/Helm 預設值；然後是該服務掛載且當時會讀取的舊 YAML；最後是預設值。打包後的 override 把整個 `./config` 掛進 ag-ui-server、identity-service、skill-service 和 persona-service。讀者不一致時，共用 `config/features.yaml` 保持未見過該檔案的服務的 `main` 值，升級會寫入按服務的 `CHATKIT_PIN_<SERVICE>_<ENV>`（`PIN_SERVICE_ENV`）。文件中的環境變數優先於 `CHATKIT_PIN_*`；修改 `config/features.yaml` 不會蓋過 pin。要改用共用值，刪除對應的 pin 列。其他舊 Compose 曾忽略、現已生效的 `.env` 列（`PUBLIC_REGISTRATION_ENABLED`、`CONVERSATION_LEASE_MODE`、`CONVERSATION_STORE_MULTI_TENANT`、`SESSION_RUNTIME_SWITCH`、`CLAW_CONTRACT_HANDSHAKE`）仍輸出 `NEWLY_ACTIVE_FLAG`。修改 `config/features.yaml` 後，請用 `./scripts/fleet.sh up -d --force-recreate` 重建整個堆疊。**從舊版升級的白標站點：** 早於 `features.yaml` 的舊版站點在 `.env` 中已有 `DURABLE_EXECUTION_MANAGED_ADMISSION=1` 和 `DURABLE_EXECUTION_DP_CHAT_START=1`（`upgrade-env.sh` 刻意保留）；由於 `.env` 優先於 `config/features.yaml`，在從 `.env` 刪除這兩列（交回 YAML 管理並恢復 `source: "yaml"`）或改為 `0` 之前，YAML 中的 `false` 不會生效。
+
+### Compose profile 與 rollout 開關
+
+| 變數（應急 `.env` 覆寫） | `config/features.yaml` 路徑 | 機密 | 說明 |
+|--------------------------|-----------------------------|------|------|
+| `FLEET_COMPOSE_PROFILES` | *（僅 env）* | 否 | 逗號分隔 profile；協調器堆疊須含 `durable-execution` |
+| `DURABLE_EXECUTION_MANAGED_ADMISSION` | `rollout.durable_execution.managed_admission` | 否 | G1/G2 託管准入主閘門（`apply-whitelabel.sh` 後為 `true`；`.env` 顯式 `=0` 或 YAML 帶 `# whitelabel-defaults-applied: durable_execution` 標記的 `false` 在升級/重跑後保留） |
+| `DURABLE_EXECUTION_DP_CHAT_START` | `rollout.durable_execution.dp_chat_start` | 否 | G3（`chat-background-v1`；`apply-whitelabel.sh` 後為 `true`）。對 ag-ui-server、durable-execution 與 identity-service 生效。orchestrator 會忽略 `config/features.yaml` 與共用 `.env` 中的該列。已啟用 Host MCP 與輪次上下文綁定；本版本中 orchestrator 對話輪次路由提示預設維持關閉。`.env` 顯式 `=0` 或 YAML 帶 `# whitelabel-defaults-applied: durable_execution` 標記的 `false` 在升級/重跑後保留 |
+| `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | `rollout.open_loop.publication_effect_keys` | 否 | G4 OpenLoop publication effect keys（預設 `false`） |
+| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | `rollout.open_loop.durable_outbox_handoff` | 否 | G4 OpenLoop durable outbox handoff — outbox 消費者接線前維持 `false` |
+| `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | `rollout.a2a_gateway.delegated_task_control` | 否 | G4 A2A 委派任務控制；開啟時須設 `A2A_DELEGATED_TASK_STORE_PATH` |
+| `A2A_DELEGATED_TASK_STORE_PATH` | *（僅 env）* | 否 | A2A 委派控制開啟時的部署主機持久化檔案路徑 |
+| `RESTATE_CRON_CUTOVER_PROTOCOL` | `rollout.claw_fleet.restate_cron_cutover_protocol` | 否 | **僅部署** — claw-fleet-manager cron 切換，非 Admin 執行時開關 |
+| `AI_INFRA_RS_DURABILITY_D1` / `D2` / `D3` | `rollout.finclaw.durability_d1` / `d2` / `d3` | 否 | Rust FinClaw 持久性閘門（讀 env；`apply-whitelabel.sh` 設 `D1=1`，`D2`/`D3` 維持關） |
+| `CONVERSATION_LEASE_MODE` | `rollout.conversation_lease_mode` | 否 | M1 工作階段租約模式：`"off"` \| `"log_only"` \| `"enforce"`（預設 `"off"`；`"enforce"` 對重疊對話輪次傳回 HTTP 409 並延後重疊喚醒） |
+| `SESSION_RUNTIME_SWITCH` | `rollout.conversation_store.session_runtime_switch` | 否 | 多運行時工作階段切換（預設 `false`） |
+
+### 關鍵 `operator` 開關（唯一資料來源：`config/features.yaml`）
+
+| 變數（覆寫） | `config/features.yaml` 路徑 | 預設值 | 說明 |
+|--------------|-----------------------------|--------|------|
+| `PROACTIVE_SUPER_AGENT_ENABLED` | `operator.proactive_super_agent.enabled` | `true` | 唯一主動式總開關 |
+| `OPEN_LOOP_WAKE_WORKER` | `operator.open_loop.wake_worker_enabled` | `true` | 控制喚醒輪詢迴圈，同時保留 OpenLoop HTTP 路由 |
+| `FINCLAW_GUEST_FLAT_WORKSPACE` | `operator.claw_fleet.finclaw_guest_flat_workspace` | `false` | 豁免執行時固定值：FinClaw/Hermes 切換二進位預設值前，Compose/Helm 仍向 claw 運行時注入 `=1` |
+| `PLATFORM_POOL_ISOLATION_READY` | `operator.identity.platform_pool_isolation_ready` | `false` | YAML 維持 `false` 使未啟用的 K8s 叢集平台池複本為 `0`；Compose 透過 `init-env.sh` 與 Compose 檔案預設值（`${PLATFORM_POOL_ISOLATION_READY:-1}`）共同啟用 |
+| `CONVERSATION_STORE_MULTI_TENANT` | `operator.conversation_store.multi_tenant` | `false` | 本機開發與 Compose 預設單租戶（與 `main` 一致）；Kubernetes/Helm 透過 `values.generated.yaml` 設為 `CONVERSATION_STORE_MULTI_TENANT=true` |
+| `MCP_UI_REQUIRE_MCP_SERVERS_ALLOWLIST` | `operator.ag_ui.require_mcp_servers_allowlist` | `false` | Compose 下未掛載執行時 `mcp-servers.yaml` 前維持 `false`；Helm 開啟 `configBundle.enabled=true` 時直接掛載 `mcp-servers.yaml` |
+| `AUTH_MODE` | `operator.identity.auth_mode` | `"mixed"` | `"mixed"` \| `"local"` \| `"oidc"`。預檢拒絕其他 `.env` 取值（含 `export` 與列首空白形式），並在 `oidc` 時發出警告（需要 `identity.identity_providers` 中已啟用的 OIDC 提供方）。升級會註解掉不是 `mixed` 的列，包括 `export AUTH_MODE=...` 與列首空白形式，因為該列原先無效。`AUTH_MODE=local` 也會被註解掉，站點維持 `mixed`，與 `main` 相同。若站點確實使用 OIDC，請在升級後取消 `AUTH_MODE=oidc` 的註解。`doctor.sh` 會警告該註解列，並在有效 `AUTH_MODE=oidc` 時查詢 `identity.identity_providers` 中是否存在已啟用的 OIDC 提供方 |
+| `OAUTH_PROVIDER_ENABLED` | `operator.identity.oauth_provider_enabled` | `false` | 按需啟用的 Identity OAuth 提供方總開關（[`deploy/oauth-provider.env.example`](../../deploy/oauth-provider.env.example)） |
+| `CLAW_CONTRACT_HANDSHAKE` | `operator.orchestrator.claw_contract_handshake` | `"warn"` | Host ↔ Claw 交握模式：`"off"` \| `"warn"` \| `"strict"` |
+
+完整 `operator` 鍵見 [`deploy/features.yaml.example`](../../deploy/features.yaml.example) 與 [Durable 執行](../capabilities.zh-TW.md#durable-執行)。
 
 ## finops-staff 文件預設（客戶姿態）
 

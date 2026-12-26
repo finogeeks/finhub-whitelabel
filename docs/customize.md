@@ -49,17 +49,19 @@ Do not hardcode vendor reference hostnames as **required** defaults in your fork
 
 Only if you need Identity as an OAuth provider for embed or third-party RPs:
 
-- Copy [`deploy/oauth-provider.env.example`](../deploy/oauth-provider.env.example) into your release env
+- Set `operator.identity.oauth_provider_enabled: true` in `config/features.yaml` (or use `OAUTH_PROVIDER_ENABLED=true` as an explicit `.env` override) and configure `OAUTH_ISSUER` / `OAUTH_LOGIN_URL` from [`deploy/oauth-provider.env.example`](../deploy/oauth-provider.env.example)
 - Follow **Phase 1.5** in [`skills/finhub-deploy/SKILL.md`](../skills/finhub-deploy/SKILL.md)
 
 Default FinHub white-label path does **not** require OAuth.
 
-## 7. Durable execution (Compose default)
+## 7. Feature flags and durable execution (Compose default)
 
-White-label Compose deploys the `durable-execution` profile by default; runtime gates stay off until you set them in `.env`.
+Starting in FinHub offline release **`<MIN_FEATURES_YAML_RELEASE>`** (earlier releases such as `1.1.36` / `1.1.37` do not ship `config/features.yaml` and read `.env` / Helm `servicesEnv` instead), shared runtime rollout and operator flags live in **`config/features.yaml`** (precedence: explicit non-empty env override > `config/dev.yaml` (local dev only) > `config/features.yaml` > legacy per-service YAML fallback > code default; quote `"off"`, `"on"`, `"yes"`, `"no"` enum strings in YAML). `features.honeytokens` and `features.auth_fabric` stay in `config/services.yaml`.
 
-- Canonical block: [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
-- `apply-whitelabel.sh` merges it into `deploy/.env` and keeps profiles you already chose
+- White-label reference `config/features.yaml` (reference template, not copied by `apply-whitelabel.sh`): [`deploy/features.yaml.example`](../deploy/features.yaml.example)
+- Compose profile & emergency `.env` override reference: [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
+- On Helm: keep `configBundle.enabled: false` and override individual flags via `servicesEnv.<service>.<FLAG>` (see [`deploy/helm/README.md`](../deploy/helm/README.md))
+- `apply-whitelabel.sh` merges `durable-execution` (and `finops-staff` in `readonly`) into `FLEET_COMPOSE_PROFILES`, stamps `# whitelabel-defaults-applied: durable_execution` under `rollout.durable_execution:` in `${DEPLOY_ROOT}/config/features.yaml` and flips bare `managed_admission: false` / `dp_chat_start: false` to `true` unless `.env` explicitly opts out (`=0`/`false`/`no`/`off`), and sets `AI_INFRA_RS_DURABILITY_D1=1` in `.env` when unset — without locking default flags in `.env`. On white-label sites `dp_chat_start: true` still applies to ag-ui-server, durable-execution, and identity-service; the orchestrator ignores both `config/features.yaml` and the shared `.env` line. Host MCP and turn-context binding enabled; orchestrator chat-turn routing prompt stays off by default in this release. Keep the `# whitelabel-defaults-applied: durable_execution` marker comment when opting out in YAML so re-runs do not re-enable them (on upgraded white-label sites, also remove `DURABLE_EXECUTION_MANAGED_ADMISSION=1` / `DURABLE_EXECUTION_DP_CHAT_START=1` from `.env` or set them to `0`, because `.env` wins). After `apply-whitelabel.sh`, run `./scripts/fleet.sh up -d --force-recreate` and then recreate tenant claws so `AI_INFRA_RS_DURABILITY_D1` reaches them (after a single-flag edit in `config/features.yaml`, run `./scripts/fleet.sh up -d --force-recreate` or name every service that reads that flag)
 - Detail: [Durable execution](./capabilities.md#durable-execution)
 
 Helm durable-execution workload is **out of scope** in this repo for Phase 1.

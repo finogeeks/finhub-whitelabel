@@ -1,7 +1,12 @@
 # Operator overlay: mount ConfigMap wl-services-yaml at /app/config/services.yaml
-# on identity-service and orchestrator. Merge only after creating the ConfigMap
-# (see deploy/helm/services-yaml-configmap.yaml). Omit this file on installs that
-# keep release defaults — values-whitelabel.yaml does not reference wl-services-yaml.
+# on identity-service and orchestrator (service discovery plus features.honeytokens
+# and features.auth_fabric). Runtime flag defaults are baked into images from
+# config/features.yaml (release <MIN_FEATURES_YAML_RELEASE>+); to override a flag
+# on Helm, set servicesEnv.<service>.<FLAG_ENV_VAR> in your site values file while
+# keeping configBundle.enabled: false.
+# Merge only after creating the ConfigMap (see deploy/helm/services-yaml-configmap.yaml).
+# Omit this file on installs that keep release defaults — values-whitelabel.yaml does
+# not reference wl-services-yaml.
 #
 #   kubectl create configmap wl-services-yaml \
 #     --from-file=services.yaml=/path/to/release/config/services.yaml \

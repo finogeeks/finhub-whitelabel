@@ -80,7 +80,7 @@
 
 **使用情境。** 你擁有兩個 AI 代理：一個用於日常問答的 FinClaw AI 代理，一個用於寫程式的 Codex AI 代理。你請 FinClaw AI 代理修復一個出錯的腳本。它在自己的清單裡看到你的 Codex AI 代理，透過 FinHub 閘道用簽章 A2A 把程式撰寫任務交給它，工作始終留在你自己的 AI 代理之間。它不能把任務交給其他使用者的 AI 代理，也不能呼叫自己。
 
-由 FinClaw AI 代理發起這類委派；其他框架上的 AI 代理與外部 A2A AI 代理負責接收。每次委派是一輪、只在一個使用者之內。隨附設定開啟兄弟清單；它可以關閉，未設定時程式預設關閉。相關文件：[非同步 Actor 模式](./docs/capabilities.zh-TW.md#非同步-actor-模式)，以及 [`docs/acceptance.zh-TW.md`](./docs/acceptance.zh-TW.md#渠道) 中的 AA-05 與 CH-07 列。
+由 FinClaw AI 代理發起這類委派；其他框架上的 AI 代理與外部 A2A AI 代理負責接收。每次委派是一輪、只在一個使用者之內。FinClaw 對話輪次預設始終攜帶兄弟清單。相關文件：[非同步 Actor 模式](./docs/capabilities.zh-TW.md#非同步-actor-模式)，以及 [`docs/acceptance.zh-TW.md`](./docs/acceptance.zh-TW.md#渠道) 中的 AA-05 與 CH-07 列。
 
 ## Super Agent 工作層
 
@@ -268,7 +268,9 @@ deploy/
   compose/                     # 掛載、PERSONA_TEMPLATE_CONFIG_PATH、同步 profile
   helm/                        # values + ConfigMap 範本
   monitoring/                  # Prometheus / Alertmanager / Grafana 片段
-  oauth-provider.env.example   # 僅按需啟用的 OAuth
+  oauth-provider.env.example   # 僅按需啟用的 OAuth（開關在 features.yaml）
+  features.yaml.example        # 白標 config/features.yaml 結構與預設值
+  durable-execution.env.example # Compose durable profile 與註解應急覆寫
 docs/
   assets/                      # README 動圖、MP4、架構圖與產品視覺
   platform.zh-TW.md            # 產品導覽（en / zh-CN / zh-TW）
@@ -297,8 +299,9 @@ skills/
   finhub-honeytokens-verify/SKILL.md
   finhub-brand/SKILL.md        # 品牌驗證 + 靜態登入預覽
 scripts/
-  validate-artifacts.sh        # 檔案存在 + JSON + 品牌驗證
+  validate-artifacts.sh        # 檔案存在 + JSON + 品牌與開關驗證
   validate-branding.py
+  validate-flags.py
   preview-login.py
   capture-preview-screenshots.py
 tests/                         # 品牌驗證器的 pytest

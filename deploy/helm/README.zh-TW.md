@@ -43,9 +43,21 @@ kubectl create configmap wl-services-yaml \
 
 在 `persona-service` 上將 persona pack 掛載到 `/pack/persona-templates.json`。在 `api-gateway` 上將品牌 SVG 掛載到 **`/usr/share/nginx/html/static/branding`**，這樣公開 URL `/static/branding/...` 才會回傳圖片。
 
-### 可選 `services.yaml`
+### 可選 `services.yaml` 與在 Helm 中修改執行時開關
 
-從發佈套件 `config/services.yaml` 建立 `wl-services-yaml`，除 `values-whitelabel.yaml` 外再合併 **`values-services-config.yaml`**。保持 `configBundle.enabled: false`（該覆寫層已設定），避免 identity-service 重複掛載 `/app/config`。ConfigMap 內容變更後，在 upgrade 後重啟 **identity-service** 與 **orchestrator**。
+從發佈套件 `config/services.yaml`（服務探索以及 `features.honeytokens`、`features.auth_fabric`）建立 `wl-services-yaml`，除 `values-whitelabel.yaml` 外再合併 **`values-services-config.yaml`**。保持 `configBundle.enabled: false`（該覆寫層已設定），避免 identity-service 重複掛載 `/app/config`。ConfigMap 內容變更後，在 upgrade 後重啟 **identity-service** 與 **orchestrator**。
+
+共享執行時 rollout 與 operator 開關預設值隨 **`config/features.yaml`** 內建於發佈映像中（自離線發佈版 **`<MIN_FEATURES_YAML_RELEASE>`** 起提供；`1.1.36` / `1.1.37` 等更早版本不含 `config/features.yaml`；完整結構見 [`deploy/features.yaml.example`](../features.yaml.example)）。保持 `configBundle.enabled: false` — **不要**僅為修改開關而啟用 `configBundle` 或修改 Chart 內檔案。
+
+**Helm 中修改開關的唯一支援方式：** 在站點 values 檔案（或 `--set`）的 **`servicesEnv.<service>`** 下覆寫該開關對應的環境變數，其餘沿用發佈預設值的開關直接省略即可：
+
+```yaml
+servicesEnv:
+  identity-service:
+    OAUTH_PROVIDER_ENABLED: "true"
+```
+
+YAML 中 `"true"`、`"false"`、`"off"`、`"on"`、`"yes"`、`"no"` 等字串必須加雙引號。寫入 `servicesEnv` 的開關會覆寫 `config/features.yaml`（在管理端 → System Capabilities 中顯示為 `source: "env"`、`locked_by_env: true`）。orchestrator 不從 `config/features.yaml` 讀取 `rollout.durable_execution.dp_chat_start`；若要覆寫該服務，請使用 `servicesEnv.orchestrator.DURABLE_EXECUTION_DP_CHAT_START`。若 Compose 升級用 `CHATKIT_PIN_<SERVICE>_<ENV>` 保留了 `main` 上的按服務取值，升級還會寫出 `config/.legacy-helm-service-env.yaml`，並由 chart 自己套用其中的 `bundleOn` 和 `bundleOff`。`configBundle.enabled` 為 true 時用 `bundleOn`，為 false 時用 `bundleOff`。白標 Helm 預設 `configBundle.enabled` 為 false，chart 使用 `bundleOff`。操作者寫在 `servicesEnv` 或 `configBundle.serviceEnv` 裡的同名鍵仍然優先。文件中的 `servicesEnv` 優先於共用檔；修改 `config/features.yaml` 不會蓋過該覆寫。要改用共用值，從 Helm values 裡去掉該服務覆寫。`configBundle.serviceEnv` 只在 `configBundle.enabled` 為 true 時生效。基礎發佈 Chart 會向 claw 運行時注入 `FINCLAW_GUEST_FLAT_WORKSPACE=1` 並透過 `values.generated.yaml` 設定 `CONVERSATION_STORE_MULTI_TENANT: "true"`（而 `config/features.yaml` 面向 Compose 將 `multi_tenant` 與 `require_mcp_servers_allowlist` 預設設為 `false`）；`operator.identity.platform_pool_isolation_ready` 在 `config/features.yaml` 中維持 `false`，使未主動啟用的 Kubernetes 叢集維持平台池複本為 `0`。
 
 ## Persona sync Job（先 dry-run）
 
