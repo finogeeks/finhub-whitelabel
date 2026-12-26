@@ -186,7 +186,9 @@ White-label installs **deploy** the durable-execution stack by default on **Dock
 
 ### Shared `config/features.yaml` and precedence
 
-Runtime rollout and operator flags live in a single shared **`config/features.yaml`** shipped by the offline release (reference white-label overlay: [`deploy/features.yaml.example`](../deploy/features.yaml.example)). Do **not** lock default flag values in `.env`.
+> **Minimum release:** `config/features.yaml` is first supported in FinHub offline release **`<MIN_FEATURES_YAML_RELEASE>`** (see [`docs/tarball.md`](./tarball.md)). Earlier releases (such as `1.1.36` / `1.1.37`) do **not** ship or read `config/features.yaml`; on those older releases, use `.env` (Compose) or `servicesEnv` (Helm).
+
+On **`<MIN_FEATURES_YAML_RELEASE>`+**, runtime rollout and operator flags live in a single shared **`config/features.yaml`** shipped by the offline release (reference template: [`deploy/features.yaml.example`](../deploy/features.yaml.example)). On Compose, do **not** lock default flag values in `.env`. On Helm, images bake `config/features.yaml` defaults (keep `configBundle.enabled: false`) and operator overrides use **`servicesEnv.<service>.<FLAG>`** (see [`deploy/helm/README.md`](../deploy/helm/README.md)).
 
 - **Precedence:** explicit non-empty env override **>** `config/features.yaml` **>** code default. In local dev (`NODE_ENV !== "production"`), `config/dev.yaml` may overlay local-only defaults (`conversation_store.multi_tenant: false`, `ag_ui.require_mcp_servers_allowlist: false`).
 - **YAML 1.1 quoting rule:** always double-quote `"off"`, `"on"`, `"yes"`, and `"no"` string enum values in YAML (for example `conversation_lease_mode: "off"`, `claw_contract_handshake: "warn"`).

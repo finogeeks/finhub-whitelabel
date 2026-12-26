@@ -56,10 +56,11 @@
 
 ## 7. 功能开关与 Durable 执行（Compose 默认）
 
-共享运行时 rollout 与 operator 开关统一由 **`config/features.yaml`** 管理（优先级：显式非空 env 覆盖 > `config/features.yaml` > 代码默认值；YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 枚举字符串必须加双引号）。`features.honeytokens` 与 `features.auth_fabric` 保留在 `config/services.yaml`。
+自 FinHub 离线发布版 **`<MIN_FEATURES_YAML_RELEASE>`** 起（`1.1.36` / `1.1.37` 等更早版本不含 `config/features.yaml`，仍读取 `.env` / Helm `servicesEnv`），共享运行时 rollout 与 operator 开关统一由 **`config/features.yaml`** 管理（优先级：显式非空 env 覆盖 > `config/features.yaml` > 代码默认值；YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 枚举字符串必须加双引号）。`features.honeytokens` 与 `features.auth_fabric` 保留在 `config/services.yaml`。
 
-- 白标参考 `config/features.yaml`：[`deploy/features.yaml.example`](../deploy/features.yaml.example)
+- 白标参考 `config/features.yaml`（参考模板，`apply-whitelabel.sh` 不会直接复制该文件）：[`deploy/features.yaml.example`](../deploy/features.yaml.example)
 - Compose profile 与应急 `.env` 覆盖参考：[`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
+- Helm 路径：保持 `configBundle.enabled: false`，通过 `servicesEnv.<service>.<FLAG>` 覆盖单个开关（见 [`deploy/helm/README.zh-CN.md`](../deploy/helm/README.zh-CN.md)）
 - `apply-whitelabel.sh` 会将 `durable-execution`（与 `readonly` 模式的 `finops-staff`）合并入 `FLEET_COMPOSE_PROFILES`，在 `${DEPLOY_ROOT}/config/features.yaml` 中开启 `rollout.durable_execution.managed_admission: true` 与 `dp_chat_start: true`（保留运维显式 `.env` 覆盖），并在未设置时写入 `AI_INFRA_RS_DURABILITY_D1=1` — 不在 `.env` 中锁定默认开关
 - 说明：[Durable 执行](./capabilities.zh-CN.md#durable-执行)
 

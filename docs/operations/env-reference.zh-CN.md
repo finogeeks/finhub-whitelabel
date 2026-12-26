@@ -108,7 +108,9 @@ connector 上仅 dev：`RELOOP_*`、`EMAIL_CONNECTOR_AGENT_MAILBOX_DOMAIN`、`EM
 
 ## 功能开关与 Durable 执行（`config/features.yaml` + `.env`）
 
-共享运行时 rollout 与 operator 开关统一由 **`config/features.yaml`** 管理（见 [`deploy/features.yaml.example`](../../deploy/features.yaml.example)）。**不要**在 `.env` 或 Helm `servicesEnv` 中写入非空默认开关值 — 否则会锁定为 `source: "env"`（`locked_by_env: true`）并遮蔽 YAML。
+> **最低发布版本：** `config/features.yaml` 自 FinHub 离线发布版 **`<MIN_FEATURES_YAML_RELEASE>`** 起支持（见 [`docs/tarball.md`](../tarball.md)）。`1.1.36` / `1.1.37` 等更早版本**不**包含也不读取 `config/features.yaml`，请继续通过 `.env`（Compose）或 `servicesEnv`（Helm）控制开关。
+
+在 **`<MIN_FEATURES_YAML_RELEASE>`+** 版本中，共享运行时 rollout 与 operator 开关统一由 **`config/features.yaml`** 管理（参考模板：[`deploy/features.yaml.example`](../../deploy/features.yaml.example)）。在 Compose 上**不要**向 `.env` 写入非空默认开关值 — 否则会锁定为 `source: "env"`（`locked_by_env: true`）并遮蔽 YAML。在 **Helm** 上，镜像已内置发布包的 `config/features.yaml` 默认值（保持 `configBundle.enabled: false`）；Helm 修改开关的唯一支持方式是在站点 values 文件的 **`servicesEnv.<service>`** 下覆盖该环境变量（沿用默认值的开关省略即可；见 [`deploy/helm/README.zh-CN.md`](../../deploy/helm/README.zh-CN.md)）。
 
 - **优先级：** 显式非空 env 覆盖 **>** `config/features.yaml` **>** 代码默认值（本地开发 `NODE_ENV !== "production"` 时 `config/dev.yaml` 可叠加仅限本地的覆盖）。
 - **YAML 1.1 引号规则：** YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 枚举字符串必须加双引号。

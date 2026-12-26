@@ -1,7 +1,7 @@
 """Flag consolidation & .env hygiene validator for finhub-whitelabel.
 
 Mirrors the finalized `config/features.yaml` schema and `.env` hygiene rules from
-the FinHub offline release without requiring network access or Node/Bun.
+the FinHub offline release without requiring network access, Node/Bun, or PyYAML.
 """
 
 from __future__ import annotations
@@ -17,7 +17,14 @@ except Exception:  # pragma: no cover - optional fallback when PyYAML absent
     yaml = None  # type: ignore[assignment]
 
 
-EXEMPT_ENV_VARS = frozenset({"FINCLAW_GUEST_FLAT_WORKSPACE"})
+# Runtime pins explicitly allowed in .env templates / Compose / Helm by FinHub docs.
+EXEMPT_ENV_VARS = frozenset(
+    {
+        "FINCLAW_GUEST_FLAT_WORKSPACE",
+        "PLATFORM_POOL_ISOLATION_READY",
+        "AI_INFRA_RS_DURABILITY_D1",
+    }
+)
 
 # All env vars registered in FLAG_REGISTRY (including deprecated/inverted aliases).
 REGISTRY_ENV_VARS = frozenset(
@@ -176,11 +183,13 @@ class FlagIssue:
     line: int
     code: str
     message: str
+    severity: str = "error"
 
 
 @dataclass
 class FlagValidationResult:
     issues: list[FlagIssue] = field(default_factory=list)
+    warnings: list[FlagIssue] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -223,6 +232,104 @@ def _get_yaml_path(doc: Any, dotted_path: str) -> tuple[bool, Any]:
             return False, None
         cur = cur[seg]
     return True, cur
+
+
+def _parse_stdlib_scalar(raw: str, line_no: int) -> Any:
+    val = _strip_inline_comment(raw).strip()
+    if val == "":
+        return None
+    if val == "{}":
+        return {}
+    if val[0] in ("|", ">", "[", "{", "&", "*"):
+        raise ValueError(f"line {line_no}: unsupported YAML construct {val!r} (install PyYAML or use plain mappings/scalars)")
+    if val[0] == '"':
+        if len(val) < 2 or not val.endswith('"'):
+            raise ValueError(f"line {line_no}: unterminated double-quoted string {val!r}")
+        inner = val[1:-1]
+        return inner.replace('\\"', '"').replace("\\\\", "\\")
+    if val[0] == "'":
+        if len(val) < 2 or not val.endswith("'"):
+            raise ValueError(f"line {line_no}: unterminated single-quoted string {val!r}")
+        return val[1:-1].replace("''", "'")
+
+    lower = val.lower()
+    if lower in ("true", "yes", "on"):
+        return True
+    if lower in ("false", "no", "off"):
+        return False
+    if lower in ("null", "~"):
+        return None
+    if re.fullmatch(r"[+-]?[0-9]+", val):
+        return int(val)
+    if re.fullmatch(r"[+-]?(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", val):
+        return float(val)
+    return val
+
+
+def _parse_features_yaml_stdlib(content: str) -> dict[str, Any]:
+    """Dependency-free strict parser for nested YAML mappings used by features.yaml."""
+    root: dict[str, Any] = {}
+    # Stack entries: (indent_level, mapping_dict)
+    stack: list[tuple[int, dict[str, Any]]] = [(-1, root)]
+    # Track keys whose value was empty so nested children can attach as a dict.
+    pending_parent: tuple[int, dict[str, Any], str] | None = None
+
+    for line_no, raw_line in enumerate(content.splitlines(), start=1):
+        if raw_line.strip() == "" or raw_line.lstrip(" ").startswith("#"):
+            continue
+        if "\t" in raw_line[: len(raw_line) - len(raw_line.lstrip(" \t"))]:
+            raise ValueError(f"line {line_no}: tabs are not allowed in YAML indentation")
+
+        indent = len(raw_line) - len(raw_line.lstrip(" "))
+        stripped = raw_line[indent:]
+        if stripped in ("---", "..."):
+            continue
+        if stripped.startswith("- ") or stripped == "-":
+            raise ValueError(f"line {line_no}: YAML sequences are not expected in config/features.yaml")
+
+        m = re.match(r"^([A-Za-z0-9_.-]+):(?:\s*(.*))?$", stripped)
+        if not m:
+            raise ValueError(f"line {line_no}: invalid YAML mapping line {stripped!r}")
+
+        key = m.group(1)
+        raw_rhs = m.group(2) if m.group(2) is not None else ""
+        rhs_clean = _strip_inline_comment(raw_rhs).strip()
+
+        if pending_parent is not None:
+            p_indent, p_dict, p_key = pending_parent
+            if indent > p_indent:
+                child: dict[str, Any] = {}
+                p_dict[p_key] = child
+                stack.append((indent, child))
+            pending_parent = None
+
+        while len(stack) > 1 and indent < stack[-1][0]:
+            stack.pop()
+
+        current_indent, current_dict = stack[-1]
+        if current_indent == -1:
+            stack[0] = (indent, current_dict)
+            current_indent = indent
+        elif indent != current_indent:
+            raise ValueError(f"line {line_no}: unexpected indentation {indent} (expected {current_indent})")
+
+        if key in current_dict:
+            raise ValueError(f"line {line_no}: duplicate YAML key {key!r}")
+
+        if rhs_clean == "":
+            current_dict[key] = None
+            pending_parent = (indent, current_dict, key)
+        else:
+            current_dict[key] = _parse_stdlib_scalar(raw_rhs, line_no)
+
+    return root
+
+
+def _load_features_yaml(content: str, use_pyyaml: bool | None = None) -> Any:
+    should_use_pyyaml = (yaml is not None) if use_pyyaml is None else (use_pyyaml and yaml is not None)
+    if should_use_pyyaml:
+        return yaml.safe_load(content)
+    return _parse_features_yaml_stdlib(content)
 
 
 def check_yaml11_quoted_enums(rel_file: str, content: str) -> list[FlagIssue]:
@@ -268,7 +375,11 @@ def check_env_hygiene_text(rel_file: str, content: str, kind: str) -> list[FlagI
                         file=rel_file,
                         line=idx,
                         code="dotenv_flag_default",
-                        message=f'non-empty default "{val}" for {env_var} (comment out or leave blank; source of truth is config/features.yaml)',
+                        message=(
+                            f'non-empty value "{val}" for {env_var} in {rel_file} '
+                            "(locks source='env'; prefer config/features.yaml on releases that support it)"
+                        ),
+                        severity="warning",
                     )
                 )
             continue
@@ -311,26 +422,16 @@ def check_env_hygiene_text(rel_file: str, content: str, kind: str) -> list[FlagI
             continue
 
         if kind == "helm-values":
-            m = re.match(r"^([A-Z][A-Z0-9_]*):\s*(.*)$", trimmed)
-            if not m:
-                continue
-            env_var, rhs = m.group(1), m.group(2)
-            if env_var not in REGISTRY_ENV_VARS or env_var in EXEMPT_ENV_VARS:
-                continue
-            val = _unquote(_strip_inline_comment(rhs)).strip()
-            if val != "":
-                issues.append(
-                    FlagIssue(
-                        file=rel_file,
-                        line=idx,
-                        code="helm_flag_default",
-                        message=f'non-empty Helm values default "{val}" for {env_var} (use "" or omit; source of truth is config/features.yaml)',
-                    )
-                )
+            # Helm customers override flags via servicesEnv.<service>.<FLAG>; valid
+            # REGISTRY_ENV_VARS values are supported here (YAML 1.1 quoting and retired
+            # flags are still checked separately).
+            continue
     return issues
 
 
-def check_retired_flag_references(rel_file: str, content: str) -> list[FlagIssue]:
+def check_retired_flag_references(
+    rel_file: str, content: str, severity: str = "error", code: str = "retired_flag_reference"
+) -> list[FlagIssue]:
     issues: list[FlagIssue] = []
     pattern = re.compile(
         r"\b(" + "|".join(re.escape(name) for name in sorted(RETIRED_OR_DELETED_FLAGS)) + r")\b"
@@ -341,40 +442,43 @@ def check_retired_flag_references(rel_file: str, content: str) -> list[FlagIssue
                 FlagIssue(
                     file=rel_file,
                     line=idx,
-                    code="retired_flag_reference",
+                    code=code,
                     message=f'reference to deleted/graduated flag "{m.group(1)}"',
+                    severity=severity,
                 )
             )
     return issues
 
 
-def check_features_yaml_file(root: Path, rel_file: str = "deploy/features.yaml.example") -> list[FlagIssue]:
+def check_features_yaml_file(
+    root: Path,
+    rel_file: str = "deploy/features.yaml.example",
+    _use_pyyaml: bool | None = None,
+) -> tuple[list[FlagIssue], list[FlagIssue]]:
     path = root / rel_file
     if not path.is_file():
-        return [FlagIssue(file=rel_file, line=1, code="missing_file", message=f"{rel_file} is missing")]
+        return [FlagIssue(file=rel_file, line=1, code="missing_file", message=f"{rel_file} is missing")], []
 
     content = path.read_text(encoding="utf-8")
-    issues: list[FlagIssue] = []
-    issues.extend(check_yaml11_quoted_enums(rel_file, content))
-    issues.extend(check_retired_flag_references(rel_file, content))
-
-    if yaml is None:
-        return issues
+    errors: list[FlagIssue] = []
+    warnings: list[FlagIssue] = []
+    errors.extend(check_yaml11_quoted_enums(rel_file, content))
+    errors.extend(check_retired_flag_references(rel_file, content))
 
     try:
-        parsed = yaml.safe_load(content)
+        parsed = _load_features_yaml(content, use_pyyaml=_use_pyyaml)
     except Exception as exc:
-        issues.append(FlagIssue(file=rel_file, line=1, code="invalid_yaml", message=f"YAML parse error: {exc}"))
-        return issues
+        errors.append(FlagIssue(file=rel_file, line=1, code="invalid_yaml", message=f"YAML parse error: {exc}"))
+        return errors, warnings
 
     if not isinstance(parsed, dict):
-        issues.append(FlagIssue(file=rel_file, line=1, code="invalid_yaml", message="top-level YAML must be a mapping"))
-        return issues
+        errors.append(FlagIssue(file=rel_file, line=1, code="invalid_yaml", message="top-level YAML must be a mapping"))
+        return errors, warnings
 
     for forbidden in FORBIDDEN_FEATURES_YAML_PATHS:
         found, _ = _get_yaml_path(parsed, forbidden)
         if found:
-            issues.append(
+            errors.append(
                 FlagIssue(
                     file=rel_file,
                     line=1,
@@ -386,7 +490,7 @@ def check_features_yaml_file(root: Path, rel_file: str = "deploy/features.yaml.e
     for dotted, (kind, allowed) in FEATURES_YAML_SCHEMA.items():
         found, val = _get_yaml_path(parsed, dotted)
         if not found:
-            issues.append(
+            errors.append(
                 FlagIssue(
                     file=rel_file,
                     line=1,
@@ -396,7 +500,7 @@ def check_features_yaml_file(root: Path, rel_file: str = "deploy/features.yaml.e
             )
             continue
         if kind == "bool" and not isinstance(val, bool):
-            issues.append(
+            errors.append(
                 FlagIssue(
                     file=rel_file,
                     line=1,
@@ -405,7 +509,7 @@ def check_features_yaml_file(root: Path, rel_file: str = "deploy/features.yaml.e
                 )
             )
         elif kind == "enum" and (not isinstance(val, str) or val not in allowed):
-            issues.append(
+            errors.append(
                 FlagIssue(
                     file=rel_file,
                     line=1,
@@ -416,13 +520,21 @@ def check_features_yaml_file(root: Path, rel_file: str = "deploy/features.yaml.e
 
     for dotted, expected in EXPECTED_WHITELABEL_ROLLOUT_DEFAULTS.items():
         found, val = _get_yaml_path(parsed, dotted)
-        if found and val != expected:
-            issues.append(
+        if not found or val == expected:
+            continue
+        kind, allowed = FEATURES_YAML_SCHEMA[dotted]
+        valid_value = isinstance(val, bool) if kind == "bool" else (isinstance(val, str) and val in allowed)
+        if valid_value:
+            warnings.append(
                 FlagIssue(
                     file=rel_file,
                     line=1,
-                    code="unexpected_whitelabel_default",
-                    message=f'expected white-label default {expected!r} at "{dotted}", got {val!r}',
+                    code="custom_whitelabel_default",
+                    message=(
+                        f'custom rollout value {val!r} at "{dotted}" '
+                        f"(stock white-label default is {expected!r})"
+                    ),
+                    severity="warning",
                 )
             )
 
@@ -440,7 +552,7 @@ def check_features_yaml_file(root: Path, rel_file: str = "deploy/features.yaml.e
         if dotted not in FEATURES_YAML_SCHEMA and not any(
             dotted == fb or dotted.startswith(fb + ".") for fb in FORBIDDEN_FEATURES_YAML_PATHS
         ):
-            issues.append(
+            errors.append(
                 FlagIssue(
                     file=rel_file,
                     line=1,
@@ -449,36 +561,56 @@ def check_features_yaml_file(root: Path, rel_file: str = "deploy/features.yaml.e
                 )
             )
 
-    return issues
+    return errors, warnings
 
 
-def run_flag_validation(root: Path) -> FlagValidationResult:
+def _append_by_severity(result: FlagValidationResult, items: list[FlagIssue]) -> None:
+    for item in items:
+        if item.severity == "warning":
+            result.warnings.append(item)
+        else:
+            result.issues.append(item)
+
+
+def run_flag_validation(root: Path, _use_pyyaml: bool | None = None) -> FlagValidationResult:
     result = FlagValidationResult()
-    result.issues.extend(check_features_yaml_file(root))
+    feat_errors, feat_warnings = check_features_yaml_file(root, _use_pyyaml=_use_pyyaml)
+    result.issues.extend(feat_errors)
+    result.warnings.extend(feat_warnings)
 
     deploy_dir = root / "deploy"
     if deploy_dir.is_dir():
         for env_file in sorted(deploy_dir.glob("*.env.example")):
             rel = str(env_file.relative_to(root))
             text = env_file.read_text(encoding="utf-8")
-            result.issues.extend(check_env_hygiene_text(rel, text, "dotenv"))
-            result.issues.extend(check_retired_flag_references(rel, text))
+            _append_by_severity(result, check_env_hygiene_text(rel, text, "dotenv"))
+            _append_by_severity(
+                result,
+                check_retired_flag_references(
+                    rel,
+                    text,
+                    severity="warning",
+                    code="legacy_retired_flag_in_env_template",
+                ),
+            )
 
         compose_dir = deploy_dir / "compose"
         if compose_dir.is_dir():
             for yml in sorted(compose_dir.glob("*.yml")) + sorted(compose_dir.glob("*.yaml")):
                 rel = str(yml.relative_to(root))
                 text = yml.read_text(encoding="utf-8")
-                result.issues.extend(check_env_hygiene_text(rel, text, "compose"))
-                result.issues.extend(check_retired_flag_references(rel, text))
+                _append_by_severity(result, check_env_hygiene_text(rel, text, "compose"))
+                _append_by_severity(result, check_yaml11_quoted_enums(rel, text))
+                _append_by_severity(result, check_retired_flag_references(rel, text))
 
         helm_dir = deploy_dir / "helm"
         if helm_dir.is_dir():
             for yml in sorted(helm_dir.glob("values*.yaml")) + sorted(helm_dir.glob("values*.yml")):
                 rel = str(yml.relative_to(root))
                 text = yml.read_text(encoding="utf-8")
-                result.issues.extend(check_env_hygiene_text(rel, text, "helm-values"))
-                result.issues.extend(check_retired_flag_references(rel, text))
+                _append_by_severity(result, check_env_hygiene_text(rel, text, "helm-values"))
+                _append_by_severity(result, check_yaml11_quoted_enums(rel, text))
+                _append_by_severity(result, check_retired_flag_references(rel, text))
 
     # Guard active docs, skills, and READMEs against deleted/graduated flag regressions.
     doc_candidates: list[Path] = []
@@ -493,11 +625,19 @@ def run_flag_validation(root: Path) -> FlagValidationResult:
     return result
 
 
-def print_flag_result(result: FlagValidationResult) -> int:
-    if result.ok:
-        print("validate-flags: PASS")
+def print_flag_result(result: FlagValidationResult, strict: bool = False) -> int:
+    failed = (not result.ok) or (strict and len(result.warnings) > 0)
+    if not failed:
+        if result.warnings:
+            print(f"validate-flags: PASS ({len(result.warnings)} warning(s))")
+            for warn in result.warnings:
+                print(f"  - WARN {warn.file}:{warn.line} [{warn.code}] {warn.message}")
+        else:
+            print("validate-flags: PASS")
         return 0
-    print(f"validate-flags: FAIL ({len(result.issues)} issue(s))")
+    print(f"validate-flags: FAIL ({len(result.issues)} error(s), {len(result.warnings)} warning(s))")
     for issue in result.issues:
-        print(f"  - {issue.file}:{issue.line} [{issue.code}] {issue.message}")
+        print(f"  - ERROR {issue.file}:{issue.line} [{issue.code}] {issue.message}")
+    for warn in result.warnings:
+        print(f"  - WARN {warn.file}:{warn.line} [{warn.code}] {warn.message}")
     return 1

@@ -43,11 +43,21 @@ kubectl create configmap wl-services-yaml \
 
 Mount the persona pack on `persona-service` at `/pack/persona-templates.json`. Mount brand SVGs on `api-gateway` at **`/usr/share/nginx/html/static/branding`** so the public URL `/static/branding/...` serves the image.
 
-### Optional `services.yaml` & `config/features.yaml`
+### Optional `services.yaml` & changing runtime flags on Helm
 
 Create `wl-services-yaml` from your release `config/services.yaml` (service discovery plus `features.honeytokens` and `features.auth_fabric`), then merge **`values-services-config.yaml`** in addition to `values-whitelabel.yaml`. Keep `configBundle.enabled: false` (set in that overlay) so identity-service does not double-mount `/app/config`. Restart **identity-service** and **orchestrator** after upgrade when the ConfigMap content changes.
 
-Shared runtime rollout and operator flags live in **`config/features.yaml`** (synced into the chart's `chart-config/features.yaml`, baked into images, and mountable via `configBundle.mounts`; see [`deploy/features.yaml.example`](../features.yaml.example)). Do **not** set non-empty default flag values in Helm `servicesEnv` (leave `""` or omitted unless an emergency env override is needed). Only `FINCLAW_GUEST_FLAT_WORKSPACE=1` remains injected into claw runtimes; `operator.identity.platform_pool_isolation_ready` stays `false` in `config/features.yaml` so Kubernetes clusters keep platform pool replicas at `0` unless explicitly opted in. Always quote `"off"`, `"on"`, `"yes"`, and `"no"` enum strings in YAML.
+Shared runtime rollout and operator flag defaults are baked into release images from **`config/features.yaml`** (available starting in offline release **`<MIN_FEATURES_YAML_RELEASE>`**; older releases such as `1.1.36` / `1.1.37` do not ship `config/features.yaml`; see [`deploy/features.yaml.example`](../features.yaml.example)). Keep `configBundle.enabled: false` — do **not** enable `configBundle` or edit chart files just to change a flag.
+
+**Supported way to change a flag on Helm:** override the flag's environment variable under **`servicesEnv.<service>`** in your site values file (or with `--set`), and omit every flag you want to keep at the release default:
+
+```yaml
+servicesEnv:
+  identity-service:
+    OAUTH_PROVIDER_ENABLED: "true"
+```
+
+Always quote string values (`"true"`, `"false"`, `"off"`, `"on"`, `"yes"`, `"no"`) in YAML. Values set in `servicesEnv` override `config/features.yaml` (`source: "env"`, `locked_by_env: true` in Admin → System Capabilities). Only `FINCLAW_GUEST_FLAT_WORKSPACE=1` is injected by the stock chart into claw runtimes; `operator.identity.platform_pool_isolation_ready` stays `false` in `config/features.yaml` so Kubernetes clusters keep platform pool replicas at `0` unless explicitly opted in.
 
 ## Persona sync Job (dry-run first)
 

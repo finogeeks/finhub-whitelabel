@@ -108,7 +108,9 @@ Do **not** set peer `EMAIL_CONNECTOR_*` in Helm `servicesEnv` — the chart owns
 
 ## Feature flags and durable execution (`config/features.yaml` + `.env`)
 
-Shared runtime rollout and operator flags live in **`config/features.yaml`** (see [`deploy/features.yaml.example`](../../deploy/features.yaml.example)). Do **not** add non-empty default flag assignments to `.env` or Helm `servicesEnv` — doing so locks `source: "env"` (`locked_by_env: true`) and masks YAML.
+> **Minimum release:** `config/features.yaml` is first supported in FinHub offline release **`<MIN_FEATURES_YAML_RELEASE>`** (see [`docs/tarball.md`](../tarball.md)). Earlier releases (such as `1.1.36` / `1.1.37`) do **not** ship or read `config/features.yaml`; on those older releases, control flags via `.env` (Compose) or `servicesEnv` (Helm).
+
+On **`<MIN_FEATURES_YAML_RELEASE>`+**, shared runtime rollout and operator flags live in **`config/features.yaml`** (reference template: [`deploy/features.yaml.example`](../../deploy/features.yaml.example)). On Compose, do **not** add non-empty default flag assignments to `.env` — doing so locks `source: "env"` (`locked_by_env: true`) and masks YAML. On **Helm**, images bake the release `config/features.yaml` defaults (keep `configBundle.enabled: false`); the supported way to override a flag on Helm is setting its env var under **`servicesEnv.<service>`** in your site values file (omit flags kept at release defaults; see [`deploy/helm/README.md`](../../deploy/helm/README.md)).
 
 - **Precedence:** explicit non-empty env override **>** `config/features.yaml` **>** code default (and `config/dev.yaml` only when `NODE_ENV !== "production"`).
 - **YAML 1.1 quoting rule:** always quote `"off"`, `"on"`, `"yes"`, and `"no"` enum strings in YAML.

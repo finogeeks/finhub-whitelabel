@@ -43,11 +43,21 @@ kubectl create configmap wl-services-yaml \
 
 在 `persona-service` 上将 persona pack 挂载到 `/pack/persona-templates.json`。在 `api-gateway` 上将品牌 SVG 挂载到 **`/usr/share/nginx/html/static/branding`**，这样公开 URL `/static/branding/...` 才会返回图片。
 
-### 可选 `services.yaml` 与 `config/features.yaml`
+### 可选 `services.yaml` 与在 Helm 中修改运行时开关
 
 从发布包 `config/services.yaml`（服务发现以及 `features.honeytokens`、`features.auth_fabric`）创建 `wl-services-yaml`，除 `values-whitelabel.yaml` 外再合并 **`values-services-config.yaml`**。保持 `configBundle.enabled: false`（该覆盖层已设置），避免 identity-service 重复挂载 `/app/config`。ConfigMap 内容变更后，在 upgrade 后重启 **identity-service** 与 **orchestrator**。
 
-共享运行时 rollout 与 operator 开关统一由 **`config/features.yaml`** 管理（随发布包同步到 Chart 的 `chart-config/features.yaml`，内置于镜像并可通过 `configBundle.mounts` 挂载；见 [`deploy/features.yaml.example`](../features.yaml.example)）。**不要**在 Helm `servicesEnv` 中写入非空默认开关值（保留 `""` 或省略，仅应急覆盖时设置）。仅 `FINCLAW_GUEST_FLAT_WORKSPACE=1` 继续注入 claw 运行时；`operator.identity.platform_pool_isolation_ready` 在 `config/features.yaml` 中保持 `false`，使未主动启用的 Kubernetes 集群保持平台池副本为 `0`。YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 枚举字符串必须加双引号。
+共享运行时 rollout 与 operator 开关默认值随 **`config/features.yaml`** 内置于发布镜像中（自离线发布版 **`<MIN_FEATURES_YAML_RELEASE>`** 起提供；`1.1.36` / `1.1.37` 等更早版本不含 `config/features.yaml`；完整结构见 [`deploy/features.yaml.example`](../features.yaml.example)）。保持 `configBundle.enabled: false` — **不要**仅为修改开关而启用 `configBundle` 或修改 Chart 内文件。
+
+**Helm 中修改开关的唯一支持方式：** 在站点 values 文件（或 `--set`）的 **`servicesEnv.<service>`** 下覆盖该开关对应的环境变量，其余沿用发布默认值的开关直接省略即可：
+
+```yaml
+servicesEnv:
+  identity-service:
+    OAUTH_PROVIDER_ENABLED: "true"
+```
+
+YAML 中 `"true"`、`"false"`、`"off"`、`"on"`、`"yes"`、`"no"` 等字符串必须加双引号。写入 `servicesEnv` 的开关会覆盖 `config/features.yaml`（在管理端 → System Capabilities 中显示为 `source: "env"`、`locked_by_env: true`）。基础 Chart 仅向 claw 运行时注入 `FINCLAW_GUEST_FLAT_WORKSPACE=1`；`operator.identity.platform_pool_isolation_ready` 在 `config/features.yaml` 中保持 `false`，使未主动启用的 Kubernetes 集群保持平台池副本为 `0`。
 
 ## Persona sync Job（先 dry-run）
 

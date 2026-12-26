@@ -16,7 +16,7 @@
 
 ## Durable execution profile 與 `config/features.yaml`（白標預設）
 
-白標透過 `deploy/.env` 中的 `FLEET_COMPOSE_PROFILES` 啟用 `durable-execution` Compose profile（[`deploy/durable-execution.env.example`](../durable-execution.env.example)）。`apply-whitelabel.sh` 會就地更新 `${DEPLOY_ROOT}/config/features.yaml`（開啟 `rollout.durable_execution.managed_admission: true` 與 `dp_chat_start: true`；完整參考見 [`deploy/features.yaml.example`](../features.yaml.example)），並在未設定時向 `.env` 寫入 `AI_INFRA_RS_DURABILITY_D1=1`，不在 `.env` 中鎖定常規預設開關。優先順序：`env 覆寫 > config/features.yaml > 程式碼預設值`。Phase 1 僅 Compose — 本範本無 Helm durable 工作負載。見 [`docs/capabilities.zh-TW.md`](../../docs/capabilities.zh-TW.md#durable-執行)。
+白標透過 `deploy/.env` 中的 `FLEET_COMPOSE_PROFILES` 啟用 `durable-execution` Compose profile（[`deploy/durable-execution.env.example`](../durable-execution.env.example)）。自離線發佈版 **`<MIN_FEATURES_YAML_RELEASE>`** 起（`1.1.36` / `1.1.37` 等更早版本不含 `config/features.yaml`，仍透過 `.env` 控制），`apply-whitelabel.sh` 會就地更新 `${DEPLOY_ROOT}/config/features.yaml`（開啟 `rollout.durable_execution.managed_admission: true` 與 `dp_chat_start: true`；完整參考見 [`deploy/features.yaml.example`](../features.yaml.example)），並在未設定時向 `.env` 寫入 `AI_INFRA_RS_DURABILITY_D1=1`，不在 `.env` 中鎖定常規預設開關。優先順序：`env 覆寫 > config/features.yaml > 程式碼預設值`。Phase 1 僅 Compose — 本範本無 Helm durable 工作負載。見 [`docs/capabilities.zh-TW.md`](../../docs/capabilities.zh-TW.md#durable-執行)。
 
 ## 檔案
 

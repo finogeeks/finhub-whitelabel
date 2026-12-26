@@ -186,7 +186,9 @@ FinHub 的工作層與超級 AI 代理工作台同一類互動。由 Finogeeks �
 
 ### 共享 `config/features.yaml` 與優先順序
 
-執行時 rollout 與 operator 開關統一由離線發佈套件提供的單一 **`config/features.yaml`** 管理（白標參考覆寫：[`deploy/features.yaml.example`](../deploy/features.yaml.example)）。**不要**在 `.env` 中鎖定預設開關值。
+> **最低發佈版本：** `config/features.yaml` 自 FinHub 離線發佈版 **`<MIN_FEATURES_YAML_RELEASE>`** 起支援（見 [`docs/tarball.md`](./tarball.md)）。`1.1.36` / `1.1.37` 等更早版本**不**包含也不讀取 `config/features.yaml`，請繼續透過 `.env`（Compose）或 `servicesEnv`（Helm）控制。
+
+在 **`<MIN_FEATURES_YAML_RELEASE>`+** 版本中，執行時 rollout 與 operator 開關統一由離線發佈套件提供的單一 **`config/features.yaml`** 管理（參考範本：[`deploy/features.yaml.example`](../deploy/features.yaml.example)）。在 Compose 上**不要**在 `.env` 中鎖定預設開關值。在 Helm 上，映像內建 `config/features.yaml` 預設值（保持 `configBundle.enabled: false`），維運覆寫請使用 **`servicesEnv.<service>.<FLAG>`**（見 [`deploy/helm/README.zh-TW.md`](../deploy/helm/README.zh-TW.md)）。
 
 - **優先順序：** 顯式非空 env 覆寫 **>** `config/features.yaml` **>** 程式碼預設值。在本機開發（`NODE_ENV !== "production"`）下，`config/dev.yaml` 可疊加僅限本機的預設值（`conversation_store.multi_tenant: false`、`ag_ui.require_mcp_servers_allowlist: false`）。
 - **YAML 1.1 引號規則：** YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 列舉字串必須加雙引號（如 `conversation_lease_mode: "off"`、`claw_contract_handshake: "warn"`）。

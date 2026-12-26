@@ -13,10 +13,28 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 from validate_flags_lib import (  # noqa: E402
     check_env_hygiene_text,
+    check_features_yaml_file,
     check_retired_flag_references,
     check_yaml11_quoted_enums,
     run_flag_validation,
 )
+
+LEGACY_DURABLE_ENV_EXAMPLE = """# Legacy pre-consolidation durable-execution.env.example kept by an existing fork
+FLEET_COMPOSE_PROFILES=persona-skill,claw-fleet-manager,durable-execution
+DURABLE_EXECUTION_MANAGED_ADMISSION=0
+DURABLE_EXECUTION_REPORT_V1_PILOT=0
+OPEN_LOOP_PUBLICATION_EFFECT_KEYS=0
+OPEN_LOOP_DURABLE_OUTBOX_HANDOFF=0
+A2A_GATEWAY_DELEGATED_TASK_CONTROL=0
+G5_HOST_TOOL_INVOCATION=0
+RESTATE_CRON_CUTOVER_PROTOCOL=0
+"""
+
+LEGACY_OAUTH_ENV_EXAMPLE = """# Legacy pre-consolidation oauth-provider.env.example
+OAUTH_PROVIDER_ENABLED=false
+OAUTH_ISSUER=https://hub.example.com
+OAUTH_LOGIN_URL=https://hub.example.com/login
+"""
 
 
 class FlagValidationTests(unittest.TestCase):
@@ -38,11 +56,16 @@ class FlagValidationTests(unittest.TestCase):
             shutil.copy(src, dest)
         return tmp
 
-    def test_repo_passes_flag_validation(self) -> None:
+    def test_repo_passes_flag_validation_cleanly(self) -> None:
         result = run_flag_validation(REPO_ROOT)
         self.assertTrue(
             result.ok,
             "\n".join(f"{i.file}:{i.line} [{i.code}] {i.message}" for i in result.issues),
+        )
+        self.assertEqual(
+            result.warnings,
+            [],
+            "\n".join(f"{w.file}:{w.line} [{w.code}] {w.message}" for w in result.warnings),
         )
 
     def test_unquoted_yaml11_enum_fails(self) -> None:
@@ -60,24 +83,89 @@ class FlagValidationTests(unittest.TestCase):
         )
         self.assertEqual(issues, [])
 
-    def test_non_empty_dotenv_flag_default_fails(self) -> None:
-        issues = check_env_hygiene_text(
-            "deploy/durable-execution.env.example",
-            "DURABLE_EXECUTION_MANAGED_ADMISSION=0\nOAUTH_PROVIDER_ENABLED=false\n",
-            "dotenv",
+    def test_legacy_fork_env_templates_pass_with_warnings(self) -> None:
+        tmp = self._copy_deploy_tree()
+        (tmp / "deploy/durable-execution.env.example").write_text(
+            LEGACY_DURABLE_ENV_EXAMPLE, encoding="utf-8"
         )
-        self.assertEqual(len(issues), 2)
-        self.assertTrue(all(i.code == "dotenv_flag_default" for i in issues))
+        (tmp / "deploy/oauth-provider.env.example").write_text(
+            LEGACY_OAUTH_ENV_EXAMPLE, encoding="utf-8"
+        )
+        result = run_flag_validation(tmp)
+        self.assertTrue(
+            result.ok,
+            "\n".join(f"{i.file}:{i.line} [{i.code}] {i.message}" for i in result.issues),
+        )
+        warning_codes = {w.code for w in result.warnings}
+        self.assertIn("dotenv_flag_default", warning_codes)
+        self.assertIn("legacy_retired_flag_in_env_template", warning_codes)
 
-    def test_commented_dotenv_and_exempt_pin_pass(self) -> None:
-        issues = check_env_hygiene_text(
-            "deploy/durable-execution.env.example",
-            "# DURABLE_EXECUTION_MANAGED_ADMISSION=0\n"
+    def test_documented_pins_pass_without_errors_or_warnings(self) -> None:
+        tmp = self._copy_deploy_tree()
+        (tmp / "deploy/durable-execution.env.example").write_text(
             "FLEET_COMPOSE_PROFILES=persona-skill,claw-fleet-manager,durable-execution\n"
-            "FINCLAW_GUEST_FLAT_WORKSPACE=1\n",
-            "dotenv",
+            "FINCLAW_GUEST_FLAT_WORKSPACE=1\n"
+            "PLATFORM_POOL_ISOLATION_READY=1\n"
+            "AI_INFRA_RS_DURABILITY_D1=1\n",
+            encoding="utf-8",
         )
-        self.assertEqual(issues, [])
+        result = run_flag_validation(tmp)
+        self.assertTrue(
+            result.ok,
+            "\n".join(f"{i.file}:{i.line} [{i.code}] {i.message}" for i in result.issues),
+        )
+        self.assertEqual(result.warnings, [])
+
+    def test_customer_durable_execution_opt_out_passes_with_warning(self) -> None:
+        tmp = self._copy_deploy_tree()
+        features = tmp / "deploy/features.yaml.example"
+        features.write_text(
+            features.read_text(encoding="utf-8")
+            .replace("    managed_admission: true", "    managed_admission: false")
+            .replace("    dp_chat_start: true", "    dp_chat_start: false"),
+            encoding="utf-8",
+        )
+        result = run_flag_validation(tmp)
+        self.assertTrue(
+            result.ok,
+            "\n".join(f"{i.file}:{i.line} [{i.code}] {i.message}" for i in result.issues),
+        )
+        warn_codes = [w.code for w in result.warnings]
+        self.assertEqual(warn_codes.count("custom_whitelabel_default"), 2)
+
+    def test_helm_services_env_override_passes_and_bad_helm_values_fail(self) -> None:
+        tmp = self._copy_deploy_tree()
+        helm_values = tmp / "deploy/helm/values-whitelabel.yaml"
+        base = helm_values.read_text(encoding="utf-8")
+        helm_values.write_text(
+            base
+            + "\nservicesEnv:\n"
+            + "  identity-service:\n"
+            + '    OAUTH_PROVIDER_ENABLED: "true"\n'
+            + '    CONVERSATION_LEASE_MODE: "log_only"\n',
+            encoding="utf-8",
+        )
+        ok_result = run_flag_validation(tmp)
+        self.assertTrue(
+            ok_result.ok,
+            "\n".join(f"{i.file}:{i.line} [{i.code}] {i.message}" for i in ok_result.issues),
+        )
+        self.assertEqual(ok_result.warnings, [])
+
+        # Unquoted YAML 1.1 boolean-like enum and retired flag in Helm values still fail.
+        helm_values.write_text(
+            base
+            + "\nservicesEnv:\n"
+            + "  ag-ui-server:\n"
+            + "    CONVERSATION_LEASE_MODE: off\n"
+            + '    G5_HOST_TOOL_INVOCATION: "0"\n',
+            encoding="utf-8",
+        )
+        bad_result = run_flag_validation(tmp)
+        self.assertFalse(bad_result.ok)
+        bad_codes = {i.code for i in bad_result.issues}
+        self.assertIn("yaml11_unquoted_enum", bad_codes)
+        self.assertIn("retired_flag_reference", bad_codes)
 
     def test_compose_empty_passthrough_passes_and_default_fails(self) -> None:
         ok_issues = check_env_hygiene_text(
@@ -94,8 +182,9 @@ class FlagValidationTests(unittest.TestCase):
         )
         self.assertEqual(len(bad_issues), 1)
         self.assertEqual(bad_issues[0].code, "compose_flag_default")
+        self.assertEqual(bad_issues[0].severity, "error")
 
-    def test_retired_flags_rejected(self) -> None:
+    def test_retired_flags_rejected_in_docs(self) -> None:
         issues = check_retired_flag_references(
             "docs/capabilities.md",
             "G5_HOST_TOOL_INVOCATION=0\nWORKSPACE_WRITER_FILE_BRIDGE=0\nPROACTIVE_APPROVAL_MODE=in_session\n",
@@ -110,20 +199,70 @@ class FlagValidationTests(unittest.TestCase):
             features.read_text(encoding="utf-8") + "\nfeatures:\n  honeytokens:\n    enabled: false\n",
             encoding="utf-8",
         )
-        result = run_flag_validation(tmp)
-        self.assertFalse(result.ok)
-        self.assertTrue(any(i.code == "services_yaml_boundary" for i in result.issues))
+        for use_pyyaml in (True, False):
+            errors, _ = check_features_yaml_file(tmp, _use_pyyaml=use_pyyaml)
+            self.assertTrue(
+                any(i.code == "services_yaml_boundary" for i in errors),
+                f"expected services_yaml_boundary (use_pyyaml={use_pyyaml}), got {errors}",
+            )
 
-    def test_whitelabel_durable_default_enforced(self) -> None:
+    def test_stdlib_parser_validates_repo_without_pyyaml(self) -> None:
+        result = run_flag_validation(REPO_ROOT, _use_pyyaml=False)
+        self.assertTrue(
+            result.ok,
+            "\n".join(f"{i.file}:{i.line} [{i.code}] {i.message}" for i in result.issues),
+        )
+        self.assertEqual(result.warnings, [])
+
+    def test_stdlib_parser_catches_invalid_schema_values_without_pyyaml(self) -> None:
         tmp = self._copy_deploy_tree()
         features = tmp / "deploy/features.yaml.example"
+        original = features.read_text(encoding="utf-8")
+
+        # 1. Invalid bool type (string instead of bool)
         features.write_text(
-            features.read_text(encoding="utf-8").replace("    managed_admission: true", "    managed_admission: false"),
+            original.replace("    managed_admission: true", '    managed_admission: "true"'),
             encoding="utf-8",
         )
-        result = run_flag_validation(tmp)
-        self.assertFalse(result.ok)
-        self.assertTrue(any(i.code == "unexpected_whitelabel_default" for i in result.issues))
+        errors, _ = check_features_yaml_file(tmp, _use_pyyaml=False)
+        self.assertTrue(any(e.code == "invalid_value_type" for e in errors), errors)
+
+        # 2. Invalid enum value
+        features.write_text(
+            original.replace('  conversation_lease_mode: "off"', '  conversation_lease_mode: "bogus"'),
+            encoding="utf-8",
+        )
+        errors, _ = check_features_yaml_file(tmp, _use_pyyaml=False)
+        self.assertTrue(any(e.code == "invalid_enum_value" for e in errors), errors)
+
+        # 3. Unknown schema key
+        features.write_text(
+            original + "\noperator:\n  extra_unknown_flag: true\n",
+            encoding="utf-8",
+        )
+        errors, _ = check_features_yaml_file(tmp, _use_pyyaml=False)
+        # Duplicate top-level "operator" key triggers invalid_yaml
+        self.assertTrue(any(e.code == "invalid_yaml" for e in errors), errors)
+
+        features.write_text(
+            original.replace("  redis:\n    cluster_enabled: false", "  redis:\n    cluster_enabled: false\n    unknown_key: true"),
+            encoding="utf-8",
+        )
+        errors, _ = check_features_yaml_file(tmp, _use_pyyaml=False)
+        self.assertTrue(any(e.code == "unknown_schema_key" for e in errors), errors)
+
+        # 4. Missing schema key
+        features.write_text(
+            original.replace("    cluster_enabled: false\n", ""),
+            encoding="utf-8",
+        )
+        errors, _ = check_features_yaml_file(tmp, _use_pyyaml=False)
+        self.assertTrue(any(e.code == "missing_schema_key" for e in errors), errors)
+
+        # 5. Tab indentation syntax error
+        features.write_text("rollout:\n\tdurable_execution:\n\t\tmanaged_admission: true\n", encoding="utf-8")
+        errors, _ = check_features_yaml_file(tmp, _use_pyyaml=False)
+        self.assertTrue(any(e.code == "invalid_yaml" for e in errors), errors)
 
 
 if __name__ == "__main__":

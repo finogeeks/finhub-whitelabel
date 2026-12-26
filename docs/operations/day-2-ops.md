@@ -14,9 +14,9 @@ Maintenance tasks after first successful `fleet.sh up`. Commands live in your **
 6. `./scripts/preflight-env.sh` then `./scripts/fleet.sh up -d`.
 7. `./scripts/doctor.sh` and [`smoke-checklist.md`](../smoke-checklist.md).
 
-Re-apply white-label compose override from [`skills/finhub-deploy/SKILL.md`](../../skills/finhub-deploy/SKILL.md) if compose files changed.
+Re-apply white-label compose override (`./scripts/apply-whitelabel.sh "$WL_REPO"`) from [`skills/finhub-deploy/SKILL.md`](../../skills/finhub-deploy/SKILL.md) after every upgrade. On offline releases **`<MIN_FEATURES_YAML_RELEASE>`+** (the first release supporting `config/features.yaml`), check `config/features.yaml` after upgrading and re-apply any custom flag edits before restarting services.
 
-**Helm:** `helm upgrade` with updated chart and values; roll finops-staff only when `finopsStaff.enabled=true`.
+**Helm:** `helm upgrade` with updated chart and values (carry your `servicesEnv.<service>` flag overrides in your site values file); roll finops-staff only when `finopsStaff.enabled=true`.
 
 ## Backup and restore
 

@@ -10,8 +10,8 @@ Checked against identity-service `GET/PUT /admin/config/platform-settings`, `POS
 
 | Layer | Where it lives | Who changes it | Survives a re-apply or upgrade |
 | --- | --- | --- | --- |
-| **L0 — release** | Offline release: images, compose/Helm, `.env.example` (with the bundled license), `config/features.yaml`, `config/services.yaml` | Vendor | Replaced by the next release. Secrets in `.env` are kept; legacy default flag lines are migrated by `upgrade-env.sh`; a bundled license refreshes from the new release. |
-| **L1 — this repo** | `branding/`, `persona-templates.json`, `deploy/` overlays (`features.yaml.example`, `durable-execution.env.example`, …), `deploy/enabled-capabilities.json` | Your fork, in Git | Re-run `./scripts/apply-whitelabel.sh "$WL_REPO"` after every upgrade or repo change. |
+| **L0 — release** | Offline release: images, compose/Helm, `.env.example` (with the bundled license), `config/features.yaml` (release `<MIN_FEATURES_YAML_RELEASE>`+), `config/services.yaml` | Vendor | Replaced by the next release. Secrets in `.env` are kept; legacy default flag lines are migrated by `upgrade-env.sh`; a bundled license refreshes from the new release. Review and re-apply custom `config/features.yaml` edits after upgrade. |
+| **L1 — this repo** | `branding/`, `persona-templates.json`, `deploy/compose/` & `deploy/helm/` overlays, `deploy/enabled-capabilities.json` (plus reference templates `deploy/features.yaml.example` and `deploy/durable-execution.env.example`, not read directly by `apply-whitelabel.sh`) | Your fork, in Git | Re-run `./scripts/apply-whitelabel.sh "$WL_REPO"` after every upgrade or repo change. |
 | **L2 — admin console** | identity `platform_settings`, tenants, skills, models | Operators, at runtime | Kept. A re-apply does not overwrite copy or logo edited in Admin. |
 
 ## What does not collide

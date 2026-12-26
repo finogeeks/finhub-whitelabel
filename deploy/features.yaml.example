@@ -1,10 +1,11 @@
-# Shared FinHub runtime feature and rollout flags — white-label reference overlay.
+# Shared FinHub runtime feature and rollout flags — white-label reference template.
 #
-# Matches the finalized `config/features.yaml` schema shipped in the FinHub offline release.
-# In a deployed offline release, `./scripts/apply-whitelabel.sh "$WL_REPO"` updates
-# `${DEPLOY_ROOT}/config/features.yaml` in place to enable white-label durable-execution
-# defaults (`rollout.durable_execution.managed_admission: true` and `dp_chat_start: true`)
-# without locking flag defaults in `.env`.
+# Minimum offline release: `<MIN_FEATURES_YAML_RELEASE>` or later (earlier releases such as
+# 1.1.36 / 1.1.37 do not ship or read `config/features.yaml`; use `.env` / Helm `servicesEnv`
+# on older tarballs). This file is a reference template — `apply-whitelabel.sh` does not copy
+# it directly; instead it updates `${DEPLOY_ROOT}/config/features.yaml` in place to enable
+# white-label durable-execution defaults (`rollout.durable_execution.managed_admission: true`
+# and `dp_chat_start: true`) without locking flag defaults in `.env`.
 #
 # Precedence:
 #   explicit non-empty env override > config/features.yaml > code default

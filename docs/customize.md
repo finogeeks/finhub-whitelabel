@@ -56,10 +56,11 @@ Default FinHub white-label path does **not** require OAuth.
 
 ## 7. Feature flags and durable execution (Compose default)
 
-Shared runtime rollout and operator flags live in **`config/features.yaml`** (precedence: explicit non-empty env override > `config/features.yaml` > code default; quote `"off"`, `"on"`, `"yes"`, `"no"` enum strings in YAML). `features.honeytokens` and `features.auth_fabric` stay in `config/services.yaml`.
+Starting in FinHub offline release **`<MIN_FEATURES_YAML_RELEASE>`** (earlier releases such as `1.1.36` / `1.1.37` do not ship `config/features.yaml` and read `.env` / Helm `servicesEnv` instead), shared runtime rollout and operator flags live in **`config/features.yaml`** (precedence: explicit non-empty env override > `config/features.yaml` > code default; quote `"off"`, `"on"`, `"yes"`, `"no"` enum strings in YAML). `features.honeytokens` and `features.auth_fabric` stay in `config/services.yaml`.
 
-- White-label reference `config/features.yaml`: [`deploy/features.yaml.example`](../deploy/features.yaml.example)
+- White-label reference `config/features.yaml` (reference template, not copied by `apply-whitelabel.sh`): [`deploy/features.yaml.example`](../deploy/features.yaml.example)
 - Compose profile & emergency `.env` override reference: [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
+- On Helm: keep `configBundle.enabled: false` and override individual flags via `servicesEnv.<service>.<FLAG>` (see [`deploy/helm/README.md`](../deploy/helm/README.md))
 - `apply-whitelabel.sh` merges `durable-execution` (and `finops-staff` in `readonly`) into `FLEET_COMPOSE_PROFILES`, sets `rollout.durable_execution.managed_admission: true` and `dp_chat_start: true` in `${DEPLOY_ROOT}/config/features.yaml` (keeping any explicit operator `.env` override untouched), and sets `AI_INFRA_RS_DURABILITY_D1=1` in `.env` when unset — without locking default flags in `.env`
 - Detail: [Durable execution](./capabilities.md#durable-execution)
 

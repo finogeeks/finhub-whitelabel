@@ -14,9 +14,9 @@
 6. `./scripts/preflight-env.sh` 後 `./scripts/fleet.sh up -d`。
 7. `./scripts/doctor.sh` 與 [`smoke-checklist.md`](../smoke-checklist.zh-TW.md)。
 
-若 compose 變更，依 [`skills/finhub-deploy/SKILL.md`](../../skills/finhub-deploy/SKILL.md) 重新疊加白標。
+每次升級後依 [`skills/finhub-deploy/SKILL.md`](../../skills/finhub-deploy/SKILL.md) 重新執行 `./scripts/apply-whitelabel.sh "$WL_REPO"`。在支援 `config/features.yaml` 的 **`<MIN_FEATURES_YAML_RELEASE>`+** 離線發佈版上，升級後請檢查 `config/features.yaml` 並在重啟服務前重新套用您的自訂開關修改。
 
-**Helm：** `helm upgrade` 更新 chart/values；`finopsStaff.enabled=true` 時單獨滾動 finops-staff。
+**Helm：** `helm upgrade` 更新 chart/values（站點 values 檔案中保留 `servicesEnv.<service>` 開關覆寫）；`finopsStaff.enabled=true` 時單獨滾動 finops-staff。
 
 ## 備份與還原
 
