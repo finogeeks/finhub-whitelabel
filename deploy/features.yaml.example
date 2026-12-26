@@ -42,7 +42,7 @@
 #   - `preflight-env.sh` and `doctor.sh` validate `config/features.yaml` and fail non-zero if
 #     missing, unparseable, or containing unknown keys. Preflight also rejects an invalid
 #     `.env` `AUTH_MODE` (must be `local`, `oidc`, or `mixed`) and warns when the effective
-#     mode is `oidc`. Every reader service refuses to start on a broken `config/features.yaml`.
+#     mode is `oidc`. Reader services refuse to start when `config/features.yaml` cannot be parsed, such as an empty file or an unterminated quote. Preflight is stricter and also rejects files the runtime loader may still accept, including a tab-indented document.
 #   - `upgrade-offline-release.sh` three-way merges `config/features.yaml` against
 #     `config/.features.yaml.shipped`: untouched defaults adopt the new release
 #     (`UPDATE_DEFAULT`), customer edits carry forward (`CARRY_FEATURE`), and a second
@@ -71,7 +71,8 @@ rollout:
     managed_admission: true
     # White-label `true` applies to ag-ui-server, durable-execution, and identity-service.
     # In this release the orchestrator ignores both this key and the shared `.env`
-    # `DURABLE_EXECUTION_DP_CHAT_START` line, so chat turns do not start background work.
+    # `DURABLE_EXECUTION_DP_CHAT_START` line. Host MCP and turn-context binding enabled;
+    # orchestrator chat-turn routing prompt stays off by default in this release.
     dp_chat_start: true
 
   # OpenLoop durability (G3-G4) — stay false by default
