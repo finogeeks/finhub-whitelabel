@@ -46,8 +46,15 @@
 #   - `upgrade-offline-release.sh` three-way merges `config/features.yaml` against
 #     `config/.features.yaml.shipped`: untouched defaults adopt the new release
 #     (`UPDATE_DEFAULT`), customer edits carry forward (`CARRY_FEATURE`), and a second
-#     upgrade run keeps post-upgrade edits (`KEEP_TARGET_EDIT`). `upgrade-env.sh` reports
-#     `NEWLY_ACTIVE_FLAG` when a previously ignored Compose `.env` line now takes effect.
+#     upgrade run keeps post-upgrade edits (`KEEP_TARGET_EDIT`). If
+#     `config/.features.yaml.shipped` cannot be read, the merge reports
+#     `WARN_BASELINE_UNREADABLE` and does not adopt new defaults. `upgrade-env.sh`
+#     comments out `AUTH_MODE` lines that are not `mixed`, and `AGENT_MODE=emulated`,
+#     because those lines had no effect before (`COMMENTED_INERT_FLAG`); `doctor.sh`
+#     warns about both. After the upgrade, uncomment the line if you really use OIDC
+#     or the emulated agent. Other previously ignored Compose `.env` lines still
+#     report `NEWLY_ACTIVE_FLAG` when they now take effect. After editing this file,
+#     recreate the stack with `./scripts/fleet.sh up -d --force-recreate`.
 #
 # Boundaries:
 #   - `config/services.yaml` owns service discovery plus `features.honeytokens` and
