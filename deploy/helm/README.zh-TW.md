@@ -57,7 +57,7 @@ servicesEnv:
     OAUTH_PROVIDER_ENABLED: "true"
 ```
 
-YAML 中 `"true"`、`"false"`、`"off"`、`"on"`、`"yes"`、`"no"` 等字串必須加雙引號。寫入 `servicesEnv` 的開關會覆寫 `config/features.yaml`（在管理端 → System Capabilities 中顯示為 `source: "env"`、`locked_by_env: true`）。基礎 Chart 僅向 claw 運行時注入 `FINCLAW_GUEST_FLAT_WORKSPACE=1`；`operator.identity.platform_pool_isolation_ready` 在 `config/features.yaml` 中維持 `false`，使未主動啟用的 Kubernetes 叢集維持平台池複本為 `0`。
+YAML 中 `"true"`、`"false"`、`"off"`、`"on"`、`"yes"`、`"no"` 等字串必須加雙引號。寫入 `servicesEnv` 的開關會覆寫 `config/features.yaml`（在管理端 → System Capabilities 中顯示為 `source: "env"`、`locked_by_env: true`）。基礎發佈 Chart 會向 claw 運行時注入 `FINCLAW_GUEST_FLAT_WORKSPACE=1` 並透過 `values.generated.yaml` 設定 `CONVERSATION_STORE_MULTI_TENANT: "true"`（而 `config/features.yaml` 面向 Compose 將 `multi_tenant` 與 `require_mcp_servers_allowlist` 預設設為 `false`）；`operator.identity.platform_pool_isolation_ready` 在 `config/features.yaml` 中維持 `false`，使未主動啟用的 Kubernetes 叢集維持平台池複本為 `0`。
 
 ## Persona sync Job（先 dry-run）
 

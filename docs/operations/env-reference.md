@@ -112,26 +112,26 @@ Do **not** set peer `EMAIL_CONNECTOR_*` in Helm `servicesEnv` — the chart owns
 
 On **`<MIN_FEATURES_YAML_RELEASE>`+**, shared runtime rollout and operator flags live in **`config/features.yaml`** (reference template: [`deploy/features.yaml.example`](../../deploy/features.yaml.example)). On Compose, do **not** add non-empty default flag assignments to `.env` — doing so locks `source: "env"` (`locked_by_env: true`) and masks YAML. On **Helm**, images bake the release `config/features.yaml` defaults (keep `configBundle.enabled: false`); the supported way to override a flag on Helm is setting its env var under **`servicesEnv.<service>`** in your site values file (omit flags kept at release defaults; see [`deploy/helm/README.md`](../../deploy/helm/README.md)).
 
-- **Precedence:** explicit non-empty env override **>** `config/features.yaml` **>** code default (and `config/dev.yaml` only when `NODE_ENV !== "production"`).
+- **Precedence:** explicit non-empty env override **>** `config/dev.yaml` (local dev only, `NODE_ENV !== "production"`) **>** `config/features.yaml` **>** legacy per-service YAML fallback **>** code default.
 - **YAML 1.1 quoting rule:** always quote `"off"`, `"on"`, `"yes"`, and `"no"` enum strings in YAML.
 - **`config/services.yaml` boundary:** `features.honeytokens` and `features.auth_fabric` (`enabled`, `mode`, `enforcement_proxy_enabled`) stay in `config/services.yaml`.
-- **White-label Compose (`apply-whitelabel.sh`):** adds `durable-execution` (and `finops-staff` in `readonly`) to `FLEET_COMPOSE_PROFILES`, sets `rollout.durable_execution.managed_admission: true` and `dp_chat_start: true` in `${DEPLOY_ROOT}/config/features.yaml` (preserving any explicit `.env` override), and sets `AI_INFRA_RS_DURABILITY_D1=1` in `.env` when unset for Rust FinClaw. See [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example). Helm durable-execution workload: **not in this template** (Compose-only for Phase 1).
-- **Offline upgrades (`upgrade-env.sh`):** strips untouched legacy default flag lines from `.env` (`MIGRATE_FLAG <KEY>`) so upgraded sites adopt `source: "yaml"`, while preserving custom non-default overrides and runtime pins (`FINCLAW_GUEST_FLAT_WORKSPACE=1`, `PLATFORM_POOL_ISOLATION_READY=1`).
+- **White-label Compose (`apply-whitelabel.sh`):** adds `durable-execution` (and `finops-staff` in `readonly`) to `FLEET_COMPOSE_PROFILES`, stamps `# whitelabel-defaults-applied: durable_execution` under `rollout.durable_execution:` in `${DEPLOY_ROOT}/config/features.yaml` and flips bare `managed_admission: false` / `dp_chat_start: false` to `true` unless `.env` explicitly opts out (`=0`/`false`/`no`/`off`), and sets `AI_INFRA_RS_DURABILITY_D1=1` in `.env` when unset for Rust FinClaw. Keep `# whitelabel-defaults-applied: durable_execution` when opting out in YAML so re-runs do not re-enable durable execution. See [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example). Helm durable-execution workload: **not in this template** (Compose-only for Phase 1).
+- **Offline upgrades (`upgrade-env.sh` + `upgrade-offline-release.sh`):** strips untouched legacy default flag lines from `.env` (`MIGRATE_FLAG <KEY>`) only when their normalized value matches the resulting effective `config/features.yaml` value, emits `RETIRED_FLAG <KEY> -> <replacement>` for non-default retired vars, and **never strips** `DURABLE_EXECUTION_MANAGED_ADMISSION`, `DURABLE_EXECUTION_DP_CHAT_START`, `FINCLAW_GUEST_FLAT_WORKSPACE`, or `PLATFORM_POOL_ISOLATION_READY`. `upgrade-offline-release.sh` also carries forward customized `config/features.yaml` values and the `# whitelabel-defaults-applied: durable_execution` marker across upgrades.
 
 ### Compose profile & rollout flags
 
 | Variable (emergency `.env` override) | `config/features.yaml` path | Secret | Notes |
 |--------------------------------------|-----------------------------|--------|-------|
 | `FLEET_COMPOSE_PROFILES` | *(env-only)* | No | Comma-separated profiles; must include `durable-execution` for the coordinator stack |
-| `DURABLE_EXECUTION_MANAGED_ADMISSION` | `rollout.durable_execution.managed_admission` | No | G1/G2 master managed admission (`true` after `apply-whitelabel.sh`) |
-| `DURABLE_EXECUTION_DP_CHAT_START` | `rollout.durable_execution.dp_chat_start` | No | G3 chat-started background workflows (`chat-background-v1`; `true` after `apply-whitelabel.sh`) |
+| `DURABLE_EXECUTION_MANAGED_ADMISSION` | `rollout.durable_execution.managed_admission` | No | G1/G2 master managed admission (`true` after `apply-whitelabel.sh`; explicit `=0` in `.env` or `false` with `# whitelabel-defaults-applied: durable_execution` survives upgrades/re-applies) |
+| `DURABLE_EXECUTION_DP_CHAT_START` | `rollout.durable_execution.dp_chat_start` | No | G3 chat-started background workflows (`chat-background-v1`; `true` after `apply-whitelabel.sh`; explicit `=0` in `.env` or `false` with `# whitelabel-defaults-applied: durable_execution` survives upgrades/re-applies) |
 | `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | `rollout.open_loop.publication_effect_keys` | No | G4 OpenLoop publication effect keys (default `false`) |
 | `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | `rollout.open_loop.durable_outbox_handoff` | No | G4 OpenLoop durable outbox handoff — keep `false` until outbox consumer is wired |
 | `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | `rollout.a2a_gateway.delegated_task_control` | No | G4 A2A delegated task control; requires `A2A_DELEGATED_TASK_STORE_PATH` when on |
 | `A2A_DELEGATED_TASK_STORE_PATH` | *(env-only)* | No | Persistent file path inside the deployment host when A2A delegated control is on |
 | `RESTATE_CRON_CUTOVER_PROTOCOL` | `rollout.claw_fleet.restate_cron_cutover_protocol` | No | **Deploy-only** cron cutover on claw-fleet-manager — not an Admin runtime toggle |
 | `AI_INFRA_RS_DURABILITY_D1` / `D2` / `D3` | `rollout.finclaw.durability_d1` / `d2` / `d3` | No | Rust FinClaw durability gates (read from env; `apply-whitelabel.sh` sets `D1=1`, `D2`/`D3` stay off) |
-| `CONVERSATION_LEASE_MODE` | `rollout.conversation_lease_mode` | No | M1 lease mode: `"off"` \| `"log_only"` \| `"enforce"` (default `"off"`) |
+| `CONVERSATION_LEASE_MODE` | `rollout.conversation_lease_mode` | No | M1 lease mode: `"off"` \| `"log_only"` \| `"enforce"` (default `"off"`; `"enforce"` refuses overlapping chat turns with HTTP 409 and defers overlapping wakes) |
 | `SESSION_RUNTIME_SWITCH` | `rollout.conversation_store.session_runtime_switch` | No | Multi-runtime session switching (default `false`) |
 
 ### Key `operator` flags (source of truth: `config/features.yaml`)
@@ -142,7 +142,8 @@ On **`<MIN_FEATURES_YAML_RELEASE>`+**, shared runtime rollout and operator flags
 | `OPEN_LOOP_WAKE_WORKER` | `operator.open_loop.wake_worker_enabled` | `true` | Controls wake polling loop while OpenLoop HTTP routes stay available |
 | `FINCLAW_GUEST_FLAT_WORKSPACE` | `operator.claw_fleet.finclaw_guest_flat_workspace` | `false` | Exempted runtime pin: Compose/Helm still inject `=1` into claw runtimes until FinClaw/Hermes flip binary defaults |
 | `PLATFORM_POOL_ISOLATION_READY` | `operator.identity.platform_pool_isolation_ready` | `false` | Kept `false` in YAML so K8s clusters keep platform pool replicas at `0` unless opted in; Compose opts in via `init-env.sh` |
-| `CONVERSATION_STORE_MULTI_TENANT` | `operator.conversation_store.multi_tenant` | `true` | Prod-safe `true` (`config/dev.yaml` overlays `false` in local dev only) |
+| `CONVERSATION_STORE_MULTI_TENANT` | `operator.conversation_store.multi_tenant` | `false` | Single-tenant on local dev & Compose (matches `main`); Kubernetes/Helm sets `CONVERSATION_STORE_MULTI_TENANT=true` via `values.generated.yaml` |
+| `MCP_UI_REQUIRE_MCP_SERVERS_ALLOWLIST` | `operator.ag_ui.require_mcp_servers_allowlist` | `false` | Kept `false` until `ag-ui-server` mounts runtime `mcp-servers.yaml` on Compose; Helm with `configBundle.enabled=true` mounts `mcp-servers.yaml` directly |
 | `OAUTH_PROVIDER_ENABLED` | `operator.identity.oauth_provider_enabled` | `false` | Opt-in Identity OAuth provider kill switch ([`deploy/oauth-provider.env.example`](../../deploy/oauth-provider.env.example)) |
 | `CLAW_CONTRACT_HANDSHAKE` | `operator.orchestrator.claw_contract_handshake` | `"warn"` | Host ↔ Claw handshake mode: `"off"` \| `"warn"` \| `"strict"` |
 

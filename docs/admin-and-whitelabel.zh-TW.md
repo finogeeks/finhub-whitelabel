@@ -10,7 +10,7 @@ FinHub 管理端已經可以改 Logo、文案，並拉取預置技能。本儲�
 
 | 層 | 內容在哪 | 誰來改 | 重新套用或升級後是否保留 |
 | --- | --- | --- | --- |
-| **L0 — 發佈套件** | 離線發佈套件：映像、compose/Helm、`.env.example`（含隨套件授權）、`config/features.yaml`（自 `<MIN_FEATURES_YAML_RELEASE>`+ 起）、`config/services.yaml` | 供應商 | 由下一個發佈套件取代。`.env` 裡的金鑰會保留；舊版預設開關列由 `upgrade-env.sh` 遷移；隨套件授權隨新發佈套件刷新。升級後請核對並重新套用自訂 `config/features.yaml` 修改。 |
+| **L0 — 發佈套件** | 離線發佈套件：映像、compose/Helm、`.env.example`（含隨套件授權）、`config/features.yaml`（自 `<MIN_FEATURES_YAML_RELEASE>`+ 起）、`config/services.yaml` | 供應商 | 由下一個發佈套件取代。`.env` 裡的金鑰會保留；未改動的舊版預設開關列由 `upgrade-env.sh` 遷移（絕不清理 `DURABLE_EXECUTION_*`、`FINCLAW_GUEST_FLAT_WORKSPACE` 與 `PLATFORM_POOL_ISOLATION_READY`）；隨套件授權隨新發佈套件刷新。`upgrade-offline-release.sh` 會自動保留自訂 `config/features.yaml` 修改與 `# whitelabel-defaults-applied: durable_execution` 標記。 |
 | **L1 — 本儲存庫** | `branding/`、`persona-templates.json`、`deploy/compose/` 與 `deploy/helm/` 覆寫層、`deploy/enabled-capabilities.json`（另含僅供參考的 `deploy/features.yaml.example` 與 `deploy/durable-execution.env.example`，`apply-whitelabel.sh` 不直接讀取這兩個範例檔案） | 你們的 fork，用 Git 管理 | 每次升級或儲存庫改動後，重新執行 `./scripts/apply-whitelabel.sh "$WL_REPO"`。 |
 | **L2 — 管理端** | identity `platform_settings`、租戶、技能、模型 | 維運，在執行時修改 | 保留。重新套用不會覆蓋在管理端改過的文案或 Logo。 |
 

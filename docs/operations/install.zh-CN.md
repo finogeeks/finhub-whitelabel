@@ -39,7 +39,7 @@
 ./scripts/preflight-env.sh
 ```
 
-仍有占位符或许可证缺失时，预检只列出**变量名**；**不要求** `LLM_API_KEY`。失败则停下。
+仍有占位符或许可证缺失时，预检只列出**变量名**；**不要求** `LLM_API_KEY`。在 `<MIN_FEATURES_YAML_RELEASE>`+ 发布版上，预检（与 `doctor.sh`）还会校验 `config/features.yaml`，缺失或语法无效时返回非零。失败则停下。
 
 ```bash
 ./scripts/load-images.sh
@@ -67,7 +67,7 @@
 ./scripts/apply-whitelabel.sh "$WL_REPO"
 ```
 
-`$WL_REPO` 是本模板的绝对路径。该脚本挂载品牌、同步人设包、引导管理员、PUT 平台设置，并上传 Logo。然后用 [`skills/finhub-verify/SKILL.md`](../../skills/finhub-verify/SKILL.md) 给核心行打分。
+`$WL_REPO` 是本模板的绝对路径。该脚本挂载品牌、同步人设包、引导管理员、PUT 平台设置、上传 Logo，并在 `<MIN_FEATURES_YAML_RELEASE>`+ 发布版上于 `config/features.yaml` 写入 `# whitelabel-defaults-applied: durable_execution` 标记并开启 durable-execution 默认值（尊重 `.env` 中的显式 `=0` 关闭；若后续在 YAML 中关闭请保留该标记行）。由于绑定挂载的 `config/features.yaml` 修改后普通 `up -d` 不会重建容器，按提示执行 `./scripts/fleet.sh up -d --force-recreate ag-ui-server orchestrator durable-execution identity-service`。然后用 [`skills/finhub-verify/SKILL.md`](../../skills/finhub-verify/SKILL.md) 给核心行打分。
 
 - 代理安装合同：[`skills/finhub-deploy/SKILL.md`](../../skills/finhub-deploy/SKILL.md)
 - 登录与对话的短清单（不代替验收）：[`docs/smoke-checklist.md`](../smoke-checklist.zh-CN.md)

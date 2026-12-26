@@ -264,6 +264,13 @@ class FlagValidationTests(unittest.TestCase):
         errors, _ = check_features_yaml_file(tmp, _use_pyyaml=False)
         self.assertTrue(any(e.code == "invalid_yaml" for e in errors), errors)
 
+    def test_features_yaml_example_matches_finalized_defaults_and_marker(self) -> None:
+        features_path = REPO_ROOT / "deploy/features.yaml.example"
+        content = features_path.read_text(encoding="utf-8")
+        self.assertIn("# whitelabel-defaults-applied: durable_execution", content)
+        self.assertIn("    require_mcp_servers_allowlist: false", content)
+        self.assertIn("    multi_tenant: false", content)
+
 
 if __name__ == "__main__":
     unittest.main()

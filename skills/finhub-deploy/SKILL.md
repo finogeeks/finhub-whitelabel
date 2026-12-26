@@ -89,7 +89,7 @@ Continue with:
 ./scripts/preflight-env.sh
 ```
 
-Preflight lists variable **names** when something is still empty; it does **not** require `LLM_API_KEY`. If it fails, stop. Do not start the fleet.
+Preflight lists variable **names** when something is still empty; it does **not** require `LLM_API_KEY`. On offline release `<MIN_FEATURES_YAML_RELEASE>`+, preflight also validates `config/features.yaml` and fails non-zero if it is missing or unparseable. If it fails, stop. Do not start the fleet.
 
 ### 4. Images and the only start command
 
@@ -106,7 +106,7 @@ Preflight lists variable **names** when something is still empty; it does **not*
 ./scripts/doctor.sh
 ```
 
-Do not apply white-label overlays while doctor reports a failure. Phase 1 smoke before branding is optional and is not acceptance. Acceptance is Phase 3.
+Do not apply white-label overlays while doctor reports a failure (on release `<MIN_FEATURES_YAML_RELEASE>`+, `doctor.sh` also validates `config/features.yaml`). Phase 1 smoke before branding is optional and is not acceptance. Acceptance is Phase 3.
 
 ## Phase 2 — White-label (one command)
 
@@ -123,9 +123,9 @@ That release command does all of the following. Do not perform them as separate 
 3. Admin bootstrap (create or reuse the bootstrap admin). The script prints the admin URL. If it writes a one-time password file, that file is mode `600`. Report the path and the mode only. Never print the password or a bearer token.
 4. `PUT` of `branding/platform-settings.json` (`product_name` and `login_hero` only).
 5. Logo upload from `branding/assets` through the admin logo API.
-6. White-label capability defaults — merges `durable-execution` (and `finops-staff` in `readonly`, with `FINOPS_STAFF_AUTO_ACT_DISABLED=true` and `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`) into `FLEET_COMPOSE_PROFILES` in `deploy/.env` (keeping operator-selected profiles), flips `rollout.durable_execution.managed_admission: true` and `rollout.durable_execution.dp_chat_start: true` in `${DEPLOY_ROOT}/config/features.yaml` (requires offline release **`<MIN_FEATURES_YAML_RELEASE>`+**; earlier releases such as `1.1.36` / `1.1.37` do not ship `config/features.yaml` and use `.env` instead) without overwriting explicit `.env` overrides (`env > config/features.yaml > code default`), and sets `AI_INFRA_RS_DURABILITY_D1=1` in `.env` when unset for Rust FinClaw. Leaves G4/D2/D3/cron-cutover/lease rollout gates off in `config/features.yaml`.
+6. White-label capability defaults — merges `durable-execution` (and `finops-staff` in `readonly`, with `FINOPS_STAFF_AUTO_ACT_DISABLED=true` and `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`) into `FLEET_COMPOSE_PROFILES` in `deploy/.env` (keeping operator-selected profiles), stamps `# whitelabel-defaults-applied: durable_execution` under `rollout.durable_execution:` in `${DEPLOY_ROOT}/config/features.yaml` (requires offline release **`<MIN_FEATURES_YAML_RELEASE>`+**; earlier releases such as `1.1.36` / `1.1.37` do not ship `config/features.yaml` and use `.env` instead) and flips bare `managed_admission: false` / `dp_chat_start: false` lines to `true` unless `.env` explicitly opts out (`=0`/`false`/`no`/`off`), and sets `AI_INFRA_RS_DURABILITY_D1=1` in `.env` when unset for Rust FinClaw. Precedence is `env > config/dev.yaml (dev only) > config/features.yaml > legacy per-service YAML > code default`. Once `# whitelabel-defaults-applied: durable_execution` is present (or either key is already `true` or carries an inline comment), re-running `apply-whitelabel.sh` never flips `false` back to `true` — keep the marker line when opting out in YAML. Leaves G4/D2/D3/cron-cutover/lease rollout gates off in `config/features.yaml`.
 
-Reference templates (not read directly by `apply-whitelabel.sh`): [`deploy/features.yaml.example`](../../deploy/features.yaml.example) and [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example). Recreate the stack with `./scripts/fleet.sh up -d` (and recreate tenant claws for `AI_INFRA_RS_DURABILITY_D1`) after `apply-whitelabel.sh`.
+Reference templates (not read directly by `apply-whitelabel.sh`): [`deploy/features.yaml.example`](../../deploy/features.yaml.example) and [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example). Because bind-mounted `config/features.yaml` edits do not recreate running containers under plain `up -d`, recreate affected services after `apply-whitelabel.sh` (or after editing `config/features.yaml`) with `./scripts/fleet.sh up -d --force-recreate ag-ui-server orchestrator durable-execution identity-service` (and recreate tenant claws when changing `AI_INFRA_RS_DURABILITY_D1`).
 
 The compose file the script merges is named by the unpacked release README. Details of what the pin means: [`docs/persona-pack-pin.md`](../../docs/persona-pack-pin.md). What the PUT stores: [`docs/admin-and-whitelabel.md`](../../docs/admin-and-whitelabel.md).
 
@@ -144,8 +144,8 @@ Default off. Enable only when the operator asks. The compose file name comes fro
 - **Email** — [`docs/operations/email-channel.md`](../../docs/operations/email-channel.md). Self-host Reloop. Do not use Reloop Cloud for production.
 - **finops-staff** — [`docs/operations/finops-staff.md`](../../docs/operations/finops-staff.md). Keep `FINOPS_STAFF_AUTO_ACT_DISABLED=true` and `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`. Uncomment `FINOPS_STAFF_*` stubs, then re-run `./scripts/gen-secrets.sh` (names only on stdout).
 - **Monitoring** — [`skills/finhub-monitoring/SKILL.md`](../finhub-monitoring/SKILL.md).
-- **Identity OAuth** — [`deploy/oauth-provider.env.example`](../../deploy/oauth-provider.env.example). Set `operator.identity.oauth_provider_enabled: true` in `config/features.yaml` (or explicit `OAUTH_PROVIDER_ENABLED=true` in `.env`) only when asked. Register the client with the tool the release README names. This skill does not deploy an embed worker.
-- **Durable execution & feature flags** — shipped by default on Compose (`durable-execution` profile on; `apply-whitelabel.sh` sets `rollout.durable_execution.managed_admission: true` and `dp_chat_start: true` in `config/features.yaml` plus `AI_INFRA_RS_DURABILITY_D1=1` in `.env`; G4/D2/D3/lease gates stay off in [`deploy/features.yaml.example`](../../deploy/features.yaml.example)). Edit `config/features.yaml` (do not lock routine defaults in `.env`; quote `"off"`, `"on"`, `"yes"`, `"no"` enum strings) and recreate containers; Helm durable workload is out of scope in this template.
+- **Identity OAuth** — [`deploy/oauth-provider.env.example`](../../deploy/oauth-provider.env.example). Set `operator.identity.oauth_provider_enabled: true` in `config/features.yaml` and run `./scripts/fleet.sh up -d --force-recreate identity-service` (or set explicit `OAUTH_PROVIDER_ENABLED=true` in `.env`) only when asked. Register the client with the tool the release README names. This skill does not deploy an embed worker.
+- **Durable execution & feature flags** — shipped by default on Compose (`durable-execution` profile on; `apply-whitelabel.sh` stamps `# whitelabel-defaults-applied: durable_execution` and sets `rollout.durable_execution.managed_admission: true` and `dp_chat_start: true` in `config/features.yaml` plus `AI_INFRA_RS_DURABILITY_D1=1` in `.env`; G4/D2/D3/lease gates stay off in [`deploy/features.yaml.example`](../../deploy/features.yaml.example)). Edit `config/features.yaml` (keep `# whitelabel-defaults-applied: durable_execution` if opting out in YAML; do not lock routine defaults in `.env`; quote `"off"`, `"on"`, `"yes"`, `"no"` enum strings) and run `./scripts/fleet.sh up -d --force-recreate ag-ui-server orchestrator durable-execution identity-service`; Helm durable workload is out of scope in this template.
 - **Honeytokens** — [`skills/finhub-honeytokens-setup/SKILL.md`](../finhub-honeytokens-setup/SKILL.md), then [`skills/finhub-honeytokens-verify/SKILL.md`](../finhub-honeytokens-verify/SKILL.md).
 
 ## Troubleshooting

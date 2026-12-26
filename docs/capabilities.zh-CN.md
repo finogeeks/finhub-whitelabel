@@ -190,7 +190,8 @@ FinHub 的工作层与超级智能体工作台同一类交互。由 Finogeeks �
 
 在 **`<MIN_FEATURES_YAML_RELEASE>`+** 版本中，运行时 rollout 与 operator 开关统一由离线发布包提供的单一 **`config/features.yaml`** 管理（参考模板：[`deploy/features.yaml.example`](../deploy/features.yaml.example)）。在 Compose 上**不要**在 `.env` 中锁定默认开关值。在 Helm 上，镜像内置 `config/features.yaml` 默认值（保持 `configBundle.enabled: false`），运维覆盖请使用 **`servicesEnv.<service>.<FLAG>`**（见 [`deploy/helm/README.zh-CN.md`](../deploy/helm/README.zh-CN.md)）。
 
-- **优先级：** 显式非空 env 覆盖 **>** `config/features.yaml` **>** 代码默认值。在本地开发（`NODE_ENV !== "production"`）下，`config/dev.yaml` 可叠加仅限本地的默认值（`conversation_store.multi_tenant: false`、`ag_ui.require_mcp_servers_allowlist: false`）。
+- **优先级：** 显式非空 env 覆盖 **>** `config/dev.yaml`（仅本地开发 `NODE_ENV !== "production"`，可叠加 `services.ag-ui-server.enforce_registered_agent`、`services.ag-ui-server.mcp_ui_proxy.require_mcp_servers_allowlist` 与 `services.conversation-store.multi_tenant`）**>** `config/features.yaml` **>** 旧版单服务 YAML 回退 **>** 代码默认值。
+- **校验与失败语义：** `preflight-env.sh` 与 `doctor.sh` 会校验 `config/features.yaml`，缺失或语法错误时返回非零；生产环境（`NODE_ENV=production`）下 YAML 损坏时服务拒绝启动。
 - **YAML 1.1 引号规则：** YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 枚举字符串必须加双引号（如 `conversation_lease_mode: "off"`、`claw_contract_handshake: "warn"`）。
 - **`config/services.yaml` 边界：** 服务发现以及 `features.honeytokens`、`features.auth_fabric`（`enabled`、`mode`、`enforcement_proxy_enabled`）保留在 `config/services.yaml`。
 - **`.env` 边界：** 密钥、公开 URL、`FLEET_COMPOSE_PROFILES`、Rust FinClaw 的 `AI_INFRA_RS_DURABILITY_D1`（FinClaw 仍读 env）、`FINOPS_STAFF_*`、豁免运行时固定值（`FINCLAW_GUEST_FLAT_WORKSPACE=1`；Compose 由 `init-env.sh` 写入 `PLATFORM_POOL_ISOLATION_READY=1`），以及临时应急覆盖。
@@ -200,16 +201,17 @@ FinHub 的工作层与超级智能体工作台同一类交互。由 Finogeeks �
 `./scripts/fleet.sh` 从 `deploy/.env` 读取 `FLEET_COMPOSE_PROFILES`。若**未设置**，发布默认只有 `persona-skill` 与 `claw-fleet-manager`。离线发布中的 [`./scripts/apply-whitelabel.sh`](./operations/install.zh-CN.md) 会保留你已选的 profile（`email`、`monitoring`、`auth-fabric` 等），并完成以下操作：
 
 1. 将 `durable-execution`（以及 `readonly` 模式的 `finops-staff`，保持 `FINOPS_STAFF_AUTO_ACT_DISABLED=true` 与 `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`）合并进 `deploy/.env` 的 `FLEET_COMPOSE_PROFILES`。见 [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)。
-2. 就地更新 `${DEPLOY_ROOT}/config/features.yaml`，开启 `rollout.durable_execution.managed_admission: true` 与 `rollout.durable_execution.dp_chat_start: true` — 不把默认值写死进 `.env`，因此运维在 `.env` 中的显式覆盖（如 `DURABLE_EXECUTION_DP_CHAT_START=0`）不会被改动且依然优先。
+2. 在 `${DEPLOY_ROOT}/config/features.yaml` 的 `rollout.durable_execution:` 下方写入 `# whitelabel-defaults-applied: durable_execution` 标记，并将无行内注释的 `managed_admission: false` / `dp_chat_start: false` 翻为 `true` — 除非 `.env` 显式关闭（`DURABLE_EXECUTION_MANAGED_ADMISSION=0`/`false`/`no`/`off` 或 `DURABLE_EXECUTION_DP_CHAT_START=0`/`false`/`no`/`off`），此时 `.env` 与对应 YAML 键均保持 `false`。重复执行时，只要该标记存在（或任一键已为 `true` / 带有行内注释），`apply-whitelabel.sh` **绝不会**把 `false` 翻回 `true`。**在 YAML 中手动关闭时请保留该标记行** — 删除标记会在下次应用时重新开启白标默认。
 3. 未设置时在 `.env` 中写入 `AI_INFRA_RS_DURABILITY_D1=1`，供 Rust FinClaw 广播 D1 持久能力以支持对话触发的后台工作流。
 4. 其余 G4 OpenLoop/A2A、cron 切换、FinClaw D2/D3 及会话租约门控在 `config/features.yaml` 中保持**关闭**（若旧版 `.env` 曾打开，仅提示不改写）。
 
-修改 `config/features.yaml` 或 `.env` 后，请执行 `./scripts/fleet.sh up -d` 重建相关服务（改动 `AI_INFRA_RS_DURABILITY_D*` 后还须重建租户 claw）。
+绑定挂载的 `config/features.yaml` 改动后，普通 `up -d` 不会重建已运行的容器。执行 `apply-whitelabel.sh` 或修改 `config/features.yaml` 后，请运行 `./scripts/fleet.sh up -d --force-recreate ag-ui-server orchestrator durable-execution identity-service`（改动 `AI_INFRA_RS_DURABILITY_D*` 后还须重建租户 claw）。
 
 ```yaml
 # config/features.yaml 节选（完整结构见 deploy/features.yaml.example）
 rollout:
   durable_execution:
+    # whitelabel-defaults-applied: durable_execution
     managed_admission: true            # DURABLE_EXECUTION_MANAGED_ADMISSION
     dp_chat_start: true                # DURABLE_EXECUTION_DP_CHAT_START
   open_loop:
@@ -237,7 +239,7 @@ rollout:
 | `rollout.a2a_gateway.delegated_task_control` | `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | G4 A2A 委派任务控制；启用前须设置 `A2A_DELEGATED_TASK_STORE_PATH` |
 | `rollout.claw_fleet.restate_cron_cutover_protocol` | `RESTATE_CRON_CUTOVER_PROTOCOL` | **仅部署** — claw-fleet-manager 上的 cron 切换协议，非 Admin 运行时开关 |
 | `rollout.finclaw.durability_d1` / `d2` / `d3` | `AI_INFRA_RS_DURABILITY_D1` / `D2` / `D3` | Rust FinClaw 持久性门控（从 env 读取；`apply-whitelabel.sh` 设 `D1=1`，`D2`/`D3` 保持关） |
-| `rollout.conversation_lease_mode` | `CONVERSATION_LEASE_MODE` | M1 会话租约模式：`"off"`、`"log_only"` 或 `"enforce"`（默认 `"off"`） |
+| `rollout.conversation_lease_mode` | `CONVERSATION_LEASE_MODE` | M1 会话租约模式：`"off"`、`"log_only"` 或 `"enforce"`（默认 `"off"`；`"enforce"` 对重叠对话轮次返回 HTTP 409 并延后重叠唤醒） |
 | `rollout.conversation_store.session_runtime_switch` | `SESSION_RUNTIME_SWITCH` | 多运行时会话切换（默认 `false`） |
 
 `config/features.yaml` 中的关键永久 **`operator`** 开关（完整列表见 [`deploy/features.yaml.example`](../deploy/features.yaml.example) 与 [env-reference.zh-CN.md](./operations/env-reference.zh-CN.md#功能开关与-durable-执行configfeaturesyaml--env)）：

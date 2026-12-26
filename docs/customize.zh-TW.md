@@ -56,12 +56,12 @@
 
 ## 7. 功能開關與 Durable 執行（Compose 預設）
 
-自 FinHub 離線發佈版 **`<MIN_FEATURES_YAML_RELEASE>`** 起（`1.1.36` / `1.1.37` 等更早版本不含 `config/features.yaml`，仍讀取 `.env` / Helm `servicesEnv`），共享執行時 rollout 與 operator 開關統一由 **`config/features.yaml`** 管理（優先順序：顯式非空 env 覆寫 > `config/features.yaml` > 程式碼預設值；YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 列舉字串必須加雙引號）。`features.honeytokens` 與 `features.auth_fabric` 保留在 `config/services.yaml`。
+自 FinHub 離線發佈版 **`<MIN_FEATURES_YAML_RELEASE>`** 起（`1.1.36` / `1.1.37` 等更早版本不含 `config/features.yaml`，仍讀取 `.env` / Helm `servicesEnv`），共享執行時 rollout 與 operator 開關統一由 **`config/features.yaml`** 管理（優先順序：顯式非空 env 覆寫 > `config/dev.yaml`（僅本機開發）> `config/features.yaml` > 舊版單服務 YAML 回退 > 程式碼預設值；YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 列舉字串必須加雙引號）。`features.honeytokens` 與 `features.auth_fabric` 保留在 `config/services.yaml`。
 
 - 白標參考 `config/features.yaml`（參考範本，`apply-whitelabel.sh` 不會直接複製該檔案）：[`deploy/features.yaml.example`](../deploy/features.yaml.example)
 - Compose profile 與應急 `.env` 覆寫參考：[`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)
 - Helm 路徑：保持 `configBundle.enabled: false`，透過 `servicesEnv.<service>.<FLAG>` 覆寫單一開關（見 [`deploy/helm/README.zh-TW.md`](../deploy/helm/README.zh-TW.md)）
-- `apply-whitelabel.sh` 會將 `durable-execution`（與 `readonly` 模式的 `finops-staff`）合併入 `FLEET_COMPOSE_PROFILES`，在 `${DEPLOY_ROOT}/config/features.yaml` 中開啟 `rollout.durable_execution.managed_admission: true` 與 `dp_chat_start: true`（保留維運顯式 `.env` 覆寫），並在未設定時寫入 `AI_INFRA_RS_DURABILITY_D1=1` — 不在 `.env` 中鎖定預設開關
+- `apply-whitelabel.sh` 會將 `durable-execution`（與 `readonly` 模式的 `finops-staff`）合併入 `FLEET_COMPOSE_PROFILES`，在 `${DEPLOY_ROOT}/config/features.yaml` 的 `rollout.durable_execution:` 下方寫入 `# whitelabel-defaults-applied: durable_execution` 並將無行內註解的 `managed_admission: false` / `dp_chat_start: false` 翻為 `true`（除非 `.env` 顯式關閉 `=0`/`false`/`no`/`off`），並在未設定時寫入 `AI_INFRA_RS_DURABILITY_D1=1` — 不在 `.env` 中鎖定預設開關。在 YAML 中關閉時請保留 `# whitelabel-defaults-applied: durable_execution` 標記列以防重跑時被重新打開；修改繫結掛載的 YAML 後請執行 `./scripts/fleet.sh up -d --force-recreate ag-ui-server orchestrator durable-execution identity-service` 重建容器
 - 說明：[Durable 執行](./capabilities.zh-TW.md#durable-執行)
 
 Phase 1 範圍內本儲存庫**不包含** Helm durable-execution 工作負載。

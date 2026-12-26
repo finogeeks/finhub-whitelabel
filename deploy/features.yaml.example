@@ -5,12 +5,33 @@
 # on older tarballs). This file is a reference template — `apply-whitelabel.sh` does not copy
 # it directly; instead it updates `${DEPLOY_ROOT}/config/features.yaml` in place to enable
 # white-label durable-execution defaults (`rollout.durable_execution.managed_admission: true`
-# and `dp_chat_start: true`) without locking flag defaults in `.env`.
+# and `dp_chat_start: true`) and stamps `# whitelabel-defaults-applied: durable_execution`
+# without locking flag defaults in `.env`.
 #
 # Precedence:
-#   explicit non-empty env override > config/features.yaml > code default
+#   explicit non-empty env override
+#     > config/dev.yaml (local dev only, NODE_ENV !== "production")
+#     > config/features.yaml
+#     > legacy per-service YAML fallback
+#     > code default
 # In local dev (`NODE_ENV !== "production"`), `config/dev.yaml` may overlay local-only
-# defaults (`conversation_store.multi_tenant: false`, `ag_ui.require_mcp_servers_allowlist: false`).
+# defaults (`services.ag-ui-server.enforce_registered_agent`,
+# `services.ag-ui-server.mcp_ui_proxy.require_mcp_servers_allowlist`, and
+# `services.conversation-store.multi_tenant`).
+#
+# Operator editing & upgrade notes:
+#   - Keep the `# whitelabel-defaults-applied: durable_execution` marker comment directly
+#     under `rollout.durable_execution:` when opting out in YAML (`managed_admission: false`
+#     or `dp_chat_start: false`). While the marker is present, re-running `apply-whitelabel.sh`
+#     never flips `false` back to `true`; removing the marker re-arms white-label defaults on
+#     the next apply (unless `.env` sets `=0`/`false`/`no`/`off` or the line has an inline comment).
+#   - `upgrade-offline-release.sh` (`upgrade-features-yaml.py`) preserves customized leaf values
+#     and the `# whitelabel-defaults-applied: durable_execution` marker across upgrades.
+#   - Bind-mounted `config/features.yaml` edits do not recreate containers under plain `up -d`;
+#     run `./scripts/fleet.sh up -d --force-recreate ag-ui-server orchestrator durable-execution identity-service`.
+#   - `preflight-env.sh` and `doctor.sh` validate `config/features.yaml` and fail non-zero if
+#     missing or invalid; in production (`NODE_ENV=production`), services refuse to start on
+#     broken YAML.
 #
 # Boundaries:
 #   - `config/services.yaml` owns service discovery plus `features.honeytokens` and
@@ -24,9 +45,13 @@
 # parsers never coerce them to booleans.
 
 rollout:
-  # Durable execution (G1-G3) — enabled by apply-whitelabel.sh for white-label installs
-  # (explicit operator .env overrides such as DURABLE_EXECUTION_DP_CHAT_START=0 still win)
+  # Durable execution (G1-G3) — enabled by apply-whitelabel.sh for white-label installs.
+  # Keep the marker comment below if you opt out in YAML (`false`) so re-running
+  # apply-whitelabel.sh does not flip bare `false` lines back to `true`.
+  # Explicit `.env` opt-outs (e.g. DURABLE_EXECUTION_DP_CHAT_START=0) also win and are
+  # never stripped by upgrade-env.sh.
   durable_execution:
+    # whitelabel-defaults-applied: durable_execution
     managed_admission: true
     dp_chat_start: true
 
@@ -52,7 +77,8 @@ rollout:
     durability_d2: false
     durability_d3: false
 
-  # Conversation lease observation (M1) — "off" | "log_only" | "enforce"
+  # Conversation lease (M1) — "off" | "log_only" | "enforce"
+  # "enforce" refuses overlapping chat turns with HTTP 409 and defers overlapping wakes.
   conversation_lease_mode: "off"
 
   # Multi-runtime session switching
@@ -68,8 +94,9 @@ operator:
   ag_ui:
     activity_narration_enabled: false
     enforce_registered_agent: false
-    # Prod-safe default true (fail-closed); overlaid to false in config/dev.yaml for local dev.
-    require_mcp_servers_allowlist: true
+    # Kept false until ag-ui-server is mounted with runtime mcp-servers.yaml on Compose.
+    # Helm with configBundle.enabled=true mounts mcp-servers.yaml directly.
+    require_mcp_servers_allowlist: false
     # "orchestrator" | "emulated"
     agent_mode: "orchestrator"
 
@@ -81,8 +108,9 @@ operator:
 
   # Conversation Store tenancy
   conversation_store:
-    # Prod-safe default true (multi-tenant); overlaid to false in config/dev.yaml for local dev.
-    multi_tenant: true
+    # Single-tenant on local dev & Compose (matches main); Kubernetes/Helm sets
+    # CONVERSATION_STORE_MULTI_TENANT=true via values.generated.yaml.
+    multi_tenant: false
 
   # OpenLoop wake polling loop (stays operator: open-loop-service also serves HTTP routes)
   open_loop:

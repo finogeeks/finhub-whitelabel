@@ -57,7 +57,7 @@ servicesEnv:
     OAUTH_PROVIDER_ENABLED: "true"
 ```
 
-Always quote string values (`"true"`, `"false"`, `"off"`, `"on"`, `"yes"`, `"no"`) in YAML. Values set in `servicesEnv` override `config/features.yaml` (`source: "env"`, `locked_by_env: true` in Admin → System Capabilities). Only `FINCLAW_GUEST_FLAT_WORKSPACE=1` is injected by the stock chart into claw runtimes; `operator.identity.platform_pool_isolation_ready` stays `false` in `config/features.yaml` so Kubernetes clusters keep platform pool replicas at `0` unless explicitly opted in.
+Always quote string values (`"true"`, `"false"`, `"off"`, `"on"`, `"yes"`, `"no"`) in YAML. Values set in `servicesEnv` override `config/features.yaml` (`source: "env"`, `locked_by_env: true` in Admin → System Capabilities). The stock release chart injects `FINCLAW_GUEST_FLAT_WORKSPACE=1` into claw runtimes and sets `CONVERSATION_STORE_MULTI_TENANT: "true"` via `values.generated.yaml` (whereas `config/features.yaml` defaults `multi_tenant` and `require_mcp_servers_allowlist` to `false` for Compose); `operator.identity.platform_pool_isolation_ready` stays `false` in `config/features.yaml` so Kubernetes clusters keep platform pool replicas at `0` unless explicitly opted in.
 
 ## Persona sync Job (dry-run first)
 

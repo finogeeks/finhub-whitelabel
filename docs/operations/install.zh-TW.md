@@ -39,7 +39,7 @@
 ./scripts/preflight-env.sh
 ```
 
-仍有預留字或授權缺失時，預檢只列出**變數名稱**；**不要求** `LLM_API_KEY`。失敗則停下。
+仍有預留字或授權缺失時，預檢只列出**變數名稱**；**不要求** `LLM_API_KEY`。在 `<MIN_FEATURES_YAML_RELEASE>`+ 發佈版上，預檢（與 `doctor.sh`）還會檢核 `config/features.yaml`，缺失或語法無效時回傳非零。失敗則停下。
 
 ```bash
 ./scripts/load-images.sh
@@ -67,7 +67,7 @@
 ./scripts/apply-whitelabel.sh "$WL_REPO"
 ```
 
-`$WL_REPO` 是本範本的絕對路徑。該指令掛載品牌、同步人設包、引導管理員、PUT 平台設定，並上傳 Logo。然後用 [`skills/finhub-verify/SKILL.md`](../../skills/finhub-verify/SKILL.md) 給核心列打分。
+`$WL_REPO` 是本範本的絕對路徑。該指令掛載品牌、同步人設包、引導管理員、PUT 平台設定、上傳 Logo，並在 `<MIN_FEATURES_YAML_RELEASE>`+ 發佈版上於 `config/features.yaml` 寫入 `# whitelabel-defaults-applied: durable_execution` 標記並開啟 durable-execution 預設值（尊重 `.env` 中的顯式 `=0` 關閉；若後續在 YAML 中關閉請保留該標記列）。由於繫結掛載的 `config/features.yaml` 修改後一般 `up -d` 不會重建容器，依提示執行 `./scripts/fleet.sh up -d --force-recreate ag-ui-server orchestrator durable-execution identity-service`。然後用 [`skills/finhub-verify/SKILL.md`](../../skills/finhub-verify/SKILL.md) 給核心列打分。
 
 - 代理安裝合約：[`skills/finhub-deploy/SKILL.md`](../../skills/finhub-deploy/SKILL.md)
 - 登入與對話的短清單（不代替驗收）：[`docs/smoke-checklist.md`](../smoke-checklist.zh-TW.md)

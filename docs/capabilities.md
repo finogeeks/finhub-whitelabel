@@ -190,7 +190,8 @@ White-label installs **deploy** the durable-execution stack by default on **Dock
 
 On **`<MIN_FEATURES_YAML_RELEASE>`+**, runtime rollout and operator flags live in a single shared **`config/features.yaml`** shipped by the offline release (reference template: [`deploy/features.yaml.example`](../deploy/features.yaml.example)). On Compose, do **not** lock default flag values in `.env`. On Helm, images bake `config/features.yaml` defaults (keep `configBundle.enabled: false`) and operator overrides use **`servicesEnv.<service>.<FLAG>`** (see [`deploy/helm/README.md`](../deploy/helm/README.md)).
 
-- **Precedence:** explicit non-empty env override **>** `config/features.yaml` **>** code default. In local dev (`NODE_ENV !== "production"`), `config/dev.yaml` may overlay local-only defaults (`conversation_store.multi_tenant: false`, `ag_ui.require_mcp_servers_allowlist: false`).
+- **Precedence:** explicit non-empty env override **>** `config/dev.yaml` (local dev only, `NODE_ENV !== "production"`, which may overlay `services.ag-ui-server.enforce_registered_agent`, `services.ag-ui-server.mcp_ui_proxy.require_mcp_servers_allowlist`, and `services.conversation-store.multi_tenant`) **>** `config/features.yaml` **>** legacy per-service YAML fallback **>** code default.
+- **Validation & failure behavior:** `preflight-env.sh` and `doctor.sh` validate `config/features.yaml` and fail non-zero if it is missing or invalid; in production (`NODE_ENV=production`), services refuse to start on broken YAML.
 - **YAML 1.1 quoting rule:** always double-quote `"off"`, `"on"`, `"yes"`, and `"no"` string enum values in YAML (for example `conversation_lease_mode: "off"`, `claw_contract_handshake: "warn"`).
 - **`config/services.yaml` boundary:** service discovery plus `features.honeytokens` and `features.auth_fabric` (`enabled`, `mode`, `enforcement_proxy_enabled`) stay in `config/services.yaml`.
 - **`.env` boundary:** secrets, public URLs, `FLEET_COMPOSE_PROFILES`, Rust FinClaw `AI_INFRA_RS_DURABILITY_D1` (FinClaw reads env vars), `FINOPS_STAFF_*`, exempted runtime pins (`FINCLAW_GUEST_FLAT_WORKSPACE=1`; Compose `PLATFORM_POOL_ISOLATION_READY=1` via `init-env.sh`), and temporary emergency incident overrides.
@@ -200,16 +201,17 @@ On **`<MIN_FEATURES_YAML_RELEASE>`+**, runtime rollout and operator flags live i
 `./scripts/fleet.sh` reads `FLEET_COMPOSE_PROFILES` from `deploy/.env`. When that variable is **unset**, the release default is only `persona-skill` and `claw-fleet-manager`. [`./scripts/apply-whitelabel.sh`](./operations/install.md) (offline release) preserves operator-selected profiles (`email`, `monitoring`, `auth-fabric`, …) and:
 
 1. Merges `durable-execution` (and `finops-staff` in `readonly`, with `FINOPS_STAFF_AUTO_ACT_DISABLED=true` and `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`) into `FLEET_COMPOSE_PROFILES` in `deploy/.env`. See [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example).
-2. Updates `${DEPLOY_ROOT}/config/features.yaml` to set `rollout.durable_execution.managed_admission: true` and `rollout.durable_execution.dp_chat_start: true` — without writing those defaults to `.env`, so any explicit operator `.env` override (such as `DURABLE_EXECUTION_DP_CHAT_START=0`) stays untouched and still wins.
+2. Stamps `# whitelabel-defaults-applied: durable_execution` directly under `rollout.durable_execution:` in `${DEPLOY_ROOT}/config/features.yaml` and flips bare `managed_admission: false` / `dp_chat_start: false` lines to `true` — unless `.env` explicitly opts out (`DURABLE_EXECUTION_MANAGED_ADMISSION=0`/`false`/`no`/`off` or `DURABLE_EXECUTION_DP_CHAT_START=0`/`false`/`no`/`off`), in which case both `.env` and the corresponding YAML key stay `false`. On re-runs, once `# whitelabel-defaults-applied: durable_execution` is present (or either key is already `true` or carries an inline comment), `apply-whitelabel.sh` **never** flips `false` back to `true`. **Keep that marker line when opting out in YAML** — removing it re-arms white-label defaults on the next apply.
 3. Sets `AI_INFRA_RS_DURABILITY_D1=1` in `.env` when unset so Rust FinClaw advertises D1 durability for chat-started background workflows.
 4. Leaves G4 OpenLoop/A2A, cron-cutover, FinClaw D2/D3, and conversation lease gates **off** in `config/features.yaml` (and reports any legacy `.env` overrides without modifying them).
 
-After edits to `config/features.yaml` or `.env`, recreate affected services with `./scripts/fleet.sh up -d` (and recreate tenant claws when changing `AI_INFRA_RS_DURABILITY_D*`).
+Bind-mounted `config/features.yaml` edits do not recreate running containers under plain `up -d`. After `apply-whitelabel.sh` or editing `config/features.yaml`, run `./scripts/fleet.sh up -d --force-recreate ag-ui-server orchestrator durable-execution identity-service` (and recreate tenant claws when changing `AI_INFRA_RS_DURABILITY_D*`).
 
 ```yaml
 # Excerpt from config/features.yaml (see deploy/features.yaml.example for the full schema)
 rollout:
   durable_execution:
+    # whitelabel-defaults-applied: durable_execution
     managed_admission: true            # DURABLE_EXECUTION_MANAGED_ADMISSION
     dp_chat_start: true                # DURABLE_EXECUTION_DP_CHAT_START
   open_loop:
@@ -237,7 +239,7 @@ rollout:
 | `rollout.a2a_gateway.delegated_task_control` | `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | G4 A2A delegated task control; set `A2A_DELEGATED_TASK_STORE_PATH` before enabling |
 | `rollout.claw_fleet.restate_cron_cutover_protocol` | `RESTATE_CRON_CUTOVER_PROTOCOL` | **Deploy-only** cron scheduler cutover on claw-fleet-manager — not a runtime Admin toggle |
 | `rollout.finclaw.durability_d1` / `d2` / `d3` | `AI_INFRA_RS_DURABILITY_D1` / `D2` / `D3` | Rust FinClaw durability gates (read from env; `apply-whitelabel.sh` sets `D1=1`, leaves `D2`/`D3` off) |
-| `rollout.conversation_lease_mode` | `CONVERSATION_LEASE_MODE` | M1 conversation lease mode: `"off"`, `"log_only"`, or `"enforce"` (default `"off"`) |
+| `rollout.conversation_lease_mode` | `CONVERSATION_LEASE_MODE` | M1 conversation lease mode: `"off"`, `"log_only"`, or `"enforce"` (default `"off"`; `"enforce"` refuses overlapping chat turns with HTTP 409 and defers overlapping wakes) |
 | `rollout.conversation_store.session_runtime_switch` | `SESSION_RUNTIME_SWITCH` | Multi-runtime session switching (default `false`) |
 
 Key permanent **`operator`** flags in `config/features.yaml` (full list in [`deploy/features.yaml.example`](../deploy/features.yaml.example) and [env-reference.md](./operations/env-reference.md#feature-flags-and-durable-execution-configfeaturesyaml--env)):

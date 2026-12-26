@@ -112,26 +112,26 @@ connector 上僅 dev：`RELOOP_*`、`EMAIL_CONNECTOR_AGENT_MAILBOX_DOMAIN`、`EM
 
 在 **`<MIN_FEATURES_YAML_RELEASE>`+** 版本中，共享執行時 rollout 與 operator 開關統一由 **`config/features.yaml`** 管理（參考範本：[`deploy/features.yaml.example`](../../deploy/features.yaml.example)）。在 Compose 上**不要**向 `.env` 寫入非空預設開關值 — 否則會鎖定為 `source: "env"`（`locked_by_env: true`）並遮蔽 YAML。在 **Helm** 上，映像已內建發佈套件的 `config/features.yaml` 預設值（保持 `configBundle.enabled: false`）；Helm 修改開關的唯一支援方式是在站點 values 檔案的 **`servicesEnv.<service>`** 下覆寫該環境變數（沿用預設值的開關省略即可；見 [`deploy/helm/README.zh-TW.md`](../../deploy/helm/README.zh-TW.md)）。
 
-- **優先順序：** 顯式非空 env 覆寫 **>** `config/features.yaml` **>** 程式碼預設值（本機開發 `NODE_ENV !== "production"` 時 `config/dev.yaml` 可疊加僅限本機的覆寫）。
+- **優先順序：** 顯式非空 env 覆寫 **>** `config/dev.yaml`（僅本機開發 `NODE_ENV !== "production"`）**>** `config/features.yaml` **>** 舊版單服務 YAML 回退 **>** 程式碼預設值。
 - **YAML 1.1 引號規則：** YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 列舉字串必須加雙引號。
 - **`config/services.yaml` 邊界：** `features.honeytokens` 與 `features.auth_fabric`（`enabled`、`mode`、`enforcement_proxy_enabled`）保留在 `config/services.yaml`。
-- **白標 Compose（`apply-whitelabel.sh`）：** 將 `durable-execution`（與 `readonly` 模式的 `finops-staff`）合併入 `FLEET_COMPOSE_PROFILES`，在 `${DEPLOY_ROOT}/config/features.yaml` 中開啟 `rollout.durable_execution.managed_admission: true` 與 `dp_chat_start: true`（保留維運顯式 `.env` 覆寫），並在未設定時向 `.env` 寫入 Rust FinClaw 所需的 `AI_INFRA_RS_DURABILITY_D1=1`。見 [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example)。Helm durable-execution 工作負載：**不在本範本內**（Phase 1 僅 Compose）。
-- **離線升級（`upgrade-env.sh`）：** 自動清理 `.env` 中未改動的舊版預設開關列（輸出 `MIGRATE_FLAG <KEY>`）使升級站點採用 `source: "yaml"`，同時原樣保留自訂非預設覆寫及執行時固定值（`FINCLAW_GUEST_FLAT_WORKSPACE=1`、`PLATFORM_POOL_ISOLATION_READY=1`）。
+- **白標 Compose（`apply-whitelabel.sh`）：** 將 `durable-execution`（與 `readonly` 模式的 `finops-staff`）合併入 `FLEET_COMPOSE_PROFILES`，在 `${DEPLOY_ROOT}/config/features.yaml` 的 `rollout.durable_execution:` 下方寫入 `# whitelabel-defaults-applied: durable_execution` 並將無行內註解的 `managed_admission: false` / `dp_chat_start: false` 翻為 `true`（除非 `.env` 顯式關閉 `=0`/`false`/`no`/`off`），並在未設定時向 `.env` 寫入 Rust FinClaw 所需的 `AI_INFRA_RS_DURABILITY_D1=1`。在 YAML 中關閉時請保留 `# whitelabel-defaults-applied: durable_execution` 標記，防止重複執行重新打開。見 [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example)。Helm durable-execution 工作負載：**不在本範本內**（Phase 1 僅 Compose）。
+- **離線升級（`upgrade-env.sh` + `upgrade-offline-release.sh`）：** 僅在正規化值與最終生效的 `config/features.yaml` 一致時清理 `.env` 中未改動的舊版預設開關列（輸出 `MIGRATE_FLAG <KEY>`）；對非預設值的已退役變數輸出 `RETIRED_FLAG <KEY> -> <replacement>`；**絕不清理** `DURABLE_EXECUTION_MANAGED_ADMISSION`、`DURABLE_EXECUTION_DP_CHAT_START`、`FINCLAW_GUEST_FLAT_WORKSPACE` 與 `PLATFORM_POOL_ISOLATION_READY`。`upgrade-offline-release.sh` 還會自動保留自訂 `config/features.yaml` 取值與 `# whitelabel-defaults-applied: durable_execution` 標記。
 
 ### Compose profile 與 rollout 開關
 
 | 變數（應急 `.env` 覆寫） | `config/features.yaml` 路徑 | 機密 | 說明 |
 |--------------------------|-----------------------------|------|------|
 | `FLEET_COMPOSE_PROFILES` | *（僅 env）* | 否 | 逗號分隔 profile；協調器堆疊須含 `durable-execution` |
-| `DURABLE_EXECUTION_MANAGED_ADMISSION` | `rollout.durable_execution.managed_admission` | 否 | G1/G2 託管准入主閘門（`apply-whitelabel.sh` 後為 `true`） |
-| `DURABLE_EXECUTION_DP_CHAT_START` | `rollout.durable_execution.dp_chat_start` | 否 | G3 對話觸發背景工作流（`chat-background-v1`；`apply-whitelabel.sh` 後為 `true`） |
+| `DURABLE_EXECUTION_MANAGED_ADMISSION` | `rollout.durable_execution.managed_admission` | 否 | G1/G2 託管准入主閘門（`apply-whitelabel.sh` 後為 `true`；`.env` 顯式 `=0` 或 YAML 帶 `# whitelabel-defaults-applied: durable_execution` 標記的 `false` 在升級/重跑後保留） |
+| `DURABLE_EXECUTION_DP_CHAT_START` | `rollout.durable_execution.dp_chat_start` | 否 | G3 對話觸發背景工作流（`chat-background-v1`；`apply-whitelabel.sh` 後為 `true`；`.env` 顯式 `=0` 或 YAML 帶 `# whitelabel-defaults-applied: durable_execution` 標記的 `false` 在升級/重跑後保留） |
 | `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | `rollout.open_loop.publication_effect_keys` | 否 | G4 OpenLoop publication effect keys（預設 `false`） |
 | `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | `rollout.open_loop.durable_outbox_handoff` | 否 | G4 OpenLoop durable outbox handoff — outbox 消費者接線前維持 `false` |
 | `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | `rollout.a2a_gateway.delegated_task_control` | 否 | G4 A2A 委派任務控制；開啟時須設 `A2A_DELEGATED_TASK_STORE_PATH` |
 | `A2A_DELEGATED_TASK_STORE_PATH` | *（僅 env）* | 否 | A2A 委派控制開啟時的部署主機持久化檔案路徑 |
 | `RESTATE_CRON_CUTOVER_PROTOCOL` | `rollout.claw_fleet.restate_cron_cutover_protocol` | 否 | **僅部署** — claw-fleet-manager cron 切換，非 Admin 執行時開關 |
 | `AI_INFRA_RS_DURABILITY_D1` / `D2` / `D3` | `rollout.finclaw.durability_d1` / `d2` / `d3` | 否 | Rust FinClaw 持久性閘門（讀 env；`apply-whitelabel.sh` 設 `D1=1`，`D2`/`D3` 維持關） |
-| `CONVERSATION_LEASE_MODE` | `rollout.conversation_lease_mode` | 否 | M1 工作階段租約模式：`"off"` \| `"log_only"` \| `"enforce"`（預設 `"off"`） |
+| `CONVERSATION_LEASE_MODE` | `rollout.conversation_lease_mode` | 否 | M1 工作階段租約模式：`"off"` \| `"log_only"` \| `"enforce"`（預設 `"off"`；`"enforce"` 對重疊對話輪次傳回 HTTP 409 並延後重疊喚醒） |
 | `SESSION_RUNTIME_SWITCH` | `rollout.conversation_store.session_runtime_switch` | 否 | 多運行時工作階段切換（預設 `false`） |
 
 ### 關鍵 `operator` 開關（唯一資料來源：`config/features.yaml`）
@@ -142,7 +142,8 @@ connector 上僅 dev：`RELOOP_*`、`EMAIL_CONNECTOR_AGENT_MAILBOX_DOMAIN`、`EM
 | `OPEN_LOOP_WAKE_WORKER` | `operator.open_loop.wake_worker_enabled` | `true` | 控制喚醒輪詢迴圈，同時保留 OpenLoop HTTP 路由 |
 | `FINCLAW_GUEST_FLAT_WORKSPACE` | `operator.claw_fleet.finclaw_guest_flat_workspace` | `false` | 豁免執行時固定值：FinClaw/Hermes 切換二進位預設值前，Compose/Helm 仍向 claw 運行時注入 `=1` |
 | `PLATFORM_POOL_ISOLATION_READY` | `operator.identity.platform_pool_isolation_ready` | `false` | YAML 維持 `false` 使未啟用的 K8s 叢集平台池複本為 `0`；Compose 由 `init-env.sh` 啟用 |
-| `CONVERSATION_STORE_MULTI_TENANT` | `operator.conversation_store.multi_tenant` | `true` | 生產安全預設值 `true`（僅本機開發由 `config/dev.yaml` 覆寫為 `false`） |
+| `CONVERSATION_STORE_MULTI_TENANT` | `operator.conversation_store.multi_tenant` | `false` | 本機開發與 Compose 預設單租戶（與 `main` 一致）；Kubernetes/Helm 透過 `values.generated.yaml` 設為 `CONVERSATION_STORE_MULTI_TENANT=true` |
+| `MCP_UI_REQUIRE_MCP_SERVERS_ALLOWLIST` | `operator.ag_ui.require_mcp_servers_allowlist` | `false` | Compose 下未掛載執行時 `mcp-servers.yaml` 前維持 `false`；Helm 開啟 `configBundle.enabled=true` 時直接掛載 `mcp-servers.yaml` |
 | `OAUTH_PROVIDER_ENABLED` | `operator.identity.oauth_provider_enabled` | `false` | 按需啟用的 Identity OAuth 提供方總開關（[`deploy/oauth-provider.env.example`](../../deploy/oauth-provider.env.example)） |
 | `CLAW_CONTRACT_HANDSHAKE` | `operator.orchestrator.claw_contract_handshake` | `"warn"` | Host ↔ Claw 交握模式：`"off"` \| `"warn"` \| `"strict"` |
 

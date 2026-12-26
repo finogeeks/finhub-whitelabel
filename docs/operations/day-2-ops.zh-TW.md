@@ -14,7 +14,7 @@
 6. `./scripts/preflight-env.sh` 後 `./scripts/fleet.sh up -d`。
 7. `./scripts/doctor.sh` 與 [`smoke-checklist.md`](../smoke-checklist.zh-TW.md)。
 
-每次升級後依 [`skills/finhub-deploy/SKILL.md`](../../skills/finhub-deploy/SKILL.md) 重新執行 `./scripts/apply-whitelabel.sh "$WL_REPO"`。在支援 `config/features.yaml` 的 **`<MIN_FEATURES_YAML_RELEASE>`+** 離線發佈版上，升級後請檢查 `config/features.yaml` 並在重啟服務前重新套用您的自訂開關修改。
+每次升級後依 [`skills/finhub-deploy/SKILL.md`](../../skills/finhub-deploy/SKILL.md) 重新執行 `./scripts/apply-whitelabel.sh "$WL_REPO"`。在支援 `config/features.yaml` 的 **`<MIN_FEATURES_YAML_RELEASE>`+** 離線發佈版上，`./scripts/upgrade-offline-release.sh` 會自動延續自訂 `config/features.yaml` 取值與 `# whitelabel-defaults-applied: durable_execution` 標記（同時遷移舊版單服務 YAML 覆寫，並在 `config/features.yaml` 變化時附加 `--force-recreate`），`upgrade-env.sh` 亦會保留 `.env` 關閉項（`DURABLE_EXECUTION_MANAGED_ADMISSION`、`DURABLE_EXECUTION_DP_CHAT_START`）與執行時固定值（`FINCLAW_GUEST_FLAT_WORKSPACE`、`PLATFORM_POOL_ISOLATION_READY`）。若手工升級而未執行 `upgrade-offline-release.sh`，請遷移自訂 `config/features.yaml` 修改（在 YAML 中關閉 durable execution 時保留 `# whitelabel-defaults-applied: durable_execution` 標記），並執行 `./scripts/fleet.sh up -d --force-recreate ag-ui-server orchestrator durable-execution identity-service` 重建相關容器。
 
 **Helm：** `helm upgrade` 更新 chart/values（站點 values 檔案中保留 `servicesEnv.<service>` 開關覆寫）；`finopsStaff.enabled=true` 時單獨滾動 finops-staff。
 
