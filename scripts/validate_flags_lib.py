@@ -166,6 +166,15 @@ EXPECTED_WHITELABEL_ROLLOUT_DEFAULTS: dict[str, Any] = {
     "rollout.conversation_store.session_runtime_switch": False,
 }
 
+# Unfilled release placeholders that must fail validation until a real release is cut.
+RELEASE_PLACEHOLDERS = (
+    "<MIN_FEATURES_YAML_RELEASE>",
+    "<BUILD_SHA>",
+)
+
+# File suffixes checked for unfilled release placeholders under deploy/ and docs/.
+PLACEHOLDER_TEXT_SUFFIXES = frozenset({".md", ".yaml", ".yml", ".example", ".json", ".sh", ".txt"})
+
 # Keys that must remain in config/services.yaml, never duplicated into features.yaml.
 FORBIDDEN_FEATURES_YAML_PATHS = (
     "features.honeytokens",
@@ -450,6 +459,25 @@ def check_retired_flag_references(
     return issues
 
 
+def check_release_placeholders(rel_file: str, content: str) -> list[FlagIssue]:
+    issues: list[FlagIssue] = []
+    for idx, line in enumerate(content.splitlines(), start=1):
+        for token in RELEASE_PLACEHOLDERS:
+            if token in line:
+                issues.append(
+                    FlagIssue(
+                        file=rel_file,
+                        line=idx,
+                        code="unfilled_release_placeholder",
+                        message=(
+                            f'unfilled release placeholder "{token}" — replace with '
+                            "published offline release version/build SHA before merging"
+                        ),
+                    )
+                )
+    return issues
+
+
 def check_features_yaml_file(
     root: Path,
     rel_file: str = "deploy/features.yaml.example",
@@ -612,15 +640,31 @@ def run_flag_validation(root: Path, _use_pyyaml: bool | None = None) -> FlagVali
                 _append_by_severity(result, check_yaml11_quoted_enums(rel, text))
                 _append_by_severity(result, check_retired_flag_references(rel, text))
 
-    # Guard active docs, skills, and READMEs against deleted/graduated flag regressions.
+    # Guard active docs, skills, READMEs, and deploy templates against deleted/graduated
+    # flag regressions and unfilled release placeholders (<MIN_FEATURES_YAML_RELEASE>, <BUILD_SHA>).
     doc_candidates: list[Path] = []
     for rel_glob in ("README*.md", "AGENTS.md", "docs/**/*.md", "skills/**/*.md", "deploy/**/*.md"):
         doc_candidates.extend(sorted(root.glob(rel_glob)))
+    seen_placeholder_files: set[Path] = set()
     for doc_path in doc_candidates:
         if not doc_path.is_file():
             continue
         rel = str(doc_path.relative_to(root))
-        result.issues.extend(check_retired_flag_references(rel, doc_path.read_text(encoding="utf-8")))
+        text = doc_path.read_text(encoding="utf-8")
+        result.issues.extend(check_retired_flag_references(rel, text))
+        if doc_path not in seen_placeholder_files:
+            seen_placeholder_files.add(doc_path)
+            result.issues.extend(check_release_placeholders(rel, text))
+
+    if deploy_dir.is_dir():
+        for deploy_file in sorted(deploy_dir.rglob("*")):
+            if not deploy_file.is_file() or deploy_file in seen_placeholder_files:
+                continue
+            if deploy_file.suffix not in PLACEHOLDER_TEXT_SUFFIXES:
+                continue
+            seen_placeholder_files.add(deploy_file)
+            rel = str(deploy_file.relative_to(root))
+            result.issues.extend(check_release_placeholders(rel, deploy_file.read_text(encoding="utf-8")))
 
     return result
 

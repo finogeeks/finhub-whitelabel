@@ -12,8 +12,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 from validate_flags_lib import (  # noqa: E402
+    RELEASE_PLACEHOLDERS,
     check_env_hygiene_text,
     check_features_yaml_file,
+    check_release_placeholders,
     check_retired_flag_references,
     check_yaml11_quoted_enums,
     run_flag_validation,
@@ -38,7 +40,13 @@ OAUTH_LOGIN_URL=https://hub.example.com/login
 
 
 class FlagValidationTests(unittest.TestCase):
-    def _copy_deploy_tree(self) -> Path:
+    def _fill_placeholders(self, text: str) -> str:
+        return (
+            text.replace("<MIN_FEATURES_YAML_RELEASE>", "1.1.38")
+            .replace("<BUILD_SHA>", "deadbeef")
+        )
+
+    def _copy_deploy_tree(self, *, fill_placeholders: bool = True) -> Path:
         tmp = Path(tempfile.mkdtemp(prefix="finhub-wl-flags-"))
         self.addCleanup(shutil.rmtree, tmp, True)
         for rel in (
@@ -53,11 +61,59 @@ class FlagValidationTests(unittest.TestCase):
             src = REPO_ROOT / rel
             dest = tmp / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(src, dest)
+            content = src.read_text(encoding="utf-8")
+            if fill_placeholders:
+                content = self._fill_placeholders(content)
+            dest.write_text(content, encoding="utf-8")
+        return tmp
+
+    def _copy_repo_with_filled_placeholders(self) -> Path:
+        tmp = Path(tempfile.mkdtemp(prefix="finhub-wl-repo-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        for pattern in ("README*.md", "AGENTS.md", "docs/**/*.md", "skills/**/*.md", "deploy/**/*"):
+            for src in REPO_ROOT.glob(pattern):
+                if not src.is_file():
+                    continue
+                dest = tmp / src.relative_to(REPO_ROOT)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    text = src.read_text(encoding="utf-8")
+                except UnicodeDecodeError:
+                    shutil.copy(src, dest)
+                else:
+                    dest.write_text(self._fill_placeholders(text), encoding="utf-8")
         return tmp
 
     def test_repo_passes_flag_validation_cleanly(self) -> None:
-        result = run_flag_validation(REPO_ROOT)
+        # While release placeholders remain in docs/tarball.md or templates, the repo MUST fail
+        # solely with unfilled_release_placeholder so an incomplete PR cannot be merged early.
+        live_result = run_flag_validation(REPO_ROOT)
+        non_placeholder = [
+            i for i in live_result.issues if i.code != "unfilled_release_placeholder"
+        ]
+        self.assertEqual(
+            non_placeholder,
+            [],
+            "\n".join(f"{i.file}:{i.line} [{i.code}] {i.message}" for i in non_placeholder),
+        )
+        self.assertEqual(
+            live_result.warnings,
+            [],
+            "\n".join(f"{w.file}:{w.line} [{w.code}] {w.message}" for w in live_result.warnings),
+        )
+        tarball_text = (REPO_ROOT / "docs/tarball.md").read_text(encoding="utf-8")
+        if any(token in tarball_text for token in RELEASE_PLACEHOLDERS):
+            self.assertFalse(live_result.ok)
+            self.assertTrue(
+                any(
+                    i.file == "docs/tarball.md" and i.code == "unfilled_release_placeholder"
+                    for i in live_result.issues
+                )
+            )
+
+        # Once placeholders are replaced with a published release, full validation passes cleanly.
+        filled_repo = self._copy_repo_with_filled_placeholders()
+        result = run_flag_validation(filled_repo)
         self.assertTrue(
             result.ok,
             "\n".join(f"{i.file}:{i.line} [{i.code}] {i.message}" for i in result.issues),
@@ -67,6 +123,36 @@ class FlagValidationTests(unittest.TestCase):
             [],
             "\n".join(f"{w.file}:{w.line} [{w.code}] {w.message}" for w in result.warnings),
         )
+
+    def test_unfilled_release_placeholders_fail_validation(self) -> None:
+        issues = check_release_placeholders(
+            "docs/tarball.md",
+            "https://example.com/finhub-offline-<MIN_FEATURES_YAML_RELEASE>-<BUILD_SHA>.tar.gz\n",
+        )
+        self.assertEqual(len(issues), 2)
+        self.assertTrue(all(i.code == "unfilled_release_placeholder" for i in issues))
+
+        tmp = self._copy_deploy_tree(fill_placeholders=True)
+        tarball = tmp / "docs/tarball.md"
+        tarball.parent.mkdir(parents=True, exist_ok=True)
+        tarball.write_text("v<MIN_FEATURES_YAML_RELEASE> <BUILD_SHA>\n", encoding="utf-8")
+        result = run_flag_validation(tmp)
+        self.assertFalse(result.ok)
+        self.assertEqual(
+            [i.code for i in result.issues],
+            ["unfilled_release_placeholder", "unfilled_release_placeholder"],
+        )
+
+        # Placeholder inside deploy/features.yaml.example also fails validation.
+        tarball.write_text("v1.1.38 deadbeef\n", encoding="utf-8")
+        features = tmp / "deploy/features.yaml.example"
+        features.write_text(
+            "# Requires <MIN_FEATURES_YAML_RELEASE>\n" + features.read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        result2 = run_flag_validation(tmp)
+        self.assertFalse(result2.ok)
+        self.assertEqual([i.code for i in result2.issues], ["unfilled_release_placeholder"])
 
     def test_unquoted_yaml11_enum_fails(self) -> None:
         issues = check_yaml11_quoted_enums(
@@ -207,7 +293,8 @@ class FlagValidationTests(unittest.TestCase):
             )
 
     def test_stdlib_parser_validates_repo_without_pyyaml(self) -> None:
-        result = run_flag_validation(REPO_ROOT, _use_pyyaml=False)
+        filled_repo = self._copy_repo_with_filled_placeholders()
+        result = run_flag_validation(filled_repo, _use_pyyaml=False)
         self.assertTrue(
             result.ok,
             "\n".join(f"{i.file}:{i.line} [{i.code}] {i.message}" for i in result.issues),

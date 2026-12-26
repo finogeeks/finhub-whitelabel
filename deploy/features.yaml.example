@@ -24,11 +24,21 @@
 #     under `rollout.durable_execution:` when opting out in YAML (`managed_admission: false`
 #     or `dp_chat_start: false`). While the marker is present, re-running `apply-whitelabel.sh`
 #     never flips `false` back to `true`; removing the marker re-arms white-label defaults on
-#     the next apply (unless `.env` sets `=0`/`false`/`no`/`off` or the line has an inline comment).
+#     the next apply (unless `.env` sets `=0`/`false`/`no`/`off` for that key, or that individual
+#     line carries an inline comment — an inline comment protects only its own line).
+#   - Existing white-label sites upgraded from pre-`features.yaml` releases already have
+#     `DURABLE_EXECUTION_MANAGED_ADMISSION=1` and `DURABLE_EXECUTION_DP_CHAT_START=1` in `.env`,
+#     which `upgrade-env.sh` preserves on purpose. Because `.env` wins over `config/features.yaml`,
+#     a YAML opt-out (`false`) has no effect on those upgraded sites until you remove those two
+#     lines from `.env` (letting YAML take over) or set them to `0`.
 #   - `upgrade-offline-release.sh` (`upgrade-features-yaml.py`) preserves customized leaf values
 #     and the `# whitelabel-defaults-applied: durable_execution` marker across upgrades.
-#   - Bind-mounted `config/features.yaml` edits do not recreate containers under plain `up -d`;
-#     run `./scripts/fleet.sh up -d --force-recreate ag-ui-server orchestrator durable-execution identity-service`.
+#   - Bind-mounted `config/features.yaml` edits do not recreate containers under plain `up -d`.
+#     After `apply-whitelabel.sh`, run `./scripts/fleet.sh up -d --force-recreate` and then
+#     recreate tenant claws so `AI_INFRA_RS_DURABILITY_D1` reaches them. After a single-flag edit,
+#     run `./scripts/fleet.sh up -d --force-recreate` (or name every service that reads that flag;
+#     `identity-service` reloads YAML live so Admin can show the new value before other services
+#     are recreated).
 #   - `preflight-env.sh` and `doctor.sh` validate `config/features.yaml` and fail non-zero if
 #     missing or invalid; in production (`NODE_ENV=production`), services refuse to start on
 #     broken YAML.
@@ -123,7 +133,8 @@ operator:
     # "mixed" | "local" | "oidc"
     auth_mode: "mixed"
     # Kept false by default so K8s clusters that have not opted in keep pool replicas at 0.
-    # Compose installs opt in via init-env.sh.
+    # Compose enables it via both init-env.sh and the Compose file default
+    # (${PLATFORM_POOL_ISOLATION_READY:-1}).
     platform_pool_isolation_ready: false
 
   # Auth Fabric auxiliary flags (core enabled/mode/enforcement_proxy_enabled stay in config/services.yaml)

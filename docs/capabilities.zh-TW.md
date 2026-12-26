@@ -194,18 +194,18 @@ FinHub 的工作層與超級 AI 代理工作台同一類互動。由 Finogeeks �
 - **檢核與失敗語意：** `preflight-env.sh` 與 `doctor.sh` 會檢核 `config/features.yaml`，缺失或語法錯誤時回傳非零；生產環境（`NODE_ENV=production`）下 YAML 損壞時服務拒絕啟動。
 - **YAML 1.1 引號規則：** YAML 中 `"off"`、`"on"`、`"yes"`、`"no"` 列舉字串必須加雙引號（如 `conversation_lease_mode: "off"`、`claw_contract_handshake: "warn"`）。
 - **`config/services.yaml` 邊界：** 服務探索以及 `features.honeytokens`、`features.auth_fabric`（`enabled`、`mode`、`enforcement_proxy_enabled`）保留在 `config/services.yaml`。
-- **`.env` 邊界：** 金鑰、公開 URL、`FLEET_COMPOSE_PROFILES`、Rust FinClaw 的 `AI_INFRA_RS_DURABILITY_D1`（FinClaw 仍讀 env）、`FINOPS_STAFF_*`、豁免執行時固定值（`FINCLAW_GUEST_FLAT_WORKSPACE=1`；Compose 由 `init-env.sh` 寫入 `PLATFORM_POOL_ISOLATION_READY=1`），以及暫時性應急覆寫。
+- **`.env` 邊界：** 金鑰、公開 URL、`FLEET_COMPOSE_PROFILES`、Rust FinClaw 的 `AI_INFRA_RS_DURABILITY_D1`（FinClaw 仍讀 env）、`FINOPS_STAFF_*`、豁免執行時固定值（`FINCLAW_GUEST_FLAT_WORKSPACE=1`；Compose 透過 `init-env.sh` 與 Compose 檔案預設值 `${PLATFORM_POOL_ISOLATION_READY:-1}` 共同啟用 `PLATFORM_POOL_ISOLATION_READY=1`），以及暫時性應急覆寫。
 
 ### Compose profile 與 `apply-whitelabel.sh`
 
 `./scripts/fleet.sh` 從 `deploy/.env` 讀取 `FLEET_COMPOSE_PROFILES`。若**未設定**，發佈預設只有 `persona-skill` 與 `claw-fleet-manager`。離線發佈中的 [`./scripts/apply-whitelabel.sh`](./operations/install.zh-TW.md) 會保留你已選的 profile（`email`、`monitoring`、`auth-fabric` 等），並完成以下操作：
 
 1. 將 `durable-execution`（以及 `readonly` 模式的 `finops-staff`，維持 `FINOPS_STAFF_AUTO_ACT_DISABLED=true` 與 `FINOPS_STAFF_CLOSED_LOOP_ENABLED=false`）合併進 `deploy/.env` 的 `FLEET_COMPOSE_PROFILES`。見 [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)。
-2. 在 `${DEPLOY_ROOT}/config/features.yaml` 的 `rollout.durable_execution:` 下方寫入 `# whitelabel-defaults-applied: durable_execution` 標記，並將無行內註解的 `managed_admission: false` / `dp_chat_start: false` 翻為 `true` — 除非 `.env` 顯式關閉（`DURABLE_EXECUTION_MANAGED_ADMISSION=0`/`false`/`no`/`off` 或 `DURABLE_EXECUTION_DP_CHAT_START=0`/`false`/`no`/`off`），此時 `.env` 與對應 YAML 鍵均維持 `false`。重複執行時，只要該標記存在（或任一鍵已為 `true` / 帶有行內註解），`apply-whitelabel.sh` **絕不會**把 `false` 翻回 `true`。**在 YAML 中手動關閉時請保留該標記列** — 刪除標記會在下次套用時重新開啟白標預設。
-3. 未設定時在 `.env` 中寫入 `AI_INFRA_RS_DURABILITY_D1=1`，供 Rust FinClaw 廣播 D1 持久能力以支援對話觸發的背景工作流。
+2. 在 `${DEPLOY_ROOT}/config/features.yaml` 的 `rollout.durable_execution:` 下方寫入 `# whitelabel-defaults-applied: durable_execution` 標記，並將無行內註解的 `managed_admission: false` / `dp_chat_start: false` 翻為 `true` — 除非 `.env` 顯式關閉（`DURABLE_EXECUTION_MANAGED_ADMISSION=0`/`false`/`no`/`off` 或 `DURABLE_EXECUTION_DP_CHAT_START=0`/`false`/`no`/`off`），此時 `.env` 與對應 YAML 鍵均維持 `false`。重複執行時，只要該標記存在（或任一鍵已為 `true`），`apply-whitelabel.sh` **絕不會**把 `false` 翻回 `true`；在沒有標記時，某一列上的行內註解**只保護該列本身**，不會保護另一個鍵。**在 YAML 中手動關閉時請保留該標記列** — 刪除標記會在下次套用時重新開啟白標預設。從早於 `features.yaml` 的舊版本升級而來的既有白標站點，其 `.env` 中仍保留 `DURABLE_EXECUTION_MANAGED_ADMISSION=1` 和 `DURABLE_EXECUTION_DP_CHAT_START=1`（`upgrade-env.sh` 刻意保留）；由於 `.env` 優先於 `config/features.yaml`，在將這些列從 `.env` 刪除或改為 `0` 之前，在 YAML 中設為 `false` 不會生效。
+3. 未設定時在 `.env` 中寫入 `AI_INFRA_RS_DURABILITY_D1=1`，供 Rust FinClaw 廣播 D1 持久能力。
 4. 其餘 G4 OpenLoop/A2A、cron 切換、FinClaw D2/D3 及工作階段租約閘門在 `config/features.yaml` 中維持**關閉**（若舊版 `.env` 曾開啟，僅提示不改寫）。
 
-繫結掛載的 `config/features.yaml` 改動後，一般 `up -d` 不會重建已執行的容器。執行 `apply-whitelabel.sh` 或修改 `config/features.yaml` 後，請執行 `./scripts/fleet.sh up -d --force-recreate ag-ui-server orchestrator durable-execution identity-service`（改動 `AI_INFRA_RS_DURABILITY_D*` 後亦須重建租戶 claw）。
+繫結掛載的 `config/features.yaml` 改動後，一般 `up -d` 不會重建已執行的容器。執行 `apply-whitelabel.sh` 後，請執行 `./scripts/fleet.sh up -d --force-recreate`，隨後重建租戶 claw 以使 `AI_INFRA_RS_DURABILITY_D1` 生效。單獨修改 `config/features.yaml` 中某個開關後，請執行 `./scripts/fleet.sh up -d --force-recreate`（或顯式列出所有讀取該開關的服務；`identity-service` 會即時重讀 YAML，因此管理端可能在其他服務重建前就已顯示新值）。
 
 ```yaml
 # config/features.yaml 節選（完整結構見 deploy/features.yaml.example）
@@ -246,13 +246,13 @@ rollout:
 - `operator.proactive_super_agent.enabled`（`PROACTIVE_SUPER_AGENT_ENABLED`，預設 `true`）— 唯一主動式總開關。
 - `operator.open_loop.wake_worker_enabled`（`OPEN_LOOP_WAKE_WORKER`，預設 `true`）— 控制喚醒輪詢迴圈，同時維持 OpenLoop HTTP 路由可用。
 - `operator.claw_fleet.finclaw_guest_flat_workspace`（`FINCLAW_GUEST_FLAT_WORKSPACE`，YAML 預設 `false`；在 FinClaw/Hermes 切換二進位預設值前，Compose 與 Helm 仍向 claw 運行時注入 `=1`）。
-- `operator.identity.platform_pool_isolation_ready`（`PLATFORM_POOL_ISOLATION_READY`，YAML 預設 `false`，使未主動啟用的 K8s 叢集維持平台池複本為 `0`；Compose 透過 `init-env.sh` 啟用）。
+- `operator.identity.platform_pool_isolation_ready`（`PLATFORM_POOL_ISOLATION_READY`，YAML 預設 `false`，使未主動啟用的 K8s 叢集維持平台池複本為 `0`；Compose 透過 `init-env.sh` 與 Compose 檔案預設值 `${PLATFORM_POOL_ISOLATION_READY:-1}` 共同啟用）。
 
 詳見離線套件內 `docs/operations/durable-execution.md`。
 
 ### 管理端可見性（唯讀）
 
-**管理端 → System Capabilities**（平台管理員）展示部署狀態、閘門生效狀態（預設 `source: "yaml"`、`locked_by_env: false`；僅在 `.env` / Helm `servicesEnv` 顯式覆寫時顯示 `locked_by_env: true`）以及多模式列的可選 `effective_mode`（如 `conversation_lease` 的 `"off"` | `"log_only"` | `"enforce"`）。介面為 identity-service `GET /admin/capabilities`（經閘道 `/admin/config/capabilities`），包含 `proactive_super_agent` 與 `conversation_lease` 等精選能力列。Phase 1 **唯讀** — 請修改 `config/features.yaml`（或暫時性 `.env` 應急覆寫）並重建容器。即時 DB 開關（`deploy/system-capabilities.json`）屬 **Phase 2**，不在本範本內。
+**管理端 → System Capabilities**（平台管理員）展示部署狀態、閘門生效狀態（全新安裝的 `<MIN_FEATURES_YAML_RELEASE>`+ 站點上，由 `config/features.yaml` 管理的開關顯示 `source: "yaml"`、`locked_by_env: false`；從舊版升級而來且 `.env` 仍保留 `DURABLE_EXECUTION_MANAGED_ADMISSION=1` 或 `DURABLE_EXECUTION_DP_CHAT_START=1` 的白標站點，或任何在 `.env` / Helm `servicesEnv` 中顯式覆寫的開關，在移除這些 `.env` 列之前均顯示 `source: "env"`、`locked_by_env: true`）以及多模式列的可選 `effective_mode`（如 `conversation_lease` 的 `"off"` | `"log_only"` | `"enforce"`）。介面為 identity-service `GET /admin/capabilities`（經閘道 `/admin/config/capabilities`），包含 `proactive_super_agent` 與 `conversation_lease` 等精選能力列。Phase 1 **唯讀** — 請修改 `config/features.yaml`（或暫時性 `.env` 應急覆寫）並重建容器。即時 DB 開關（`deploy/system-capabilities.json`）屬 **Phase 2**，不在本範本內。
 
 ## 開環
 

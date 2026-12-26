@@ -67,7 +67,7 @@
 ./scripts/apply-whitelabel.sh "$WL_REPO"
 ```
 
-`$WL_REPO` 是本模板的绝对路径。该脚本挂载品牌、同步人设包、引导管理员、PUT 平台设置、上传 Logo，并在 `<MIN_FEATURES_YAML_RELEASE>`+ 发布版上于 `config/features.yaml` 写入 `# whitelabel-defaults-applied: durable_execution` 标记并开启 durable-execution 默认值（尊重 `.env` 中的显式 `=0` 关闭；若后续在 YAML 中关闭请保留该标记行）。由于绑定挂载的 `config/features.yaml` 修改后普通 `up -d` 不会重建容器，按提示执行 `./scripts/fleet.sh up -d --force-recreate ag-ui-server orchestrator durable-execution identity-service`。然后用 [`skills/finhub-verify/SKILL.md`](../../skills/finhub-verify/SKILL.md) 给核心行打分。
+`$WL_REPO` 是本模板的绝对路径。该脚本挂载品牌、同步人设包、引导管理员、PUT 平台设置、上传 Logo，并在 `<MIN_FEATURES_YAML_RELEASE>`+ 发布版上于 `config/features.yaml` 写入 `# whitelabel-defaults-applied: durable_execution` 标记并开启 durable-execution 默认值（尊重 `.env` 中的显式 `=0` 关闭；若后续在 YAML 中关闭请保留该标记行）。由于绑定挂载的 `config/features.yaml` 修改后普通 `up -d` 不会重建容器，执行 `apply-whitelabel.sh` 后请运行 `./scripts/fleet.sh up -d --force-recreate`，随后重建租户 claw 以使 `AI_INFRA_RS_DURABILITY_D1` 生效。然后用 [`skills/finhub-verify/SKILL.md`](../../skills/finhub-verify/SKILL.md) 给核心行打分。
 
 - 代理安装合同：[`skills/finhub-deploy/SKILL.md`](../../skills/finhub-deploy/SKILL.md)
 - 登录与对话的短清单（不代替验收）：[`docs/smoke-checklist.md`](../smoke-checklist.zh-CN.md)
