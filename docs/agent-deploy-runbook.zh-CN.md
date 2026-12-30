@@ -16,7 +16,7 @@
 
 本地部署：除非公网注册需要 Cloudflare Turnstile，否则**不要**设置 `TURNSTILE_*`。见[环境变量参考](./operations/env-reference.zh-CN.md)。
 
-可选：Identity OAuth、finops-staff、**Reloop 邮件渠道**、**蜜标（honeytokens）**、监控（自建或复用 Prometheus 栈）、Turnstile、Slack — 均为 **opt-in**。监控接线见 [`docs/operations/monitoring.zh-CN.md`](./operations/monitoring.zh-CN.md)、[`skills/finhub-monitoring/SKILL.md`](../skills/finhub-monitoring/SKILL.md)。邮件见 [`docs/operations/email-channel.zh-CN.md`](./operations/email-channel.zh-CN.md)。堆栈支持什么（含 honeytoken 与适配器后的运行时）：[`docs/capabilities.zh-CN.md`](./capabilities.zh-CN.md)。蜜标运维步骤：[`docs/operations/honeytokens.zh-CN.md`](./operations/honeytokens.zh-CN.md)、[`skills/finhub-honeytokens-setup/SKILL.md`](../skills/finhub-honeytokens-setup/SKILL.md)、[`skills/finhub-honeytokens-verify/SKILL.md`](../skills/finhub-honeytokens-verify/SKILL.md)。
+可选：Identity OAuth、finops-staff（见阶段 C）、**Reloop 邮件渠道**、**蜜标（honeytokens）**、监控（自建或复用 Prometheus 栈）、Turnstile、Slack — 均为 **opt-in**。监控接线见 [`docs/operations/monitoring.zh-CN.md`](./operations/monitoring.zh-CN.md)、[`skills/finhub-monitoring/SKILL.md`](../skills/finhub-monitoring/SKILL.md)。邮件见 [`docs/operations/email-channel.zh-CN.md`](./operations/email-channel.zh-CN.md)。堆栈支持什么（含 honeytoken 与适配器后的运行时）：[`docs/capabilities.zh-CN.md`](./capabilities.zh-CN.md)。蜜标运维步骤：[`docs/operations/honeytokens.zh-CN.md`](./operations/honeytokens.zh-CN.md)、[`skills/finhub-honeytokens-setup/SKILL.md`](../skills/finhub-honeytokens-setup/SKILL.md)、[`skills/finhub-honeytokens-verify/SKILL.md`](../skills/finhub-honeytokens-verify/SKILL.md)。
 
 ## 阶段 A — 发布包运行时（`deploy/`）
 
@@ -47,7 +47,7 @@
 
 ## 阶段 C — 可选 finops-staff
 
-受监督的诊断与**人工审批**修复，默认关闭。这不是启动命令。`./scripts/fleet.sh up -d` 之后，仅在运维要求时、按已解压发布包 README 中的 compose 文件名启用。未经安全确认前保持 `readonly`。见 [finops-staff](./operations/finops-staff.zh-CN.md)。
+受监督的诊断与**人工审批**修复。1.1.37 之后的发布包在阶段 B 加入只读的 `finops-staff` profile。1.1.37 及更早的发布包默认关闭，且这不是启动命令：`./scripts/fleet.sh up -d` 之后，仅在运维要求时、按已解压发布包 README 中的 compose 文件名启用。未经安全确认前保持 `readonly`。见 [finops-staff](./operations/finops-staff.zh-CN.md)。
 
 ## 阶段 C.5 — 邮件渠道（可选）
 

@@ -108,21 +108,22 @@ connector 上仅 dev：`RELOOP_*`、`EMAIL_CONNECTOR_AGENT_MAILBOX_DOMAIN`、`EM
 
 ## Durable 执行（白标 Compose 默认）
 
-**运行时门控**默认关；白标仍部署 `durable-execution` Compose profile（Restate + 协调器）。将 [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example) 合并进 `deploy/.env`（或由 `apply-whitelabel.sh` 从 `$WL_REPO` 合并）。Helm durable-execution 工作负载：**不在本模板内**（Phase 1 仅 Compose）。
+白标部署 `durable-execution` Compose profile（Restate + 协调器），并打开从对话发起的后台任务。`apply-whitelabel.sh` 在键未设置时把下列默认值写入 `deploy/.env`，并保留显式值。它不读取 [`deploy/durable-execution.env.example`](../../deploy/durable-execution.env.example)，该文件只是参考副本。1.1.37 及更早的发布包不会设置这些默认值：请对照你的发布包中的 `scripts/apply-whitelabel.sh`。Helm durable-execution 工作负载：**不在本模板内**（Phase 1 仅 Compose）。
 
 | 变量 | 密钥 | 何时 | 说明 |
 |------|------|------|------|
-| `FLEET_COMPOSE_PROFILES` | 否 | 白标 Compose | 逗号分隔 profile；默认协调器栈须含 `durable-execution` |
-| `DURABLE_EXECUTION_MANAGED_ADMISSION` | 否 | 可选 | `0`/`1`；托管准入主门控 |
-| `DURABLE_EXECUTION_REPORT_V1_PILOT` | 否 | 可选 | `0`/`1`；report-v1 试点 |
+| `FLEET_COMPOSE_PROFILES` | 否 | 白标 Compose | 逗号分隔 profile；默认协调器栈须含 `durable-execution`。白标同时加入 `finops-staff`（只读） |
+| `DURABLE_EXECUTION_MANAGED_ADMISSION` | 否 | 白标默认 `1` | `0`/`1`；托管准入主门控；需要 `AI_INFRA_RS_DURABILITY_D1` |
+| `DURABLE_EXECUTION_DP_CHAT_START` | 否 | 白标默认 `1` | `0`/`1`；从对话发起的后台任务；需托管准入开启 |
+| `AI_INFRA_RS_DURABILITY_D1` | 否 | 白标默认 `1` | `0`/`1`；FinClaw 声明支持 durable run。`AI_INFRA_RS_DURABILITY_D2` / `AI_INFRA_RS_DURABILITY_D3` 保持未设置（关） |
 | `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | 否 | 可选 | `0`/`1`；OpenLoop publication effect keys |
-| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | 否 | 可选 | `0`/`1`；OpenLoop durable outbox handoff |
+| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | 否 | 可选 | `0`/`1`；OpenLoop durable outbox handoff。保持 `0`：设为 `1` 会使定时跟进（OpenLoop 唤醒）无法送达 |
 | `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | 否 | 可选 | `0`/`1`；开启时须 `A2A_DELEGATED_TASK_STORE_PATH` |
 | `A2A_DELEGATED_TASK_STORE_PATH` | 否 | A2A 委派控制开启时 | 部署主机上的持久化文件路径 |
 | `G5_HOST_TOOL_INVOCATION` | 否 | 可选 | `0`/`1`；host tool（Admin 只读至接线完成） |
 | `RESTATE_CRON_CUTOVER_PROTOCOL` | 否 | 仅部署 | `0`/`1`；claw-fleet-manager cron 切换 — 非 Admin 运行时开关 |
 
-Phase 1 优先级修复后，显式 `.env` 的 `0`/`false` 可覆盖发布 YAML 的 `true`。见 [Durable 执行](../capabilities.zh-CN.md#durable-执行)。
+Phase 1 优先级修复后，显式 `.env` 的 `0`/`false` 可覆盖发布 YAML 的 `true`。修改门控后执行 `./scripts/fleet.sh up -d`，再重建租户 claw。见 [Durable 执行](../capabilities.zh-CN.md#durable-执行)。
 
 ## finops-staff 文档默认（客户姿态）
 

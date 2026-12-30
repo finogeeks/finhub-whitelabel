@@ -16,7 +16,7 @@ Default example host for docs: **`hub.example.com`**.
 
 ## Durable execution profile (white-label default)
 
-White-label enables the `durable-execution` Compose profile via `FLEET_COMPOSE_PROFILES` in `deploy/.env` ([`deploy/durable-execution.env.example`](../durable-execution.env.example)). `apply-whitelabel.sh` merges that file; runtime gates in the same block default to `0`. Compose-only for Phase 1 — no Helm durable workload in this template. See [`docs/capabilities.md`](../../docs/capabilities.md#durable-execution).
+White-label enables the `durable-execution` and `finops-staff` (read-only) Compose profiles via `FLEET_COMPOSE_PROFILES` in `deploy/.env`, and turns on background work started from chat. `apply-whitelabel.sh` sets these defaults itself when they are unset (release 1.1.37 and older do not); [`deploy/durable-execution.env.example`](../durable-execution.env.example) is a reference copy that it does not read. Compose-only for Phase 1 — no Helm durable workload in this template. See [`docs/capabilities.md`](../../docs/capabilities.md#durable-execution).
 
 ## Files
 
@@ -54,6 +54,6 @@ docker compose -f <compose-file-from-release-readme> \
 
 ## Optional finops-staff (release only)
 
-This is not a start command. After `./scripts/fleet.sh up -d`, and only if the operator asked, use the compose file named in the unpacked release README with the `finops-staff` profile.
+Releases newer than 1.1.37 add the `finops-staff` profile from `apply-whitelabel.sh`. On 1.1.37 and older, this is not a start command: after `./scripts/fleet.sh up -d`, and only if the operator asked, use the compose file named in the unpacked release README with the `finops-staff` profile.
 
 Start in **readonly**; supervised repair alerts and Slack webhooks are opt-in (empty webhook = no outbound calls). See [`skills/finhub-deploy/SKILL.md`](../../skills/finhub-deploy/SKILL.md).

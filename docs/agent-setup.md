@@ -26,7 +26,7 @@ That file is a single `https://…tar.gz` line. If this curl fails, or the body 
 - On any error or failed check, stop that step and show the person the exact command output (with secret values redacted). Do not work around a failure, skip a step, or replace a missing script with another command.
 - Do not silently edit shell profiles (`~/.bashrc`, `~/.zshrc`, `~/.profile`) or agent/IDE config files. Ask first and show the exact change.
 - Do not rely on `cd` persisting between shell calls; pass explicit paths or chain commands inside one shell invocation.
-- Optional features stay **off** unless the person asks: email (Reloop), finops-staff, monitoring, identity OAuth, and honeytokens. Never enable unattended finops-staff auto-act or closed-loop.
+- Optional features stay **off** unless the person asks: email (Reloop), finops-staff, monitoring, identity OAuth, and honeytokens. Exception: in releases newer than 1.1.37, `apply-whitelabel.sh` adds the `finops-staff` profile itself, read-only; that is expected. Never enable unattended finops-staff auto-act or closed-loop.
 - Do not commit `.env`, password files, or verify reports to git.
 - **Judge results by observable evidence, never by HTTP status alone.** The SPA gateway serves `index.html` with status 200 for missing paths, and governance denials arrive as HTTP 200 with an in-stream SSE `RUN_ERROR`. A 200 is not a Pass; read the body, the content-type, or the SSE terminal event.
 - **Automated scorer output is a claim, not a conclusion.** Confirm every Fail and every chat-related Pass against captured SSE terminal events before recording it (step 9).
@@ -336,7 +336,7 @@ Summary of the verify rules (the two files above win if anything differs):
 
 **Check:** The deploy is **done only when every Core row is Pass, every declared Opt-in / This release row is Pass, and every other row is Pass or N/A** — with chat-related rows confirmed by SSE evidence per above. Do not close the deploy on `doctor.sh` alone. If rows fail, list the Fail IDs and show the person.
 
-Optional features (email, finops-staff, monitoring, OAuth, honeytokens) stay off unless the person asked for them. If they asked, do that only after the verify above, following the matching guide in the clone, and keep them out of the start sequence.
+Optional features (email, finops-staff, monitoring, OAuth, honeytokens) stay off unless the person asked for them, except the read-only `finops-staff` profile that `apply-whitelabel.sh` adds in releases newer than 1.1.37. If they asked, do that only after the verify above, following the matching guide in the clone, and keep them out of the start sequence.
 
 ### Final report
 

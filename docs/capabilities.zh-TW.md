@@ -50,13 +50,13 @@
 | 核准解析權杖 | 為空時產生 | 否 | [非同步 Actor 模式](#非同步-actor-模式) |
 | 開環喚醒密鑰 | 產生 | 否 | [開環](#開環) |
 | Super Agent 工作層 | 平台的工作模型；以你的發佈套件管理說明確認介面 | 否 | [Super Agent](#super-agent-工作層) |
-| Durable 執行（協調器 + Restate） | 白標 Compose **預設部署**（`durable-execution` profile）；執行時閘門預設 **關** | 否 | [Durable 執行](#durable-執行) |
+| Durable 執行（協調器 + Restate） | 白標 Compose **預設部署**（`durable-execution` profile）；從對話發起的背景任務預設 **開**；OpenLoop、A2A、cron 與 host tool 閘門預設 **關** | 否 | [Durable 執行](#durable-執行) |
 | Honeytoken | 出廠 `enabled: false`，`tenants: {}` | 不需要外部帳戶，但必須有掃描器和非空租戶清單 | [Honeytoken](#honeytoken) |
 | OAuth 提供方 | 關閉 | 依賴方 | [部署技能](../skills/finhub-deploy/SKILL.md) Phase 1.5 |
 | Reloop 郵件 | 關閉 | 自建 Reloop | [郵件渠道](./operations/email-channel.zh-TW.md) |
 | Turnstile | 關閉 | Cloudflare | [環境變數](./operations/env-reference.zh-TW.md) |
 | Prometheus / Alertmanager / Grafana | 關閉，或重用既有堆疊 | 選用監控堆疊 | [監控](./operations/monitoring.zh-TW.md) |
-| finops-staff | 關閉；若啟用則為唯讀 | 僅診斷時不需要 | [finops-staff](./operations/finops-staff.zh-TW.md) |
+| finops-staff | Compose：由 `apply-whitelabel.sh` 加入 profile，唯讀（1.1.37 及更早的發佈套件不會加入）。Helm：關閉 | 僅診斷時不需要 | [finops-staff](./operations/finops-staff.zh-TW.md) |
 | 事件通知渠道 | 關閉 | 是 | [通知](./operations/finops-notifications.zh-TW.md) |
 | FinGuard 動作閘道 | 你部署後再接入 | FinGuard 自己的安裝 | [相鄰產品](#相鄰產品) |
 | 網站嵌入小工具 | 託管伴侶，不在本儲存庫 | embed.finaios.ai | [渠道](#渠道oauth-與人機驗證) |
@@ -184,24 +184,25 @@ FinHub 的工作層與超級 AI 代理工作台同一類互動。由 Finogeeks �
 
 白標安裝預設在 **Docker Compose** 上**部署** durable-execution 堆疊：Restate（已在基礎艦隊中）加上 `durable-execution` Compose profile 的 host 協調器。**Phase 1 範圍內 Helm 不在本範本內** — 沒有 durable-execution 工作負載 Chart；Kubernetes 維運另依發佈套件說明處理。
 
-執行時實驗性閘門在發佈 YAML 與本範本中預設 **關閉**，直到你在 `.env` 中開啟。僅部署容器不會啟用託管准入、report-v1、OpenLoop 交接或 A2A 委派任務控制。
+白標還預設開啟**從對話發起的背景任務**：託管准入、對話發起，以及託管准入所需的 FinClaw durable run 能力。OpenLoop effect keys 與交接、A2A 委派任務控制、cron 切換和 host tool 呼叫維持**關閉**，直到你開啟。
 
 ### Compose profile
 
-`./scripts/fleet.sh` 從 `deploy/.env` 讀取 `FLEET_COMPOSE_PROFILES`。若**未設定**，發佈預設只有 `persona-skill` 與 `claw-fleet-manager`。白標因此設定顯式清單，**包含** `durable-execution`，並**保留**你之後新增的 profile（如 `email`、`finops-staff`、`observability`、`auth-fabric`）。
+`./scripts/fleet.sh` 從 `deploy/.env` 讀取 `FLEET_COMPOSE_PROFILES`。若**未設定**，發佈預設只有 `persona-skill` 與 `claw-fleet-manager`。白標因此設定顯式清單，**包含** `durable-execution` 與 `finops-staff`，並**保留**你之後新增的 profile（如 `email`、`observability`、`auth-fabric`）。`finops-staff` 維持唯讀：auto-act 與 closed-loop 仍然關閉。
 
-離線發佈中的 [`./scripts/apply-whitelabel.sh`](./operations/install.zh-TW.md) 會將本儲存庫 [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example) 合併進 `deploy/.env`，且不會移除你已選的 profile。
+離線發佈中的 [`./scripts/apply-whitelabel.sh`](./operations/install.zh-TW.md) 會自行在 `deploy/.env` 中設定這些預設值，且不會移除你已選的 profile。它只在閘門未設定時填入，任何顯式值都會保留。它不讀取 [`deploy/durable-execution.env.example`](../deploy/durable-execution.env.example)；該檔案只是參考副本。1.1.37 及更早的發佈套件不會設定這些預設值：請對照你的發佈套件中的 `scripts/apply-whitelabel.sh`。
 
 ### 單一 `.env` 閘門區塊
 
-將下列區塊複製或合併到 `deploy/.env`（本儲存庫範例檔為規範來源）。取值為 `0` 或 `1`（發佈解析器支援處亦可用 `false` / `true`）。
+下列區塊是白標預設值（與本儲存庫範例檔相同）。僅當你的發佈指令碼不設定它們時，才手動合併到 `deploy/.env`。如果你合併過舊版檔案，其中的 `0` 會讓從對話發起的背景任務維持關閉：把這些閘門改為 `1`，或刪除這些行後重新執行指令碼。取值為 `0` 或 `1`（發佈解析器支援處亦可用 `false` / `true`）。
 
-**優先順序（Phase 1 發佈）：** 顯式 `.env` **高於** `config/durable-execution.yaml`、`config/open-loop.yaml`、`config/a2a-gateway.yaml`。顯式 `0` 或 `false` 可關掉 YAML 中的 `true`。未設定表示 env 無意見 — 採用 YAML 預設（實驗性閘門預設關）。修改後請用 `./scripts/fleet.sh up -d` 重建相關服務。
+**優先順序（Phase 1 發佈）：** 顯式 `.env` **高於** `config/durable-execution.yaml`、`config/open-loop.yaml`、`config/a2a-gateway.yaml`。顯式 `0` 或 `false` 可關掉 YAML 中的 `true`。未設定表示 env 無意見 — 採用 YAML 預設（實驗性閘門預設關）。修改後請用 `./scripts/fleet.sh up -d` 重建堆疊，再重建租戶 claw，使 `AI_INFRA_RS_DURABILITY_D1` 生效。
 
 ```bash
-FLEET_COMPOSE_PROFILES=persona-skill,claw-fleet-manager,durable-execution
-DURABLE_EXECUTION_MANAGED_ADMISSION=0
-DURABLE_EXECUTION_REPORT_V1_PILOT=0
+FLEET_COMPOSE_PROFILES=persona-skill,claw-fleet-manager,durable-execution,finops-staff
+DURABLE_EXECUTION_MANAGED_ADMISSION=1
+DURABLE_EXECUTION_DP_CHAT_START=1
+AI_INFRA_RS_DURABILITY_D1=1
 OPEN_LOOP_PUBLICATION_EFFECT_KEYS=0
 OPEN_LOOP_DURABLE_OUTBOX_HANDOFF=0
 A2A_GATEWAY_DELEGATED_TASK_CONTROL=0
@@ -211,11 +212,12 @@ RESTATE_CRON_CUTOVER_PROTOCOL=0
 
 | 變數 | 作用 |
 |------|------|
-| `FLEET_COMPOSE_PROFILES` | `fleet.sh` 的 Compose profile（本預設須含 `durable-execution`） |
-| `DURABLE_EXECUTION_MANAGED_ADMISSION` | G1/G2 主開關 — 託管 durable-run 准入 |
-| `DURABLE_EXECUTION_REPORT_V1_PILOT` | G3 report-v1 工作流試點（需主開關開） |
+| `FLEET_COMPOSE_PROFILES` | `fleet.sh` 的 Compose profile（本預設須含 `durable-execution`；同時加入唯讀的 `finops-staff`） |
+| `DURABLE_EXECUTION_MANAGED_ADMISSION` | G1/G2 主開關 — 託管 durable-run 准入；需要 `AI_INFRA_RS_DURABILITY_D1` |
+| `DURABLE_EXECUTION_DP_CHAT_START` | 從對話發起的背景任務（需主開關開） |
+| `AI_INFRA_RS_DURABILITY_D1` | FinClaw 宣告支援 durable run；託管准入需要它。`AI_INFRA_RS_DURABILITY_D2` 與 `AI_INFRA_RS_DURABILITY_D3` 維持未設定（關） |
 | `OPEN_LOOP_PUBLICATION_EFFECT_KEYS` | G4 OpenLoop inbox effect keys |
-| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | G4 OpenLoop durable outbox 交接 |
+| `OPEN_LOOP_DURABLE_OUTBOX_HANDOFF` | G4 OpenLoop durable outbox 交接。維持 `0`：目前沒有元件從該 outbox 發送，設為 `1` 會使排程跟進（OpenLoop 喚醒）無法送達 |
 | `A2A_GATEWAY_DELEGATED_TASK_CONTROL` | G4 A2A 委派任務控制；啟用前須設定 `A2A_DELEGATED_TASK_STORE_PATH` |
 | `G5_HOST_TOOL_INVOCATION` | G5 host tool 呼叫（Admin 唯讀，至生產路徑接線） |
 | `RESTATE_CRON_CUTOVER_PROTOCOL` | **僅部署** — claw-fleet-manager 上的 cron 切換協定，非 Admin 執行時開關 |
@@ -281,7 +283,7 @@ Honeytoken 設定在發佈套件檔案 `config/services.yaml`。白標覆寫層�
 |------|------|------|
 | 安裝 | [tarball.md](./tarball.md) 中的 tarball → `init-env` → `gen-secrets` → `preflight` → `load-images` → `fleet.sh up -d` → `doctor` → `apply-whitelabel.sh` | [install.zh-TW.md](./operations/install.zh-TW.md) |
 | 監控 | 路徑 A 重用既有 Prometheus。路徑 B 自行部署。兩者都選用。 | [monitoring.zh-TW.md](./operations/monitoring.zh-TW.md) |
-| finops-staff | 關閉。若啟用：未經安全確認前保持 `readonly`。自動處置關閉。閉環關閉。 | [finops-staff.zh-TW.md](./operations/finops-staff.zh-TW.md) |
+| finops-staff | Compose：由 `apply-whitelabel.sh` 加入 profile（1.1.37 及更早的發佈套件不會加入）。Helm：關閉。未經安全確認前保持 `readonly`。自動處置關閉。閉環關閉。 | [finops-staff.zh-TW.md](./operations/finops-staff.zh-TW.md) |
 | 通知 | 設定渠道 URL 之前關閉。嚴重級別下限預設 `warning`。 | [finops-notifications.zh-TW.md](./operations/finops-notifications.zh-TW.md) |
 | 日常 | 升級、備份、日誌、輪換、拆除 | [day-2-ops.zh-TW.md](./operations/day-2-ops.zh-TW.md) |
 

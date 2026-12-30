@@ -4,7 +4,7 @@
 
 **finops-staff** is an optional platform service for alert ingress, bounded diagnosis, and **human-approved** repairs. It is **off the user chat path** — stopping or disabling it never stops FinHub conversation services.
 
-Default customer posture: **disabled** (no compose profile / `finopsStaff.enabled=false`).
+Default customer posture: **read-only**. On Compose, `apply-whitelabel.sh` adds the `finops-staff` profile in releases newer than 1.1.37; release 1.1.37 and older leave it **disabled**. On Helm it is **disabled** (`finopsStaff.enabled=false`).
 
 ## Enable
 

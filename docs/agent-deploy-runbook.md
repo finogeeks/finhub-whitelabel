@@ -16,7 +16,7 @@ End-to-end path for operators and coding agents: bring up a **licensed** FinHub 
 
 On-prem: leave **Turnstile** (`TURNSTILE_*`) unset unless internet-facing signup needs Cloudflare Turnstile. See [Environment reference](./operations/env-reference.md).
 
-Optional later: Identity OAuth, finops-staff, **Reloop email channel**, **honeytokens**, monitoring (Prometheus stack or reuse), Turnstile, Slack webhooks — all **opt-in**. Monitoring wiring: [`docs/operations/monitoring.md`](./operations/monitoring.md), [`skills/finhub-monitoring/SKILL.md`](../skills/finhub-monitoring/SKILL.md). Email: [`docs/operations/email-channel.md`](./operations/email-channel.md). What the stack supports, including honeytokens and the runtimes behind the adapter: [`docs/capabilities.md`](./capabilities.md). Honeytokens operator path: [`docs/operations/honeytokens.md`](./operations/honeytokens.md), [`skills/finhub-honeytokens-setup/SKILL.md`](../skills/finhub-honeytokens-setup/SKILL.md), [`skills/finhub-honeytokens-verify/SKILL.md`](../skills/finhub-honeytokens-verify/SKILL.md).
+Optional later: Identity OAuth, finops-staff (see Phase C), **Reloop email channel**, **honeytokens**, monitoring (Prometheus stack or reuse), Turnstile, Slack webhooks — all **opt-in**. Monitoring wiring: [`docs/operations/monitoring.md`](./operations/monitoring.md), [`skills/finhub-monitoring/SKILL.md`](../skills/finhub-monitoring/SKILL.md). Email: [`docs/operations/email-channel.md`](./operations/email-channel.md). What the stack supports, including honeytokens and the runtimes behind the adapter: [`docs/capabilities.md`](./capabilities.md). Honeytokens operator path: [`docs/operations/honeytokens.md`](./operations/honeytokens.md), [`skills/finhub-honeytokens-setup/SKILL.md`](../skills/finhub-honeytokens-setup/SKILL.md), [`skills/finhub-honeytokens-verify/SKILL.md`](../skills/finhub-honeytokens-verify/SKILL.md).
 
 ## Phase A — Release runtime (`deploy/`)
 
@@ -47,7 +47,7 @@ That command mounts branding, syncs the persona pack, bootstraps the admin, PUTs
 
 ## Phase C — Optional finops-staff
 
-Supervised diagnostics and **human-approved** repairs only. Disabled by default. This is not a start command. After `./scripts/fleet.sh up -d`, enable it only when the operator asks, using the compose file names in the unpacked release README. Keep `readonly` until security approves `supervised`. See [finops-staff](./operations/finops-staff.md).
+Supervised diagnostics and **human-approved** repairs only. Releases newer than 1.1.37 add the `finops-staff` profile, read-only, in Phase B. On 1.1.37 and older it is disabled by default and this is not a start command: after `./scripts/fleet.sh up -d`, enable it only when the operator asks, using the compose file names in the unpacked release README. Keep `readonly` until security approves `supervised`. See [finops-staff](./operations/finops-staff.md).
 
 ## Phase C.5 — Email channel (opt-in)
 
